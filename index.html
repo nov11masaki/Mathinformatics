@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja" data-auth="locked">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Axiom — 数学・情報 授業資料ポータル</title>
+  <meta name="description" content="中1〜中3数学・数学Ⅰ〜C・計算問題集・情報Ⅰの授業プリント、スライド、シミュレーション、GeoGebra教材をまとめたポータルサイトです。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">Ax</span>
+          <span class="brand-text">
+            <span class="brand-title">Axiom</span>
+            <span class="brand-sub">数学・情報 授業資料ポータル</span>
+          </span>
+        </a>
+
+        <nav class="header-nav" id="headerNav" aria-label="科目クイックナビゲーション"></nav>
+
+        <div class="header-actions">
+          <a class="icon-btn" href="./admin.html" aria-label="管理者ページ" title="管理者ページ（資料追加・管理）">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </a>
+          <button type="button" class="icon-btn" id="themeToggle" aria-label="テーマ切替" title="テーマ切替"></button>
+          <button type="button" class="icon-btn" id="lockBtn" aria-label="サイトをロック" title="ロック（ログアウト）">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="hero-grid">
+            <div>
+              <span class="hero-eyebrow">MATH &amp; INFORMATICS ARCHIVE</span>
+              <h1>数学・情報 授業資料ポータル</h1>
+              <p class="hero-desc">
+                中1〜中3数学・数学Ⅰ・A・Ⅱ・B・Ⅲ・C、計算問題集、情報Ⅰの授業プリント（PDF）、スライド（PowerPoint）、シミュレーション、GeoGebra 教材を単元ごとに整理しています。
+              </p>
+
+              <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input
+                  id="globalSearchInput"
+                  class="search-input"
+                  type="search"
+                  placeholder="全科目から資料を検索（例：二次関数、GeoGebra、テスト範囲…）"
+                  autocomplete="off"
+                >
+                <button type="button" id="globalSearchClear" class="search-clear" aria-label="検索をクリア">×</button>
+              </div>
+            </div>
+
+            <div class="hero-stats" aria-label="サイト統計">
+              <div class="stat-card">
+                <div class="stat-label">対象科目</div>
+                <div class="stat-value">11科目</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">掲載資料</div>
+                <div class="stat-value" id="statTotal">0件</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">最終更新</div>
+                <div class="stat-value-sm" id="statUpdated">-</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="searchResultsPanel" class="search-results-panel is-hidden">
+            <div class="search-results-header">
+              <strong id="searchResultsCount">検索結果</strong>
+            </div>
+            <div id="searchResultsList" class="material-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">科目から探す</h2>
+              <p class="section-sub">閲覧したい科目・問題集を選択してください。</p>
+            </div>
+            <div class="pill-group" id="categoryFilter" role="tablist" aria-label="カテゴリ絞り込み">
+              <button type="button" class="pill-btn is-active" data-category="all">すべて</button>
+              <button type="button" class="pill-btn" data-category="中学数学">中学数学</button>
+              <button type="button" class="pill-btn" data-category="高校数学">高校数学</button>
+              <button type="button" class="pill-btn" data-category="演習">計算問題集</button>
+              <button type="button" class="pill-btn" data-category="情報">情報Ⅰ</button>
+            </div>
+          </div>
+
+          <div id="subjectGrid" class="subject-grid"></div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top: 8px;">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">最近追加・更新された資料</h2>
+              <p class="section-sub">全科目を通じて新しく追加されたプリント・スライド・教材リンクを表示します。</p>
+            </div>
+          </div>
+
+          <div id="recentList" class="material-list"></div>
+
+          <div id="recentEmpty" class="guide-card is-hidden">
+            <strong>まだ授業資料が登録されていません</strong>
+            <p class="section-sub" style="margin-top: 4px;">
+              各科目のフォルダに資料を追加して GitHub へプッシュすると、GitHub Actions が自動で一覧を更新します。
+            </p>
+            <div class="guide-steps">
+              <div class="guide-step">
+                <span class="guide-step-num">1</span>
+                <h4>PDF・パワポ・HTMLを配置</h4>
+                <p><code>materials/math-1/01_数と式/</code> のように該当科目・単元フォルダへ資料を置きます。</p>
+              </div>
+              <div class="guide-step">
+                <span class="guide-step-num">2</span>
+                <h4>GeoGebra・リンクを追加</h4>
+                <p>単元フォルダに <code>links.json</code> や <code>.url</code> / <code>.webloc</code> を置くと自動で教材リンク化されます。</p>
+              </div>
+              <div class="guide-step">
+                <span class="guide-step-num">3</span>
+                <h4>GitHub へプッシュ</h4>
+                <p><code>main</code> ブランチへ反映すると自動で一覧生成・GitHub Pages 公開が行われます。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Axiom — 数学・情報 授業資料ポータル</span>
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+          <a href="./admin.html" style="text-decoration: underline;">管理者ページ</a>
+          <span id="footerGenerated"></span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- プレビューモーダル -->
+  <div id="previewModal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h3 class="modal-title" id="modalTitle">資料プレビュー</h3>
+          <div class="modal-sub" id="modalSub"></div>
+        </div>
+        <div class="modal-actions">
+          <a id="modalOpenNewTab" class="btn btn-sm" href="#" target="_blank" rel="noopener noreferrer">別タブで開く ↗</a>
+          <a id="modalDownload" class="btn btn-primary btn-sm" href="#" download>保存</a>
+          <button type="button" id="modalClose" class="btn btn-sm" aria-label="閉じる">閉じる</button>
+        </div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <span>表示が崩れる場合やスマートフォンでは「別タブで開く」または「保存」をご利用ください。</span>
+        <span>ESC キーで閉じられます</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/config.js"></script>
+  <script src="./assets/js/auth.js"></script>
+  <script src="./assets/js/common.js"></script>
+  <script src="./assets/js/index.js"></script>
+</body>
+</html>

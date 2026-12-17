@@ -1,0 +1,418 @@
+{
+  "generatedAt": "2026-12-17T17:35:50+09:00",
+  "totalMaterials": 0,
+  "subjects": {
+    "math-j1": {
+      "id": "math-j1",
+      "materialCount": 0,
+      "unitCount": 7,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_正負の数",
+          "code": "01",
+          "name": "正負の数",
+          "count": 0
+        },
+        {
+          "id": "02_文字と式",
+          "code": "02",
+          "name": "文字と式",
+          "count": 0
+        },
+        {
+          "id": "03_方程式",
+          "code": "03",
+          "name": "方程式",
+          "count": 0
+        },
+        {
+          "id": "04_比例と反比例",
+          "code": "04",
+          "name": "比例と反比例",
+          "count": 0
+        },
+        {
+          "id": "05_平面図形",
+          "code": "05",
+          "name": "平面図形",
+          "count": 0
+        },
+        {
+          "id": "06_空間図形",
+          "code": "06",
+          "name": "空間図形",
+          "count": 0
+        },
+        {
+          "id": "07_データの活用",
+          "code": "07",
+          "name": "データの活用",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-j2": {
+      "id": "math-j2",
+      "materialCount": 0,
+      "unitCount": 7,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_式の計算",
+          "code": "01",
+          "name": "式の計算",
+          "count": 0
+        },
+        {
+          "id": "02_連立方程式",
+          "code": "02",
+          "name": "連立方程式",
+          "count": 0
+        },
+        {
+          "id": "03_一次関数",
+          "code": "03",
+          "name": "一次関数",
+          "count": 0
+        },
+        {
+          "id": "04_平行と合同",
+          "code": "04",
+          "name": "平行と合同",
+          "count": 0
+        },
+        {
+          "id": "05_三角形と四角形",
+          "code": "05",
+          "name": "三角形と四角形",
+          "count": 0
+        },
+        {
+          "id": "06_確率",
+          "code": "06",
+          "name": "確率",
+          "count": 0
+        },
+        {
+          "id": "07_データの比較",
+          "code": "07",
+          "name": "データの比較",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-j3": {
+      "id": "math-j3",
+      "materialCount": 0,
+      "unitCount": 8,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_多項式",
+          "code": "01",
+          "name": "多項式",
+          "count": 0
+        },
+        {
+          "id": "02_平方根",
+          "code": "02",
+          "name": "平方根",
+          "count": 0
+        },
+        {
+          "id": "03_二次方程式",
+          "code": "03",
+          "name": "二次方程式",
+          "count": 0
+        },
+        {
+          "id": "04_関数y=ax2",
+          "code": "04",
+          "name": "関数y=ax2",
+          "count": 0
+        },
+        {
+          "id": "05_相似な図形",
+          "code": "05",
+          "name": "相似な図形",
+          "count": 0
+        },
+        {
+          "id": "06_円",
+          "code": "06",
+          "name": "円",
+          "count": 0
+        },
+        {
+          "id": "07_三平方の定理",
+          "code": "07",
+          "name": "三平方の定理",
+          "count": 0
+        },
+        {
+          "id": "08_標本調査",
+          "code": "08",
+          "name": "標本調査",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-1": {
+      "id": "math-1",
+      "materialCount": 0,
+      "unitCount": 5,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_数と式",
+          "code": "01",
+          "name": "数と式",
+          "count": 0
+        },
+        {
+          "id": "02_集合と命題",
+          "code": "02",
+          "name": "集合と命題",
+          "count": 0
+        },
+        {
+          "id": "03_二次関数",
+          "code": "03",
+          "name": "二次関数",
+          "count": 0
+        },
+        {
+          "id": "04_図形と計量",
+          "code": "04",
+          "name": "図形と計量",
+          "count": 0
+        },
+        {
+          "id": "05_データの分析",
+          "code": "05",
+          "name": "データの分析",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-a": {
+      "id": "math-a",
+      "materialCount": 0,
+      "unitCount": 3,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_場合の数と確率",
+          "code": "01",
+          "name": "場合の数と確率",
+          "count": 0
+        },
+        {
+          "id": "02_図形の性質",
+          "code": "02",
+          "name": "図形の性質",
+          "count": 0
+        },
+        {
+          "id": "03_数学と人間の活動",
+          "code": "03",
+          "name": "数学と人間の活動",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-2": {
+      "id": "math-2",
+      "materialCount": 0,
+      "unitCount": 5,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_いろいろな式",
+          "code": "01",
+          "name": "いろいろな式",
+          "count": 0
+        },
+        {
+          "id": "02_図形と方程式",
+          "code": "02",
+          "name": "図形と方程式",
+          "count": 0
+        },
+        {
+          "id": "03_三角関数",
+          "code": "03",
+          "name": "三角関数",
+          "count": 0
+        },
+        {
+          "id": "04_指数関数と対数関数",
+          "code": "04",
+          "name": "指数関数と対数関数",
+          "count": 0
+        },
+        {
+          "id": "05_微分法と積分法",
+          "code": "05",
+          "name": "微分法と積分法",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-b": {
+      "id": "math-b",
+      "materialCount": 0,
+      "unitCount": 3,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_数列",
+          "code": "01",
+          "name": "数列",
+          "count": 0
+        },
+        {
+          "id": "02_統計的な推測",
+          "code": "02",
+          "name": "統計的な推測",
+          "count": 0
+        },
+        {
+          "id": "03_数学と社会生活",
+          "code": "03",
+          "name": "数学と社会生活",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-3": {
+      "id": "math-3",
+      "materialCount": 0,
+      "unitCount": 3,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_極限",
+          "code": "01",
+          "name": "極限",
+          "count": 0
+        },
+        {
+          "id": "02_微分法",
+          "code": "02",
+          "name": "微分法",
+          "count": 0
+        },
+        {
+          "id": "03_積分法",
+          "code": "03",
+          "name": "積分法",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "math-c": {
+      "id": "math-c",
+      "materialCount": 0,
+      "unitCount": 3,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_ベクトル",
+          "code": "01",
+          "name": "ベクトル",
+          "count": 0
+        },
+        {
+          "id": "02_平面上の曲線と複素数平面",
+          "code": "02",
+          "name": "平面上の曲線と複素数平面",
+          "count": 0
+        },
+        {
+          "id": "03_数学的な表現の工夫",
+          "code": "03",
+          "name": "数学的な表現の工夫",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "calc": {
+      "id": "calc",
+      "materialCount": 0,
+      "unitCount": 4,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "00_中学数学計算",
+          "code": "00",
+          "name": "中学数学計算",
+          "count": 0
+        },
+        {
+          "id": "01_数学ⅠA計算",
+          "code": "01",
+          "name": "数学ⅠA計算",
+          "count": 0
+        },
+        {
+          "id": "02_数学ⅡBC計算",
+          "code": "02",
+          "name": "数学ⅡBC計算",
+          "count": 0
+        },
+        {
+          "id": "03_数学Ⅲ計算",
+          "code": "03",
+          "name": "数学Ⅲ計算",
+          "count": 0
+        }
+      ],
+      "items": []
+    },
+    "info-1": {
+      "id": "info-1",
+      "materialCount": 0,
+      "unitCount": 4,
+      "latestUpdatedAt": null,
+      "units": [
+        {
+          "id": "01_情報社会の問題解決",
+          "code": "01",
+          "name": "情報社会の問題解決",
+          "count": 0
+        },
+        {
+          "id": "02_コミュニケーションと情報デザイン",
+          "code": "02",
+          "name": "コミュニケーションと情報デザイン",
+          "count": 0
+        },
+        {
+          "id": "03_コンピュータとプログラミング",
+          "code": "03",
+          "name": "コンピュータとプログラミング",
+          "count": 0
+        },
+        {
+          "id": "04_情報通信ネットワークとデータの活用",
+          "code": "04",
+          "name": "情報通信ネットワークとデータの活用",
+          "count": 0
+        }
+      ],
+      "items": []
+    }
+  },
+  "recentItems": []
+}
