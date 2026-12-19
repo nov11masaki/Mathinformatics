@@ -12,9 +12,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku G
 .sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
 .sim-head h1{margin:2px 0 0;font-size:1.45rem}
 .sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
-.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
-.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
-.sim-goal div{padding:6px 0}
 .sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
 .sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
@@ -56,7 +53,6 @@ table.t th{background:#f8fafc}
 <body>
 <header class="sim-head">
   <div><span class="sim-badge">数学A・場合の数と確率</span><h1>ゴルトンボードと反復試行の確率（二項分布）</h1></div>
-  <details class="sim-goal"><summary>ねらい・使い方</summary><div>ボールが n 段の釘を通るとき、右に r 回進む道順は nCr 通り。だから r 番目の箱に入る確率は nCr p^r (1−p)^(n−r) です。たくさん落としてヒストグラムが理論値（赤い点）に近づくことを確かめ、p を変えたときの偏りも観察しましょう。</div></details>
 </header>
 <main class="sim-main">
 <div class="row">

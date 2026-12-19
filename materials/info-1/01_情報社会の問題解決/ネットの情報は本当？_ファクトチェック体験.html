@@ -3,165 +3,520 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ネットの情報は本当？ファクトチェック体験</title>
+<title>ネットの情報は本当？ファクトチェック体験（怪しい箇所を探そう）</title>
 <style>
-:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
---r:12px;font-size:16px}
+:root{
+  --bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;
+  --acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+  --r:12px;font-size:16px
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.65}
 .sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
-.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-head h1{margin:2px 0 0;font-size:1.4rem}
 .sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
-.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
-.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
-.sim-goal div{padding:6px 0}
 .sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
-.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-@media (max-width:860px){.row{grid-template-columns:1fr}}
-.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
-.card+.card{margin-top:12px}
-.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
-canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
-.ctl{margin:10px 0}
-.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
-.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
-input[type=range]{width:100%;accent-color:var(--acc)}
-input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
-textarea{min-height:70px}
-button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
-button.sec{background:#fff;color:var(--acc)}
-button.danger{background:var(--acc2);border-color:var(--acc2)}
-button:disabled{opacity:.45;cursor:default}
-.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
-.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
-.muted{color:var(--sub);font-size:.9rem}
-.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
-.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
-.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
-table.t{border-collapse:collapse;width:100%;font-size:.92rem}
-table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
-table.t th{background:#f8fafc}
-.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
-.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
-.q{font-size:.95rem}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 18px}
 
+.row{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:16px;align-items:start}
+@media (max-width:900px){.row{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.88rem}
+
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0;transition:.15s}
+button:hover:not(:disabled){filter:brightness(.95)}
+button.sec{background:#fff;color:var(--acc)}
+button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff}
+button.warnbtn{background:#fffbeb;border-color:#f59e0b;color:#b45309}
+button:disabled{opacity:.42;cursor:default}
+
+.case-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.case-tab{border:1px solid var(--line);background:#fff;color:var(--sub);padding:6px 12px;border-radius:99px;font-size:.84rem;font-weight:700;cursor:pointer}
+.case-tab.cur{background:var(--acc);border-color:var(--acc);color:#fff}
+.case-tab.cleared{border-color:#6ee7b7;background:#ecfdf5;color:#065f46}
+
+/* SNS / Article Mock */
+.post-frame{border:1px solid #cbd5e1;border-radius:14px;background:#fff;overflow:hidden}
+.post-top{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;flex-wrap:wrap}
+.author-wrap{display:flex;align-items:center;gap:10px}
+.avatar{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.25rem;background:#e0e7ff;flex-shrink:0}
+.post-body{padding:16px;font-size:.98rem;line-height:1.9}
+.post-headline{font-size:1.18rem;font-weight:800;margin:0 0 10px;line-height:1.45}
+.post-meta{padding:10px 16px;border-top:1px solid var(--line);background:#f8fafc;display:flex;flex-wrap:wrap;gap:12px;font-size:.83rem;color:var(--sub)}
+
+/* Clickable Text Segments */
+.seg{display:inline;padding:2px 4px;border-radius:6px;cursor:pointer;transition:background .15s,box-shadow .15s;border-bottom:1px dashed transparent}
+.seg:hover{background:#eff6ff;border-bottom-color:#93c5fd}
+.seg.found{background:#fee2e2;color:#991b1b;box-shadow:0 0 0 2px #e11d48;font-weight:700;cursor:default}
+.seg.missed{background:#fef3c7;color:#92400e;box-shadow:0 0 0 2px #d97706;font-weight:700}
+.seg.safe-picked{background:#ecfdf5;color:#065f46;box-shadow:0 0 0 1px #10b981}
+.seg.hinted{animation:pulseHint 1.2s ease-in-out 2;background:#fef3c7;box-shadow:0 0 0 2px #f59e0b}
+@keyframes pulseHint{0%,100%{box-shadow:0 0 0 2px #f59e0b}50%{box-shadow:0 0 0 6px rgba(245,158,11,.25)}}
+
+/* SVG visual hotspots inside post */
+.visual-wrap{margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f8fafc}
+.visual-wrap svg{display:block;width:100%;height:auto}
+.svg-spot{cursor:pointer}
+.svg-spot .spot-ring{fill:transparent;stroke:transparent;stroke-width:3;transition:.2s}
+.svg-spot:hover .spot-ring{fill:rgba(37,99,235,.12);stroke:#2563eb;stroke-dasharray:5 3}
+.svg-spot.found .spot-ring{fill:rgba(225,29,72,.14);stroke:#e11d48;stroke-dasharray:none}
+.svg-spot.missed .spot-ring{fill:rgba(217,119,6,.16);stroke:#d97706;stroke-dasharray:none}
+.svg-spot.hinted .spot-ring{fill:rgba(245,158,11,.22);stroke:#f59e0b;stroke-width:4}
+
+/* Side Panel */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:#f1f5f9;margin-bottom:10px}
+.stat-big{font-size:1.35rem;font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+.note-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.note-card{border-radius:10px;padding:10px 12px;border:1px solid #fecaca;background:#fff1f2;font-size:.86rem}
+.note-card.is-missed{border-color:#fde68a;background:#fffbeb}
+.note-card.is-safe{border-color:#a7f3d0;background:#ecfdf5}
+.note-title{font-weight:800;color:#9f1239;margin-bottom:3px}
+.note-card.is-missed .note-title{color:#92400e}
+.note-card.is-safe .note-title{color:#065f46}
+.note-check{margin-top:5px;padding-top:5px;border-top:1px dashed rgba(15,23,42,.15);font-size:.82rem;color:#334155}
+
+.toast{margin-top:8px;padding:9px 12px;border-radius:10px;font-size:.86rem;font-weight:600;display:none}
+.toast.show{display:block}
+.toast.good{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.toast.bad{background:#fff1f2;color:#9f1239;border:1px solid #fecaca}
+.toast.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
 </style>
 </head>
 <body>
 <header class="sim-head">
-  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>ネットの情報は本当？ファクトチェック体験</h1></div>
-  <details class="sim-goal"><summary>ねらい・使い方</summary><div>拡散されている情報を、すぐに信じたりシェアしたりせず、「だれが・いつ・何を根拠に言っているか」を確かめる練習です。調査カードを必要な分だけめくって判断しましょう（少ない枚数で正しく判断できるとスコアが高くなります）。※登場する投稿・組織・人物はすべて架空です。</div></details>
+  <div>
+    <span class="sim-badge">情報Ⅰ・情報社会の問題解決</span>
+    <h1>ネットの情報は本当？ファクトチェック体験（怪しい箇所を探そう）</h1>
+  </div>
 </header>
+
 <main class="sim-main">
-<div class="row">
-  <div class="card"><div id="post"></div><h3 style="margin-top:12px">調査カード（クリックでめくる）</h3><div id="cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px"></div></div>
-  <div class="card"><div class="muted" id="no"></div><p class="q">この情報は…</p><button data-a="t">信頼できる</button><button class="danger" data-a="f">デマ・誤り</button><button data-a="u" style="background:#64748b;border-color:#64748b">まだ判断できない</button>
-    <div class="result" id="fb" style="display:none"></div><button class="sec" id="next" style="display:none">次へ →</button><div class="big" id="score" style="margin-top:10px"></div></div>
-</div>
-<style>.cd{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;cursor:pointer;background:#eef2ff;font-size:.9rem}.cd.open{background:#fff;cursor:default}.cd b{display:block;margin-bottom:4px}</style>
+  <div class="case-tabs" id="caseTabs"></div>
+
+  <div class="row">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+        <div class="muted">🔍 発信者・文面・日付・画像やグラフの中の「怪しい箇所」をクリックして見つけよう</div>
+        <span class="mono" style="font-size:.84rem;color:var(--sub)" id="caseCounter"></span>
+      </div>
+      <div id="postView"></div>
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div>
+          <div class="muted" style="font-size:.78rem">見つけた要チェック箇所</div>
+          <div class="stat-big" id="foundProgress">0 / ?</div>
+        </div>
+        <div style="text-align:right">
+          <div class="muted" style="font-size:.78rem">クリア済みケース</div>
+          <div class="stat-big" style="color:var(--ok)" id="clearedCount">0 / 5</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <button type="button" class="okbtn" id="safeBtn">✅ 信頼できそう！（怪しい箇所なし）</button>
+        <button type="button" class="warnbtn" id="hintBtn">💡 ヒント</button>
+        <button type="button" class="sec" id="revealBtn">答え合わせ</button>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <h3 style="margin-top:14px">🔍 ファクトチェック調査ノート</h3>
+      <div class="note-list" id="noteList">
+        <div class="muted">気になる箇所をクリックすると、裏づけ調査の結果がここに記録されます。</div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;justify-content:space-between;gap:8px">
+        <button type="button" class="sec" id="prevCaseBtn">◀ 前のケース</button>
+        <button type="button" id="nextCaseBtn">次のケース ▶</button>
+      </div>
+    </div>
+  </div>
 </main>
+
 <footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
-const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
-function bindRange(id, cb, d = 2) {
-  const el = $(id), out = $(id + "_v");
-  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
-  el.addEventListener("input", f); f(); return el;
-}
-/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
-function makeCanvas(canvas, aspect, draw) {
-  const ctx = canvas.getContext("2d");
-  const st = { ctx, w: 0, h: 0, redraw() {} };
-  function resize() {
-    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
-    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+
+const CASES = [
+  {
+    id: "water",
+    label: "ケース1：水道水デマ",
+    kind: "SNS投稿",
+    avatar: "🐦",
+    author: { text: "健康ニュース速報 @kenko_joho_99（先月作成・広告投稿中心）", sus: true, title: "素性不明の新しいアカウント", check: "プロフィール調査：先月作られたばかりで、公的機関でも報道機関でもない。普段は健康食品の広告ばかり投稿している。" },
+    date: { text: "2026/09/12 08:15", sus: false, safeNote: "投稿日時自体は最近ですが、内容の真偽は発信元と一次情報で確認する必要があります。" },
+    headline: [
+      { text: "【緊急拡散希望！！】", sus: true, title: "感情を煽り拡散を急かす見出し", check: "注意ポイント：冷静な確認をさせず「拡散希望」で一気に広げようとするのはデマ投稿の典型です。" },
+      { text: "みどり市の水道水に有害物質が混入！今すぐ飲むのをやめて！", sus: true, title: "根拠のない断定・パニック煽り", check: "公式確認：みどり市水道局の公式サイト・公式SNS・地元テレビ局のいずれにもそのような発表は一切ありません。" }
+    ],
+    body: [
+      { text: "市の職員の知り合いから聞いたから間違いないです。", sus: true, title: "伝聞のみで一次情報がない", check: "一次情報チェック：「知り合いから聞いた」は検証できません。本当に重大な発表なら公的機関の公式ページへのリンクがあるはずです。" },
+      { br: true },
+      { text: "家族や友だちにもすぐにリポストして教えてあげてください！", sus: false, safeNote: "親切に見えますが、事実確認前の拡散はパニックを広げる原因になります。" }
+    ],
+    meta: "🔁 2.3万 リポスト　❤️ 1.8万 いいね（※拡散数が多くても事実とは限らない）"
+  },
+  {
+    id: "flood",
+    label: "ケース2：使い回し写真",
+    kind: "SNS速報（画像付き）",
+    avatar: "📢",
+    author: { text: "全国速報まとめ @news_flash_buzz（匿名・過去に誤報削除歴あり）", sus: true, title: "信頼性の低いまとめアカウント", check: "発信者調査：公式の報道機関ではなく、アクセス稼ぎの匿名アカウント。過去にも別の誤報を削除している。" },
+    date: { text: "2026/10/14（台風通過の翌日）", sus: false, safeNote: "台風直後のタイミングを狙って注目を集める投稿です。" },
+    headline: [
+      { text: "昨日の台風でみどり台駅が完全に水没！街が壊滅状態…", sus: true, title: "極端な誇張表現", check: "クロスチェック：鉄道会社の運行情報および地元ニュースを確認したところ、みどり台駅は通常通り営業していました。" }
+    ],
+    body: [
+      { text: "現地から届いた衝撃の写真がこちら↓", sus: false, safeNote: "写真の出どころ（誰がいつどこで撮ったか）が書かれていません。画像自体をよく見てみましょう！" }
+    ],
+    visualSvg: () => `
+      <svg viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="洪水の写真イラスト">
+        <rect width="640" height="270" fill="#cbd5e1"/>
+        <!-- 街並み -->
+        <rect x="20" y="38" width="140" height="142" fill="#94a3b8"/>
+        <rect x="180" y="24" width="250" height="156" fill="#64748b"/>
+        <rect x="455" y="48" width="160" height="132" fill="#94a3b8"/>
+        <!-- 窓 -->
+        <rect x="40" y="60" width="30" height="26" fill="#e2e8f0"/><rect x="95" y="60" width="30" height="26" fill="#e2e8f0"/>
+        <rect x="40" y="102" width="30" height="26" fill="#e2e8f0"/><rect x="95" y="102" width="30" height="26" fill="#e2e8f0"/>
+        <rect x="480" y="70" width="35" height="26" fill="#e2e8f0"/><rect x="540" y="70" width="35" height="26" fill="#e2e8f0"/>
+        <!-- 冠水した道路 -->
+        <rect x="0" y="176" width="640" height="94" fill="#0284c7" opacity="0.72"/>
+        <path d="M0 198 Q80 190 160 198 T320 198 T480 198 T640 198" stroke="#bae6fd" stroke-width="3" fill="none"/>
+        <path d="M20 228 Q110 220 200 228 T380 228 T560 228" stroke="#e0f2fe" stroke-width="2.5" fill="none"/>
+        <!-- ヤシの木（日本の秋の駅ではない） -->
+        <g class="svg-spot" data-svg-key="img-palm">
+          <path d="M510 176 Q518 130 508 88" stroke="#78350f" stroke-width="9" fill="none"/>
+          <path d="M508 88 Q476 74 462 94 M508 88 Q490 60 520 56 M508 88 Q544 72 556 96 M508 88 Q536 96 544 114" stroke="#15803d" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <rect class="spot-ring" x="454" y="48" width="112" height="134" rx="10"/>
+        </g>
+        <!-- 外国語の看板 -->
+        <g class="svg-spot" data-svg-key="img-sign">
+          <rect x="200" y="54" width="210" height="54" rx="6" fill="#1e3a8a" stroke="#fff" stroke-width="2.5"/>
+          <text x="305" y="79" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="sans-serif">CENTRAL STATION</text>
+          <text x="305" y="98" text-anchor="middle" fill="#fde047" font-size="12" font-weight="700" font-family="sans-serif">EXIT B / BUS STOP</text>
+          <rect class="spot-ring" x="194" y="48" width="222" height="66" rx="9"/>
+        </g>
+        <!-- 過去の撮影日付スタンプ -->
+        <g class="svg-spot" data-svg-key="img-date">
+          <rect x="462" y="232" width="156" height="28" rx="6" fill="rgba(15,23,42,.72)"/>
+          <text x="540" y="251" text-anchor="middle" fill="#fb923c" font-size="15" font-weight="800" font-family="monospace">2021 / 07 / 19</text>
+          <rect class="spot-ring" x="456" y="226" width="168" height="40" rx="8"/>
+        </g>
+        <text x="14" y="255" fill="#fff" font-size="12" font-weight="700">※画像内の違和感がある場所もクリックできます</text>
+      </svg>
+    `,
+    svgSpots: [
+      { key: "img-sign", title: "写真に外国語の駅看板（CENTRAL STATION）", check: "画像観察＆逆画像検索：日本の「みどり台駅」ではなく、海外の駅の洪水写真を使い回していました。" },
+      { key: "img-palm", title: "南国のヤシの木が写っている", check: "風景の矛盾：日本の10月の駅前風景とは明らかに異なる植生が写り込んでいます。" },
+      { key: "img-date", title: "写真右下の日付が「2021/07/19」", check: "日付の矛盾：昨日の台風（2026年10月）ではなく、5年前の古い写真です。" }
+    ],
+    meta: "🔁 8,420 リポスト　💬 612 コメント"
+  },
+  {
+    id: "legit_news",
+    label: "ケース3：地元の公式ニュース",
+    kind: "新聞社公式サイト",
+    avatar: "📰",
+    author: { text: "みらい新聞デジタル（教育担当：佐藤 健一 記者）", sus: false, safeNote: "実在する報道機関と担当記者名が明記されています。" },
+    date: { text: "2026/05/18 14:00 配信", sus: false, safeNote: "具体的な配信日時が記載されており、一次発表の日付とも一致します。" },
+    headline: [
+      { text: "県内の県立高校で来年度から学習用端末の更新を順次実施へ　県教育委員会が発表", sus: false, safeNote: "事実を冷静に伝える見出しで、感情を煽る表現はありません。" }
+    ],
+    body: [
+      { text: "県教育委員会は18日、県内すべての県立高校を対象に、来年度から順次学習用端末を更新する方針を発表した。", sus: false, safeNote: "「誰が・いつ・何を発表したか」が明確です。" },
+      { br: true },
+      { text: "詳細なスケジュールと仕様書は県教育委員会の公式ページ（https://edu.pref-example.lg.jp/2026/ict）で公開されている。", sus: false, safeNote: "自治体の公式ドメイン（.lg.jp）の一次資料が示されており、自分でも原文を確認できます。" },
+      { br: true },
+      { text: "なお、地元テレビ局2社も同じ発表を報じている。", sus: false, safeNote: "複数の報道機関で同じ内容が確認（クロスチェック）できます。" }
+    ],
+    meta: "出典：県教育委員会 2026年5月18日 報道発表資料",
+    safeSummary: "この記事には怪しい箇所がありません！発信元・記者名・日時が明確で、一次資料（.lg.jp）や複数報道での裏づけ（クロスチェック）が取れている信頼性の高い情報です。"
+  },
+  {
+    id: "choco",
+    label: "ケース4：誇張された科学記事",
+    kind: "まとめサイト記事",
+    avatar: "🍫",
+    author: { text: "バズライフまとめ編集部（著者名なし）", sus: true, title: "責任の所在が曖昧なまとめサイト", check: "発信者調査：専門家でも報道機関でもなく、執筆者名も記載されていない広告収益型まとめサイト。" },
+    date: { text: "更新日：不明", sus: true, title: "公開日・更新日が不明", check: "日付チェック：いつの研究か分からず、古い情報や既に否定された説の可能性があります。" },
+    headline: [
+      { text: "【衝撃】毎日チョコを食べるだけで偏差値が100%アップすることが証明された！", sus: true, title: "「100%アップ」「証明」など極端な誇張", check: "元の研究を確認：30人規模のアンケートで「関連がある可能性」を示した予備調査に過ぎず、学力向上を証明したものではありません。" }
+    ],
+    body: [
+      { text: "海外のすごい研究で、成績が高い生徒ほどチョコをよく食べていたことが判明。", sus: true, title: "出典不明＆「相関」と「因果」のすり替え", check: "科学的検証：論文のリンクがなく、「よく食べる人に成績が良い人が多い（相関）」だけで「食べれば頭が良くなる（因果）」とは言えません。" },
+      { br: true },
+      { text: "今すぐ受験生専用の特別チョコを定期購入しよう！▶ 初回50%OFFリンク", sus: true, title: "商品購入へ誘導するステマ・誇大広告", check: "動機チェック：不安や期待を煽って高額な商品を売りつけるのが目的の記事（広告）である可能性が高いです。" }
+    ],
+    meta: "PR / アフィリエイト記事"
+  },
+  {
+    id: "graph",
+    label: "ケース5：印象操作グラフ",
+    kind: "SNS投稿（グラフ付き）",
+    avatar: "📊",
+    author: { text: "防犯アラート速報 @alert_watch_01", sus: false, safeNote: "アカウント名だけでは判断できないため、本文とグラフの根拠を丁寧に調べましょう。" },
+    date: { text: "2026/11/02 19:40", sus: false, safeNote: "投稿日時自体は最近です。" },
+    headline: [
+      { text: "去年より自転車盗難が5倍以上に激増！この街の治安は完全に崩壊した！", sus: true, title: "グラフの見た目だけで「5倍」と誇張", check: "実数確認：実際の数値は 97件 → 99件（約2%増）であり、5倍ではありません！" }
+    ],
+    body: [
+      { text: "グラフを見れば一目瞭然。今すぐ防犯対策を！", sus: false, safeNote: "「グラフがある＝正しい」とは限りません。グラフの縦軸や出典をよく観察しましょう！" }
+    ],
+    visualSvg: () => `
+      <svg viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="縦軸が省略された棒グラフ">
+        <rect width="640" height="250" fill="#ffffff"/>
+        <text x="320" y="26" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="800" font-family="sans-serif">市内の自転車盗難件数（前年比較）</text>
+        <!-- グリッド -->
+        <line x1="110" y1="50" x2="560" y2="50" stroke="#e2e8f0"/>
+        <line x1="110" y1="95" x2="560" y2="95" stroke="#e2e8f0"/>
+        <line x1="110" y1="140" x2="560" y2="140" stroke="#e2e8f0"/>
+        <line x1="110" y1="185" x2="560" y2="185" stroke="#475569" stroke-width="2"/>
+        <line x1="110" y1="46" x2="110" y2="185" stroke="#475569" stroke-width="2"/>
+        <!-- 縦軸（96からスタート！） -->
+        <g class="svg-spot" data-svg-key="g-axis">
+          <text x="98" y="54" text-anchor="end" fill="#334155" font-size="13" font-family="monospace">100件</text>
+          <text x="98" y="99" text-anchor="end" fill="#334155" font-size="13" font-family="monospace">98.5件</text>
+          <text x="98" y="144" text-anchor="end" fill="#334155" font-size="13" font-family="monospace">97件</text>
+          <text x="98" y="189" text-anchor="end" fill="#dc2626" font-size="13" font-weight="800" font-family="monospace">96.5件</text>
+          <rect class="spot-ring" x="34" y="38" width="76" height="162" rx="8"/>
+        </g>
+        <!-- 棒 -->
+        <rect x="200" y="148" width="90" height="37" rx="4" fill="#94a3b8"/>
+        <text x="245" y="141" text-anchor="middle" fill="#475569" font-size="13" font-weight="700">97件</text>
+        <text x="245" y="206" text-anchor="middle" fill="#334155" font-size="13" font-weight="700">昨年</text>
+
+        <rect x="380" y="68" width="90" height="117" rx="4" fill="#e11d48"/>
+        <text x="425" y="60" text-anchor="middle" fill="#e11d48" font-size="14" font-weight="800">99件</text>
+        <text x="425" y="206" text-anchor="middle" fill="#334155" font-size="13" font-weight="700">今年</text>
+
+        <!-- 出典 -->
+        <g class="svg-spot" data-svg-key="g-src">
+          <text x="560" y="234" text-anchor="end" fill="#64748b" font-size="12" font-family="sans-serif">出典：投稿者の独自集計（期間・調査方法の記載なし）</text>
+          <rect class="spot-ring" x="242" y="216" width="326" height="26" rx="6"/>
+        </g>
+      </svg>
+    `,
+    svgSpots: [
+      { key: "g-axis", title: "縦軸が 0 ではなく 96.5 から始まっている", check: "グラフの罠：0 から描けば 97 と 99 はほぼ同じ高さなのに、下を切り取ることで棒が3倍〜5倍に見えるよう印象操作しています。" },
+      { key: "g-src", title: "出典が「独自集計」で根拠不明", check: "データ確認：警察署の公式統計ではなく、集計期間や対象範囲も書かれていないため信頼できません。" }
+    ],
+    meta: "🔁 4,190 リポスト"
   }
-  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
-  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
-  return st;
-}
-/** 座標平面 */
-class Plane {
-  constructor(canvas, opt, draw) {
-    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
-    this.drawFn = draw; this.canvas = canvas;
-    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
-  }
-  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
-  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
-  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
-  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
-  redraw() { this.st.redraw(); }
-  axes() {
-    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
-    const g = o.grid;
-    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
-      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
-      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
-      c.stroke(); }
-    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
-    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
-      c.textAlign = "center"; c.textBaseline = "top";
-      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
-      c.textAlign = "right"; c.textBaseline = "middle";
-      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
-      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
-    c.restore();
-  }
-  fn(f, color = "#2563eb", lw = 2.5, a, b) {
-    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
-    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
-    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
-      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
-      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
-    c.stroke(); c.restore();
-  }
-  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
-  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
-  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
-  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
-    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
-    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
-  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
-  draggable(pts, onMove, rad = 14) {
-    let cur = null; const cv = this.canvas;
-    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
-    cv.addEventListener("pointerup", () => cur = null);
-  }
+];
+
+let curIdx = 0;
+const stateByCase = CASES.map(() => ({ found: new Set(), done: false, revealed: false }));
+
+function getAllTargets(c) {
+  const list = [];
+  if (c.author.sus) list.push({ key: "author", ...c.author });
+  if (c.date.sus) list.push({ key: "date", ...c.date });
+  c.headline.forEach((h, i) => { if (h.sus) list.push({ key: `head-${i}`, ...h }); });
+  c.body.forEach((b, i) => { if (!b.br && b.sus) list.push({ key: `body-${i}`, ...b }); });
+  if (c.svgSpots) c.svgSpots.forEach((s) => list.push({ ...s, isSvg: true }));
+  return list;
 }
 
-</script>
-<script>
-const Q = [
- { p: "🐦 @kenko_joho_99　「【拡散希望】〇〇市の水道水に有害物質が混入！今日は飲まないで！市の職員の知り合いから聞いた」（リポスト 2.3万）", a: "f",
-   c: [["発信者", "アカウント作成は先月。健康食品の宣伝ばかり投稿している。"], ["根拠", "「知り合いから聞いた」だけで、一次情報（公式発表）へのリンクがない。"], ["公式情報", "〇〇市の公式サイト・公式SNSには、そのような発表はない。"], ["他の報道", "地元の新聞社・テレビ局のサイトにも該当する記事はない。"]], e: "根拠が伝聞のみで、公式発表や他の報道で確認できません。不安をあおる「拡散希望」は特に注意。" },
- { p: "📰 みらい新聞デジタル　「県内の高校で来年度からタブレット1人1台配備へ　県教育委員会が発表」", a: "t",
-   c: [["発信者", "地域の新聞社の公式サイト。記者名と配信日時が記載されている。"], ["根拠", "記事内に県教育委員会の発表資料へのリンクがある。"], ["公式情報", "県教育委員会のサイトに同じ内容のお知らせ（日付も一致）がある。"], ["他の報道", "地元テレビ局のニュースサイトも同じ内容を報じている。"]], e: "発信者が明確で、一次情報（県の発表）と他の報道の両方で確認できます。" },
- { p: "🐦 @news_flash_jp　（写真つき）「昨日の台風で〇〇駅が完全に水没！」", a: "f",
-   c: [["画像の出どころ", "画像検索をすると、同じ写真が5年前に海外の洪水のニュースで使われていた。"], ["日付", "投稿は台風の翌日だが、写真に写っている看板は外国語。"], ["公式情報", "鉄道会社の運行情報では〇〇駅は通常どおり営業している。"], ["発信者", "フォロワー数は多いが、過去にも誤った速報を何度か削除している。"]], e: "古い・別の場所の写真を使い回した誤情報です。画像検索で出どころを確かめるのが有効。" },
- { p: "🐦 @tanaka_science　「新しい研究で、毎日チョコを食べると成績が上がることが分かったらしい！」", a: "u",
-   c: [["根拠", "元の論文へのリンクはなく、海外のまとめサイトの記事を紹介しているだけ。"], ["元の研究", "探すと、元の研究は30人を対象にした予備的な調査で、「関連がある可能性」と書かれていた。"], ["専門家の意見", "別の研究者は「因果関係は示されていない」とコメントしている。"], ["他の報道", "大手メディアでは取り上げられていない。"]], e: "研究自体は存在するが、内容が誇張されています。「関連がある」と「原因である」は違います。現時点では断定できません。" },
-];
-let i = 0, pts = 0, opened = 0;
-function show() { const q = Q[i]; opened = 0; $("no").textContent = `問題 ${i + 1} / ${Q.length}`; $("post").innerHTML = `<div class="result" style="font-size:1.05rem">${q.p}</div>`; $("fb").style.display = "none"; $("next").style.display = "none"; document.querySelectorAll("[data-a]").forEach(b => b.disabled = false);
-  $("cards").innerHTML = q.c.map((c, k) => `<div class="cd" data-k="${k}"><b>🔍 ${c[0]}を調べる</b><span style="display:none">${c[1]}</span></div>`).join("");
-  document.querySelectorAll(".cd").forEach(d => d.onclick = () => { if (d.classList.contains("open")) return; d.classList.add("open"); d.querySelector("span").style.display = ""; opened++; }); }
-document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const q = Q[i], ok = b.dataset.a === q.a, g = ok ? Math.max(1, 5 - opened) : 0; pts += g; document.querySelectorAll("[data-a]").forEach(x => x.disabled = true); document.querySelectorAll(".cd").forEach(d => { d.classList.add("open"); d.querySelector("span").style.display = ""; });
-  $("fb").style.display = ""; $("fb").innerHTML = `${ok ? `<span class="ok">正解！ +${g}点</span>（めくったカード ${opened} 枚）` : '<span class="ng">残念…</span>'}<br>答え：<b>${{ t: "信頼できる", f: "デマ・誤り", u: "まだ判断できない" }[q.a]}</b><br>${q.e}`; $("score").textContent = `スコア ${pts} 点`;
-  if (i < Q.length - 1) $("next").style.display = ""; else $("fb").innerHTML += `<br><br><b>チェックの基本：</b>①発信者は誰？ ②一次情報は？ ③他の情報源でも同じ？ ④日付・画像は本物？ ⑤感情をあおっていない？`; });
-$("next").onclick = () => { i++; show(); }; show();
+function showToast(kind, msg) {
+  const el = $("toast");
+  el.className = `toast show ${kind}`;
+  el.textContent = msg;
+}
+function hideToast() { $("toast").className = "toast"; }
+
+function renderTabs() {
+  $("caseTabs").innerHTML = CASES.map((c, idx) => {
+    const st = stateByCase[idx];
+    const cls = idx === curIdx ? "cur" : st.done ? "cleared" : "";
+    return `<button type="button" class="case-tab ${cls}" data-idx="${idx}">${st.done ? "✔ " : ""}${c.label}</button>`;
+  }).join("");
+  $("caseTabs").querySelectorAll("[data-idx]").forEach((btn) => {
+    btn.onclick = () => { curIdx = Number(btn.dataset.idx); hideToast(); renderCase(); };
+  });
+  $("clearedCount").textContent = `${stateByCase.filter((s) => s.done).length} / ${CASES.length}`;
+}
+
+function segHtml(seg, key, st) {
+  const isFound = st.found.has(key);
+  const isMissed = st.revealed && seg.sus && !isFound;
+  const cls = ["seg", isFound ? "found" : "", isMissed ? "missed" : ""].filter(Boolean).join(" ");
+  return `<span class="${cls}" data-key="${key}">${seg.text}</span>`;
+}
+
+function renderCase() {
+  renderTabs();
+  const c = CASES[curIdx];
+  const st = stateByCase[curIdx];
+  const targets = getAllTargets(c);
+
+  $("caseCounter").textContent = `ケース ${curIdx + 1} / ${CASES.length}`;
+  $("prevCaseBtn").disabled = curIdx === 0;
+  $("nextCaseBtn").disabled = curIdx === CASES.length - 1;
+  $("foundProgress").textContent = targets.length === 0
+    ? (st.done ? "0 / 0（信頼可）" : `${st.found.size} / ?`)
+    : `${st.found.size} / ${targets.length}`;
+  $("hintBtn").disabled = st.done || st.revealed || targets.length === 0;
+  $("revealBtn").disabled = st.done || st.revealed;
+  $("safeBtn").disabled = st.done || st.revealed;
+
+  const headHtml = c.headline.map((h, i) => segHtml(h, `head-${i}`, st)).join("");
+  const bodyHtml = c.body.map((b, i) => b.br ? "<br>" : segHtml(b, `body-${i}`, st)).join("");
+  const visualHtml = c.visualSvg ? `<div class="visual-wrap">${c.visualSvg()}</div>` : "";
+
+  $("postView").innerHTML = `
+    <div class="post-frame">
+      <div class="post-top">
+        <div class="author-wrap">
+          <span class="avatar">${c.avatar}</span>
+          <div>
+            <div style="font-size:.78rem;color:var(--sub);font-weight:700">${c.kind}</div>
+            <div style="font-weight:700">${segHtml(c.author, "author", st)}</div>
+          </div>
+        </div>
+        <div style="font-size:.84rem;color:var(--sub)">${segHtml(c.date, "date", st)}</div>
+      </div>
+      <div class="post-body">
+        <h2 class="post-headline">${headHtml}</h2>
+        <div>${bodyHtml}</div>
+        ${visualHtml}
+      </div>
+      <div class="post-meta">${c.meta}</div>
+    </div>
+  `;
+
+  // テキスト要素のクリック
+  const lookup = new Map();
+  lookup.set("author", c.author);
+  lookup.set("date", c.date);
+  c.headline.forEach((h, i) => lookup.set(`head-${i}`, h));
+  c.body.forEach((b, i) => { if (!b.br) lookup.set(`body-${i}`, b); });
+
+  $("postView").querySelectorAll(".seg").forEach((el) => {
+    const key = el.dataset.key;
+    const seg = lookup.get(key);
+    el.onclick = () => {
+      if (st.done || st.revealed) return;
+      if (seg.sus) {
+        if (st.found.has(key)) return;
+        st.found.add(key);
+        onDiscover(seg.title, targets.length, st);
+      } else {
+        el.classList.add("safe-picked");
+        showToast("info", `ここは問題なさそうです：${seg.safeNote || "他の部分（発信者・根拠・画像や数値など）を確認してみましょう。"}`);
+      }
+    };
+  });
+
+  // SVG ホットスポットの状態＆クリック
+  if (c.svgSpots) {
+    c.svgSpots.forEach((sp) => {
+      const g = $("postView").querySelector(`[data-svg-key="${sp.key}"]`);
+      if (!g) return;
+      if (st.found.has(sp.key)) g.classList.add("found");
+      else if (st.revealed) g.classList.add("missed");
+      g.onclick = () => {
+        if (st.done || st.revealed || st.found.has(sp.key)) return;
+        st.found.add(sp.key);
+        onDiscover(sp.title, targets.length, st);
+      };
+    });
+  }
+
+  renderNotes(c, st, targets);
+}
+
+function onDiscover(title, total, st) {
+  if (st.found.size === total) {
+    st.done = true;
+    showToast("good", `🎉 すべて発見！この情報の怪しいポイント ${total} 箇所を見抜きました！`);
+  } else {
+    showToast("good", `✔ 発見！「${title}」（残り ${total - st.found.size} 箇所）`);
+  }
+  renderCase();
+}
+
+function renderNotes(c, st, targets) {
+  const cards = [];
+  if (targets.length === 0 && (st.done || st.revealed)) {
+    cards.push(`
+      <div class="note-card is-safe">
+        <div class="note-title">✅ 信頼できる情報と判断できました</div>
+        <div>${c.safeSummary}</div>
+      </div>
+    `);
+  } else {
+    targets.forEach((t) => {
+      if (st.found.has(t.key)) {
+        cards.push(`
+          <div class="note-card">
+            <div class="note-title">🚩 ${t.title}</div>
+            <div class="note-check"><b>裏づけ調査：</b>${t.check}</div>
+          </div>
+        `);
+      } else if (st.revealed) {
+        cards.push(`
+          <div class="note-card is-missed">
+            <div class="note-title">⚠️ 見逃したポイント：${t.title}</div>
+            <div class="note-check"><b>裏づけ調査：</b>${t.check}</div>
+          </div>
+        `);
+      }
+    });
+  }
+  $("noteList").innerHTML = cards.length
+    ? cards.join("")
+    : `<div class="muted">怪しいと思う言葉・発信者・画像やグラフの部分をクリックすると、ここに調査結果が記録されます。</div>`;
+}
+
+$("safeBtn").onclick = () => {
+  const c = CASES[curIdx];
+  const st = stateByCase[curIdx];
+  const targets = getAllTargets(c);
+  if (targets.length === 0) {
+    st.done = true;
+    showToast("good", "🎉 正解！怪しい箇所はなく、一次資料や複数報道で裏づけが取れた記事です。");
+    renderCase();
+  } else {
+    showToast("bad", `⚠️ ちょっと待って！まだ疑うべき箇所が ${targets.length - st.found.size} 箇所残っています。文章だけでなく発信者や画像・グラフも確認しよう！`);
+  }
+};
+
+$("hintBtn").onclick = () => {
+  const c = CASES[curIdx];
+  const st = stateByCase[curIdx];
+  const targets = getAllTargets(c);
+  const next = targets.find((t) => !st.found.has(t.key));
+  if (!next) return;
+  const el = next.isSvg
+    ? $("postView").querySelector(`[data-svg-key="${next.key}"]`)
+    : $("postView").querySelector(`[data-key="${next.key}"]`);
+  if (el) {
+    el.classList.remove("hinted");
+    void el.offsetWidth;
+    el.classList.add("hinted");
+    showToast("info", `💡 ヒント：黄色く光ったあたり（${next.isSvg ? "画像・グラフの中" : "テキスト部分"}）をよく見てみよう！`);
+  }
+};
+
+$("revealBtn").onclick = () => {
+  const st = stateByCase[curIdx];
+  st.revealed = true;
+  st.done = true;
+  showToast("info", "答えを表示しました。オレンジ色の箇所が見逃していた要確認ポイントです。");
+  renderCase();
+};
+
+$("prevCaseBtn").onclick = () => { if (curIdx > 0) { curIdx--; hideToast(); renderCase(); } };
+$("nextCaseBtn").onclick = () => { if (curIdx < CASES.length - 1) { curIdx++; hideToast(); renderCase(); } };
+
+renderCase();
 </script>
 </body>
 </html>

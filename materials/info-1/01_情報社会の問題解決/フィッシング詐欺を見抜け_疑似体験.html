@@ -3,186 +3,488 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>フィッシング詐欺を見抜け！（メール・SMS疑似体験）</title>
+<title>フィッシング詐欺を見抜け！（怪しい箇所を探そう）</title>
 <style>
-:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
---r:12px;font-size:16px}
+:root{
+  --bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;
+  --acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+  --r:12px;font-size:16px
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.65}
 .sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
-.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-head h1{margin:2px 0 0;font-size:1.4rem}
 .sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
-.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal{max-width:580px;font-size:.9rem;color:var(--sub)}
 .sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
 .sim-goal div{padding:6px 0}
 .sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
-.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-@media (max-width:860px){.row{grid-template-columns:1fr}}
-.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 18px}
+
+.row{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media (max-width:900px){.row{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .card+.card{margin-top:12px}
 .card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
-canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
-.ctl{margin:10px 0}
-.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
-.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
-input[type=range]{width:100%;accent-color:var(--acc)}
-input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
-textarea{min-height:70px}
-button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
-button.sec{background:#fff;color:var(--acc)}
-button.danger{background:var(--acc2);border-color:var(--acc2)}
-button:disabled{opacity:.45;cursor:default}
-.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
-.muted{color:var(--sub);font-size:.9rem}
-.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
-.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
-.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
-table.t{border-collapse:collapse;width:100%;font-size:.92rem}
-table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
-table.t th{background:#f8fafc}
-.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
-.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
-.q{font-size:.95rem}
+.muted{color:var(--sub);font-size:.88rem}
+.ok{color:var(--ok);font-weight:700}
+.ng{color:var(--acc2);font-weight:700}
 
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0;transition:.15s}
+button:hover:not(:disabled){filter:brightness(.95)}
+button.sec{background:#fff;color:var(--acc)}
+button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff}
+button.warnbtn{background:#fffbeb;border-color:#f59e0b;color:#b45309}
+button:disabled{opacity:.42;cursor:default}
+
+/* Case switcher */
+.case-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.case-tab{border:1px solid var(--line);background:#fff;color:var(--sub);padding:6px 12px;border-radius:99px;font-size:.84rem;font-weight:700;cursor:pointer}
+.case-tab.cur{background:var(--acc);border-color:var(--acc);color:#fff}
+.case-tab.cleared{border-color:#6ee7b7;background:#ecfdf5;color:#065f46}
+
+/* Mail & SMS Mock */
+.msg-frame{border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#fff}
+.msg-bar{background:#f8fafc;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.85rem;color:var(--sub);font-weight:700}
+.msg-header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:.93rem}
+.mh-row{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mh-lbl{width:62px;flex-shrink:0;color:var(--sub);font-size:.84rem;font-weight:700}
+.msg-body{padding:18px 16px;font-size:.98rem;line-height:1.95}
+.sms-wrap{padding:18px 16px;background:#f1f5f9}
+.sms-bubble{max-width:520px;background:#fff;border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:14px 16px;line-height:1.9;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+
+/* Clickable Segments */
+.seg{display:inline;padding:2px 4px;border-radius:6px;cursor:pointer;transition:background .15s,box-shadow .15s;border-bottom:1px dashed transparent}
+.seg:hover{background:#eff6ff;border-bottom-color:#93c5fd}
+.seg.link-seg{color:#2563eb;text-decoration:underline;word-break:break-all}
+.seg.hinted{animation:pulseHint 1.2s ease-in-out 2;background:#fef3c7;box-shadow:0 0 0 2px #f59e0b}
+@keyframes pulseHint{0%,100%{box-shadow:0 0 0 2px #f59e0b}50%{box-shadow:0 0 0 6px rgba(245,158,11,.25)}}
+
+/* Found / Wrong states */
+.seg.found{background:#fee2e2;color:#991b1b;box-shadow:0 0 0 2px #e11d48;font-weight:700;cursor:default}
+.seg.missed{background:#fef3c7;color:#92400e;box-shadow:0 0 0 2px #d97706;font-weight:700}
+.seg.safe-picked{background:#ecfdf5;color:#065f46;box-shadow:0 0 0 1px #10b981}
+
+/* Link Inspector bar */
+.url-inspector{margin-top:10px;padding:8px 12px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:.82rem;display:flex;align-items:center;gap:8px;min-height:38px}
+.url-inspector span.tag{background:#334155;color:#93c5fd;padding:1px 7px;border-radius:6px;font-weight:700;font-size:.74rem;flex-shrink:0}
+.url-inspector code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#fde047;word-break:break-all}
+
+/* Side Panel */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:#f1f5f9;margin-bottom:10px}
+.stat-big{font-size:1.35rem;font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+.clue-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.clue-card{border-radius:10px;padding:10px 12px;border:1px solid #fecaca;background:#fff1f2;font-size:.87rem}
+.clue-card.is-missed{border-color:#fde68a;background:#fffbeb}
+.clue-card.is-safe{border-color:#a7f3d0;background:#ecfdf5}
+.clue-card-title{font-weight:800;color:#9f1239;margin-bottom:3px}
+.clue-card.is-missed .clue-card-title{color:#92400e}
+.clue-card.is-safe .clue-card-title{color:#065f46}
+
+.toast{margin-top:8px;padding:9px 12px;border-radius:10px;font-size:.86rem;font-weight:600;display:none}
+.toast.show{display:block}
+.toast.good{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.toast.bad{background:#fff1f2;color:#9f1239;border:1px solid #fecaca}
+.toast.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
 </style>
 </head>
 <body>
 <header class="sim-head">
-  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>フィッシング詐欺を見抜け！（メール・SMS疑似体験）</h1></div>
-  <details class="sim-goal"><summary>ねらい・使い方</summary><div>実際にありそうなメッセージを見て、だまされずに判断できるか挑戦します。判定のあと赤くハイライトされる「見抜くポイント」（ドメイン、急かし、個人情報の要求など）を確認し、自分なりのチェックリストを作りましょう。※登場する会社・URLはすべて架空です。リンクは押しても移動しません。</div></details>
-</header>
-<main class="sim-main">
-<div class="row">
-  <div class="card" id="mail" style="min-height:360px"></div>
-  <div class="card">
-    <div class="result"><div>問題 <span class="big" id="no">1</span> / <span id="tot"></span></div><div>正解数 <span class="big" id="sc">0</span></div></div>
-    <div style="margin:10px 0"><button id="safe">✅ 安全そう</button><button class="danger" id="bad">⚠️ あやしい</button></div>
-    <div id="fb" class="result" style="display:none"></div>
-    <button class="sec" id="next" style="display:none">次の問題 →</button>
-    <div id="final" style="display:none"></div>
+  <div>
+    <span class="sim-badge">情報Ⅰ・情報社会の問題解決</span>
+    <h1>フィッシング詐欺を見抜け！（怪しい箇所を探そう）</h1>
   </div>
-</div>
-<style>
-.mh{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;font-size:.92rem}.mh b{display:inline-block;width:64px;color:var(--sub)}
-.sms{max-width:420px;background:#e5e7eb;border-radius:16px;padding:12px 14px;margin:8px 0}
-.lk{color:#2563eb;text-decoration:underline;cursor:pointer;word-break:break-all}
-.hl{background:transparent;transition:.3s}.show .hl{background:#fecaca;outline:2px solid #e11d48;border-radius:3px}
-#tip{position:fixed;background:#111827;color:#fff;font-size:.8rem;padding:4px 8px;border-radius:6px;pointer-events:none;display:none}
-</style>
-<div id="tip"></div>
+  <details class="sim-goal">
+    <summary>ねらい・使い方</summary>
+    <div>
+      メールやSMS画面の中から<b>「ここが怪しい！」と思う箇所を直接クリック</b>して見つけ出しましょう。
+      URLにマウスを重ねる（またはタップする）と下の黒いバーに<b>実際のリンク先URL</b>が表示されます。
+      中には怪しい箇所が1つもない「本物の安全な連絡」も混ざっているので、慎重に見極めてください。※登場する組織・URLはすべて架空です。
+    </div>
+  </details>
+</header>
+
+<main class="sim-main">
+  <div class="case-tabs" id="caseTabs"></div>
+
+  <div class="row">
+    <div>
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+          <div class="muted" id="instructionText">🔍 メールの中の「怪しい箇所」をクリックしてすべて見つけてください。</div>
+          <span class="mono" style="font-size:.84rem;color:var(--sub)" id="caseCounter"></span>
+        </div>
+
+        <div id="messageView"></div>
+
+        <div class="url-inspector" id="urlInspector">
+          <span class="tag">URL確認バー</span>
+          <span id="urlInspectorText" class="muted" style="color:#94a3b8">リンクの上にカーソルを合わせると「実際の飛び先URL」がここに表示されます</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stat-row">
+        <div>
+          <div class="muted" style="font-size:.78rem">見つけた怪しい箇所</div>
+          <div class="stat-big" id="foundProgress">0 / ?</div>
+        </div>
+        <div style="text-align:right">
+          <div class="muted" style="font-size:.78rem">クリア済みケース</div>
+          <div class="stat-big" style="color:var(--ok)" id="clearedCount">0 / 6</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <button type="button" class="okbtn" id="noSusBtn">✅ 安全そう！（怪しい箇所なし）</button>
+        <button type="button" class="warnbtn" id="hintBtn">💡 ヒント</button>
+        <button type="button" class="sec" id="revealBtn">答え合わせ</button>
+      </div>
+
+      <div id="toast" class="toast"></div>
+
+      <h3 style="margin-top:14px">見抜いたポイント</h3>
+      <div class="clue-list" id="clueList">
+        <div class="muted">メールやSMSの気になる部分をクリックすると、ここに調査メモが追加されます。</div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;justify-content:space-between;gap:8px">
+        <button type="button" class="sec" id="prevCaseBtn">◀ 前のケース</button>
+        <button type="button" id="nextCaseBtn">次のケース ▶</button>
+      </div>
+    </div>
+  </div>
 </main>
+
 <footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
-const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
-function bindRange(id, cb, d = 2) {
-  const el = $(id), out = $(id + "_v");
-  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
-  el.addEventListener("input", f); f(); return el;
-}
-/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
-function makeCanvas(canvas, aspect, draw) {
-  const ctx = canvas.getContext("2d");
-  const st = { ctx, w: 0, h: 0, redraw() {} };
-  function resize() {
-    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
-    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+
+const CASES = [
+  {
+    id: "bank",
+    label: "ケース1：銀行メール",
+    type: "mail",
+    fromName: "ほしぞら銀行",
+    fromAddr: { text: "support@hoshizora-bank.security-check.xyz", sus: true, title: "偽のドメイン（.xyz）", reason: "見た目に銀行名が入っていますが、本当のドメインは「security-check.xyz」で銀行とは無関係です。" },
+    subject: [
+      { text: "【重要】", sus: false },
+      { text: "至急ご確認ください：口座が凍結されます", sus: true, title: "不安を煽って急かす件名", reason: "「至急」「口座凍結」など強い言葉で冷静な判断力を奪うのはフィッシングの典型です。" }
+    ],
+    body: [
+      { text: "いつもほしぞら銀行をご利用いただきありがとうございます。", sus: false, safeNote: "一般的な挨拶文で、ここ自体は不自然ではありません。" },
+      { br: true },
+      { text: "お客様の口座で不正なログインを検知しました。", sus: false, safeNote: "不正ログイン通知自体は正規の銀行でも送ることがあるため、送信元や誘導先を見極める必要があります。" },
+      { text: "24時間以内に本人確認を行わない場合、口座を永久凍結いたします。", sus: true, title: "短い期限で焦らせる文言", reason: "「24時間以内」「永久凍結」と極端に急がせて、公式サイトで確認する余裕をなくそうとしています。" },
+      { br: true }, { br: true },
+      { text: "https://www.hoshizora-bank.co.jp/login", link: "https://hoshizora-bank.security-check.xyz/steal-login", sus: true, title: "見た目と実際のリンク先が違う", reason: "表示上は公式URLですが、実際のリンク先は「security-check.xyz」という偽サイトです。" },
+      { br: true }, { br: true },
+      { text: "※確認には暗証番号とキャッシュカード番号の入力が必要です。", sus: true, title: "暗証番号の直接入力を要求", reason: "正規の銀行がメールのリンク先で暗証番号やカード番号を入力させることはありません。" }
+    ]
+  },
+  {
+    id: "delivery",
+    label: "ケース2：不在通知SMS",
+    type: "sms",
+    sender: { text: "+81 80-4921-XXXX（見知らぬ携帯番号）", sus: true, title: "個人の携帯番号から送信", reason: "大手宅配業者の不在通知が、個人の080携帯番号からSMSで届くことは通常ありません。" },
+    body: [
+      { text: "ねこまる運輸です。", sus: false, safeNote: "社名自体は実在（架空設定）の宅配業者を名乗っています。" },
+      { text: "お荷物をお届けにあがりましたがご不在のため持ち帰りました。", sus: false, safeNote: "文面自体は本物の不在通知に似せて作られています。" },
+      { text: "本日中に下記より再配達をご指定ください。", sus: true, title: "急がせてタップさせる誘導", reason: "身に覚えがない荷物でも「本日中」と書かれると焦ってリンクを押してしまいがちです。" },
+      { br: true },
+      { text: "http://nekomaru-delivery.top/?id=8812", link: "http://nekomaru-delivery.top/?id=8812", sus: true, title: "不審なドメイン（.top）かつ暗号化なし（http）", reason: "公式ドメインではなく安価な「.top」が使われており、さらに通信が暗号化されない http:// になっています。" }
+    ]
+  },
+  {
+    id: "school",
+    label: "ケース3：学校の連絡",
+    type: "mail",
+    fromName: "情報科 山田",
+    fromAddr: { text: "yamada@school.example.ed.jp", sus: false, safeNote: "学校の公式ドメイン（.ed.jp）から送信されています。" },
+    subject: [
+      { text: "明日の情報Ⅰの持ち物について", sus: false, safeNote: "普段の授業連絡として自然な件名です。" }
+    ],
+    body: [
+      { text: "情報Ⅰを受講している皆さんへ", sus: false, safeNote: "宛先の表現も自然です。" },
+      { br: true },
+      { text: "明日の授業では各自のタブレットを使います。十分に充電をしておいてください。", sus: false, safeNote: "具体的な授業の連絡であり、金銭や個人情報を要求していません。" },
+      { br: true },
+      { text: "課題の提出は、外部リンクではなくいつもの校内学習システムから行ってください。", sus: false, safeNote: "怪しいURLリンクがなく、正規のシステムからのアクセスを案内しています。" }
+    ],
+    safeSummary: "このメールには怪しい箇所がありません！送信元ドメインが正しく、リンク誘導や個人情報要求もない安全な連絡です。"
+  },
+  {
+    id: "gift",
+    label: "ケース4：当選メール",
+    type: "mail",
+    fromName: "Amazing Mart キャンペーン事務局",
+    fromAddr: { text: "amazing-mart-prize@freemail-box.example", sus: true, title: "企業なのにフリーメール送信", reason: "大手ショップの公式案内が、一般向けのフリーメールアドレスから送られてきています。" },
+    subject: [
+      { text: "🎉 おめでとうございます！", sus: false },
+      { text: "10万円分のギフト券に当選しました", sus: true, title: "応募していない高額当選", reason: "応募した覚えがないのに高額商品に「当選」と知らせるのは定番の詐欺手口です。" }
+    ],
+    body: [
+      { text: "厳正な抽選の結果、あなたが当選者に選ばれました！", sus: false, safeNote: "これ単体では宣伝文句ですが、次の条件が不自然です。" },
+      { br: true },
+      { text: "受け取り手続きには手数料500円が必要です。クレジットカード情報を入力してください。", sus: true, title: "当選なのに手数料・カード情報を要求", reason: "無料キャンペーンの当選でクレジットカード番号や手数料を求めるのは詐欺の決定的なサインです。" },
+      { br: true },
+      { text: "https://amaz1ng-mart.shop/gift", link: "https://amaz1ng-mart.shop/gift", sus: true, title: "文字を似せた偽URL（i が数字の 1）", reason: "amazing ではなく「amaz1ng」と1文字だけ変えた紛らわしい偽ドメイン（タイポスクワッティング）です。" },
+      { br: true },
+      { text: "本日23:59までに手続きがない場合、当選権利は無効となります。", sus: true, title: "当日締切で思考を止めさせる", reason: "誰かに相談する時間を与えないよう、その日のうちに急いで入力させようとしています。" }
+    ]
+  },
+  {
+    id: "sns_legit",
+    label: "ケース5：SNSログイン通知",
+    type: "mail",
+    fromName: "SNS「ピクトグラム」セキュリティ",
+    fromAddr: { text: "no-reply@pictogram-sns.example", sus: false, safeNote: "公式のドメイン（pictogram-sns.example）から送られています。" },
+    subject: [
+      { text: "新しい端末からのログインを確認しました", sus: false, safeNote: "セキュリティ通知として自然な件名です。" }
+    ],
+    body: [
+      { text: "あなたのアカウントに新しい端末（iPhone / 東京都）からログインがありました。", sus: false, safeNote: "事実のみを冷静に伝えています。" },
+      { br: true },
+      { text: "心当たりがない場合は、このメールからではなく公式アプリを開き、［設定］→［セキュリティ］からパスワードを変更してください。", sus: false, safeNote: "メールにログインURLを載せず「公式アプリから確認して」と案内しているのは安全な正規通知の特徴です。" }
+    ],
+    safeSummary: "この通知には怪しい箇所がありません！リンクを押させず「公式アプリから自分で確認する」よう案内しているのが良いポイントです（※もし本当に心当たりがなければ公式アプリでパスワードを変更しましょう）。"
+  },
+  {
+    id: "family",
+    label: "ケース6：家族なりすましSMS",
+    type: "sms",
+    sender: { text: "+81 90-7712-XXXX（登録していない番号）", sus: true, title: "見知らぬ番号からのなりすまし", reason: "家族を名乗っていますが知らない番号です。必ず元の番号へ直接電話して本人確認が必要です。" },
+    body: [
+      { text: "お母さんだよ。スマホが壊れたから新しい番号に変えたよ。", sus: true, title: "「番号が変わった」は定番の口実", reason: "元の番号へ確認されないように「壊れた・番号が変わった」と説明する典型的な手口です。" },
+      { br: true },
+      { text: "今すぐコンビニで3万円分のギフトカードを買って、裏面の番号を写真で送ってくれる？", sus: true, title: "ギフトカード番号の送付要求", reason: "プリペイドカード・ギフトカードの裏面の番号を送らせるのは詐欺の鉄板手口です。" },
+      { br: true },
+      { text: "理由はあとで説明するから、急いでお願い！", sus: true, title: "理由を隠して急かす", reason: "落ち着いて確認させないため「あとで説明する」「急いで」と追い立てます。" }
+    ]
   }
-  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
-  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
-  return st;
-}
-/** 座標平面 */
-class Plane {
-  constructor(canvas, opt, draw) {
-    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
-    this.drawFn = draw; this.canvas = canvas;
-    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
-  }
-  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
-  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
-  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
-  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
-  redraw() { this.st.redraw(); }
-  axes() {
-    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
-    const g = o.grid;
-    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
-      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
-      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
-      c.stroke(); }
-    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
-    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
-      c.textAlign = "center"; c.textBaseline = "top";
-      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
-      c.textAlign = "right"; c.textBaseline = "middle";
-      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
-      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
-    c.restore();
-  }
-  fn(f, color = "#2563eb", lw = 2.5, a, b) {
-    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
-    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
-    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
-      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
-      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
-    c.stroke(); c.restore();
-  }
-  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
-  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
-  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
-  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
-    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
-    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
-  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
-  draggable(pts, onMove, rad = 14) {
-    let cur = null; const cv = this.canvas;
-    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
-    cv.addEventListener("pointerup", () => cur = null);
-  }
+];
+
+let curIdx = 0;
+const stateByCase = CASES.map(() => ({ found: new Set(), done: false, revealed: false }));
+
+function getAllSusSegments(c) {
+  const list = [];
+  if (c.type === "mail" && c.fromAddr.sus) list.push({ key: "from", ...c.fromAddr });
+  if (c.type === "sms" && c.sender.sus) list.push({ key: "sender", ...c.sender });
+  if (c.subject) c.subject.forEach((s, i) => { if (s.sus) list.push({ key: `subj-${i}`, ...s }); });
+  c.body.forEach((b, i) => { if (!b.br && b.sus) list.push({ key: `body-${i}`, ...b }); });
+  return list;
 }
 
-</script>
-<script>
-const Q = [
- { type: "mail", from: "ほしぞら銀行 &lt;<span class='hl'>support@hoshizora-bank.security-check.xyz</span>&gt;", subj: "【重要】<span class='hl'>至急</span>ご確認ください：口座が凍結されます", body: "いつもほしぞら銀行をご利用いただきありがとうございます。<br>お客様の口座で不正なログインを検知しました。<span class='hl'>24時間以内に</span>下記より本人確認を行わない場合、口座を凍結いたします。<br><br><span class='lk hl' data-u='https://hoshizora-bank.security-check.xyz/login'>https://www.hoshizora-bank.co.jp/login</span><br><br>※本人確認には<span class='hl'>暗証番号とキャッシュカード番号</span>が必要です。", bad: true,
-   why: ["送信元の本当のドメインは security-check.xyz（銀行とは無関係）", "表示されている URL と、実際のリンク先（マウスを重ねると表示）が違う", "「24時間以内」「凍結」など不安をあおって急がせる", "銀行が暗証番号をメールで求めることはない"] },
- { type: "sms", from: "+81 80-XXXX-XXXX", body: "ねこまる運輸です。お荷物をお届けにあがりましたが不在のため持ち帰りました。下記よりご確認ください。<br><span class='lk hl' data-u='http://nekomaru-unyu.top/?id=8812'>http://nekomaru-unyu.top/?id=8812</span>", bad: true,
-   why: ["宅配業者の不在通知は、通常 SMS で個人の携帯番号から送られてこない", "ドメインが .top など公式とは違うもの", "身に覚えがない荷物の通知はまず公式アプリ・公式サイトから確認する"] },
- { type: "mail", from: "情報科 山田 &lt;yamada@school.example.ed.jp&gt;", subj: "明日の授業の持ち物について", body: "情報Ⅰを受講している皆さんへ<br>明日の授業では各自のタブレットを使います。充電をしておいてください。<br>課題の提出は、いつもどおり校内の学習システムから行ってください。", bad: false,
-   why: ["送信元が学校のドメインで、内容もふだんの連絡と一致", "リンクを押させたり個人情報を求めたりしていない", "それでも不安なら、直接先生に確認するのが一番"] },
- { type: "mail", from: "Amazing Mart &lt;<span class='hl'>amazing-mart.info@freemail.example</span>&gt;", subj: "🎉 おめでとうございます！<span class='hl'>10万円分のギフト券に当選</span>しました", body: "厳正な抽選の結果、あなたが当選者に選ばれました！<br>受け取りには<span class='hl'>手数料 500円</span>が必要です。以下のフォームに<span class='hl'>クレジットカード情報</span>を入力してください。<br><span class='lk hl' data-u='https://amazlng-mart.shop/gift'>https://amazlng-mart.shop/gift</span><br><span class='hl'>本日中</span>に手続きされない場合、当選は無効になります。", bad: true,
-   why: ["応募していない懸賞に「当選」", "フリーメールから送信されている", "URL が amazing ではなく amaz<b>l</b>ng（l と i のすり替え）", "当選なのにお金・カード情報を求める", "「本日中」と急がせる"] },
- { type: "sms", from: "ほしぞら銀行", body: "【ほしぞら銀行】ワンタイムパスワード：482913<br>このコードを<span class='hl'>他人に教えないでください</span>。当行の職員が電話等でお尋ねすることはありません。", bad: false,
-   why: ["自分でログインしようとしたときに届いた認証コードなら正常", "リンクがなく、「他人に教えない」よう注意している", "ただし自分が操作していないのに届いたら、誰かがパスワードを知っている可能性 → パスワード変更を"] },
- { type: "mail", from: "SNS「ピクトグラム」 &lt;no-reply@pictogram-sns.example&gt;", subj: "新しい端末からのログインがありました", body: "あなたのアカウントに新しい端末からログインがありました。<br>日時：今日 3:12　場所：東京都　端末：iPhone<br>心当たりがない場合は、<b>アプリを開いて</b>［設定］→［セキュリティ］からパスワードを変更してください。", bad: false,
-   why: ["リンクを押させず「アプリから確認して」と案内している", "正規の通知でも、メールのリンクではなく公式アプリから確認する習慣が安全"] },
- { type: "mail", from: "サポートセンター &lt;<span class='hl'>admin@pictogram-sns-help.net</span>&gt;", subj: "あなたのアカウントは<span class='hl'>著作権侵害で削除</span>されます", body: "あなたの投稿が著作権を侵害していると報告がありました。<br>異議申し立てがない場合、<span class='hl'>48時間以内にアカウントを削除</span>します。<br>異議申し立てはこちらから<span class='hl'>ログイン</span>してください：<br><span class='lk hl' data-u='https://pictogram-sns-help.net/appeal'>https://pictogram-sns.example/appeal</span>", bad: true,
-   why: ["公式（pictogram-sns.example）と似ているが別のドメイン（-help.net）", "表示URLと実際のリンク先が違う", "アカウント削除をちらつかせて焦らせ、ログイン情報を盗もうとしている"] },
- { type: "sms", from: "+81 90-XXXX-XXXX", body: "お母さんだよ。スマホが壊れたから新しい番号になったよ。<span class='hl'>急ぎで</span>コンビニで<span class='hl'>ギフトカード</span>を買って、裏の番号を写真で送ってくれる？<span class='hl'>あとで説明する</span>", bad: true,
-   why: ["家族を名乗る「なりすまし」", "ギフトカードの番号を送らせるのは典型的な詐欺", "急がせて、確認する時間を与えない", "元の番号に電話するなど、別の方法で本人に確認しよう"] },
-];
-let i = 0, score = 0, answered = false; $("tot").textContent = Q.length;
-function show() { const q = Q[i]; answered = false; $("no").textContent = i + 1; $("fb").style.display = "none"; $("next").style.display = "none"; $("safe").disabled = $("bad").disabled = false;
-  $("mail").className = "card"; $("mail").innerHTML = q.type === "mail" ? `<div class="muted">📧 メール</div><div class="mh"><div><b>差出人</b>${q.from}</div><div><b>件名</b><strong>${q.subj}</strong></div><div><b>宛先</b>you@example.jp</div></div><div>${q.body}</div>`
-    : `<div class="muted">💬 SMS（ショートメッセージ）</div><div class="mh"><b>送信者</b>${q.from}</div><div class="sms">${q.body}</div>`;
-  document.querySelectorAll(".lk").forEach(a => { a.onmousemove = (e) => { const t = $("tip"); t.style.display = "block"; t.style.left = e.clientX + 12 + "px"; t.style.top = e.clientY + 12 + "px"; t.textContent = "リンク先: " + a.dataset.u; }; a.onmouseleave = () => $("tip").style.display = "none"; a.onclick = () => alert("（練習用）実際には移動しません。\n本当のリンク先: " + a.dataset.u + "\n\nあやしいリンクは押さない！"); }); }
-function ans(b) { if (answered) return; answered = true; const q = Q[i], ok = b === q.bad; if (ok) score++; $("sc").textContent = score; $("safe").disabled = $("bad").disabled = true;
-  $("mail").classList.add("show"); $("fb").style.display = ""; $("fb").innerHTML = `${ok ? '<span class="ok">正解！</span>' : '<span class="ng">残念…</span>'} これは <b>${q.bad ? "フィッシング詐欺（あやしい）" : "おそらく正規の連絡"}</b> です。<ul>${q.why.map(w => `<li>${w}</li>`).join("")}</ul>`;
-  if (i < Q.length - 1) $("next").style.display = ""; else $("final").style.display = "", $("final").innerHTML = `<h3>結果：${score} / ${Q.length} 問正解</h3><div class="result"><b>見抜くチェックリスト</b><ol><li>送信元アドレス・URL の<b>ドメイン</b>を確認（似せた文字に注意）</li><li>「至急」「凍結」「当選」など<b>感情をあおる</b>言葉</li><li>パスワード・暗証番号・カード番号を<b>求めてくる</b></li><li>メールのリンクではなく<b>公式アプリ・ブックマーク</b>から確認</li><li>迷ったら<b>家族・先生に相談</b>、本人に別の方法で確認</li></ol></div><button onclick="i=0;score=0;$('sc').textContent=0;$('final').style.display='none';show()">もう一度</button>`; }
-$("safe").onclick = () => ans(false); $("bad").onclick = () => ans(true); $("next").onclick = () => { i++; show(); }; show();
+function showToast(kind, msg) {
+  const el = $("toast");
+  el.className = `toast show ${kind}`;
+  el.textContent = msg;
+}
+
+function hideToast() {
+  $("toast").className = "toast";
+}
+
+function renderTabs() {
+  $("caseTabs").innerHTML = CASES.map((c, idx) => {
+    const st = stateByCase[idx];
+    const cls = idx === curIdx ? "cur" : st.done ? "cleared" : "";
+    return `<button type="button" class="case-tab ${cls}" data-idx="${idx}">${st.done ? "✔ " : ""}${c.label}</button>`;
+  }).join("");
+  $("caseTabs").querySelectorAll("[data-idx]").forEach((btn) => {
+    btn.onclick = () => {
+      curIdx = Number(btn.dataset.idx);
+      hideToast();
+      renderCase();
+    };
+  });
+  const cleared = stateByCase.filter((s) => s.done).length;
+  $("clearedCount").textContent = `${cleared} / ${CASES.length}`;
+}
+
+function renderSegmentHtml(seg, key, st) {
+  const isFound = st.found.has(key);
+  const isMissed = st.revealed && seg.sus && !isFound;
+  const cls = [
+    "seg",
+    seg.link ? "link-seg" : "",
+    isFound ? "found" : "",
+    isMissed ? "missed" : ""
+  ].filter(Boolean).join(" ");
+  const linkAttr = seg.link ? ` data-link="${seg.link}"` : "";
+  return `<span class="${cls}" data-key="${key}"${linkAttr}>${seg.text}</span>`;
+}
+
+function renderCase() {
+  renderTabs();
+  const c = CASES[curIdx];
+  const st = stateByCase[curIdx];
+  const susList = getAllSusSegments(c);
+
+  $("caseCounter").textContent = `ケース ${curIdx + 1} / ${CASES.length}`;
+  $("prevCaseBtn").disabled = curIdx === 0;
+  $("nextCaseBtn").disabled = curIdx === CASES.length - 1;
+  $("foundProgress").textContent = susList.length === 0
+    ? (st.done ? "0 / 0（安全）" : `${st.found.size} / ?`)
+    : `${st.found.size} / ${susList.length}`;
+  $("hintBtn").disabled = st.done || st.revealed || susList.length === 0;
+  $("revealBtn").disabled = st.done || st.revealed;
+  $("noSusBtn").disabled = st.done || st.revealed;
+
+  if (c.type === "mail") {
+    const subjHtml = c.subject.map((s, i) => renderSegmentHtml(s, `subj-${i}`, st)).join("");
+    const bodyHtml = c.body.map((b, i) => b.br ? "<br>" : renderSegmentHtml(b, `body-${i}`, st)).join("");
+    $("messageView").innerHTML = `
+      <div class="msg-frame">
+        <div class="msg-bar"><span>📧 受信メール</span><span>クリックで怪しい箇所をマーキング</span></div>
+        <div class="msg-header">
+          <div class="mh-row"><span class="mh-lbl">差出人</span><span>${c.fromName} &lt;${renderSegmentHtml(c.fromAddr, "from", st)}&gt;</span></div>
+          <div class="mh-row"><span class="mh-lbl">件名</span><strong>${subjHtml}</strong></div>
+          <div class="mh-row"><span class="mh-lbl">宛先</span><span class="muted">you@example.jp</span></div>
+        </div>
+        <div class="msg-body">${bodyHtml}</div>
+      </div>
+    `;
+  } else {
+    const bodyHtml = c.body.map((b, i) => b.br ? "<br>" : renderSegmentHtml(b, `body-${i}`, st)).join("");
+    $("messageView").innerHTML = `
+      <div class="msg-frame">
+        <div class="msg-bar"><span>💬 SMS（ショートメッセージ）</span><span>クリックで怪しい箇所をマーキング</span></div>
+        <div class="msg-header">
+          <div class="mh-row"><span class="mh-lbl">送信元</span>${renderSegmentHtml(c.sender, "sender", st)}</div>
+        </div>
+        <div class="sms-wrap">
+          <div class="sms-bubble">${bodyHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // セグメントのイベント付与
+  const segLookup = new Map();
+  if (c.type === "mail") segLookup.set("from", c.fromAddr);
+  if (c.type === "sms") segLookup.set("sender", c.sender);
+  if (c.subject) c.subject.forEach((s, i) => segLookup.set(`subj-${i}`, s));
+  c.body.forEach((b, i) => { if (!b.br) segLookup.set(`body-${i}`, b); });
+
+  $("messageView").querySelectorAll(".seg").forEach((el) => {
+    const key = el.dataset.key;
+    const seg = segLookup.get(key);
+
+    if (seg.link) {
+      el.addEventListener("mouseenter", () => {
+        $("urlInspectorText").innerHTML = `<code>${seg.link}</code>`;
+      });
+      el.addEventListener("mouseleave", () => {
+        $("urlInspectorText").innerHTML = `<span style="color:#94a3b8">リンクの上にカーソルを合わせると「実際の飛び先URL」がここに表示されます</span>`;
+      });
+    }
+
+    el.addEventListener("click", () => {
+      if (seg.link) {
+        $("urlInspectorText").innerHTML = `<code>${seg.link}</code>（練習用なので移動しません）`;
+      }
+      if (st.done || st.revealed) return;
+
+      if (seg.sus) {
+        if (st.found.has(key)) return;
+        st.found.add(key);
+        if (st.found.size === susList.length) {
+          st.done = true;
+          showToast("good", `🎉 お見事！怪しい箇所 ${susList.length} つをすべて見抜きました！`);
+        } else {
+          showToast("good", `✔ 発見！「${seg.title}」（残り ${susList.length - st.found.size} 箇所）`);
+        }
+        renderCase();
+      } else {
+        el.classList.add("safe-picked");
+        showToast("info", `ここは怪しい決定打ではありません：${seg.safeNote || "他の部分（送信元・URL・要求内容など）をよく観察してみましょう。"}`);
+      }
+    });
+  });
+
+  renderClueList(c, st, susList);
+}
+
+function renderClueList(c, st, susList) {
+  const cards = [];
+  if (susList.length === 0 && (st.done || st.revealed)) {
+    cards.push(`
+      <div class="clue-card is-safe">
+        <div class="clue-card-title">✅ 安全な連絡と見抜きました</div>
+        <div>${c.safeSummary}</div>
+      </div>
+    `);
+  } else {
+    susList.forEach((item) => {
+      if (st.found.has(item.key)) {
+        cards.push(`
+          <div class="clue-card">
+            <div class="clue-card-title">🚩 ${item.title}</div>
+            <div>${item.reason}</div>
+          </div>
+        `);
+      } else if (st.revealed) {
+        cards.push(`
+          <div class="clue-card is-missed">
+            <div class="clue-card-title">⚠️ 見逃したポイント：${item.title}</div>
+            <div>${item.reason}</div>
+          </div>
+        `);
+      }
+    });
+  }
+
+  $("clueList").innerHTML = cards.length
+    ? cards.join("")
+    : `<div class="muted">気になる箇所（差出人・件名・本文・URLなど）をクリックして調べてみましょう。</div>`;
+}
+
+$("noSusBtn").onclick = () => {
+  const c = CASES[curIdx];
+  const st = stateByCase[curIdx];
+  const susList = getAllSusSegments(c);
+  if (susList.length === 0) {
+    st.done = true;
+    showToast("good", "🎉 正解！これは怪しい箇所がない正規の連絡です。");
+    renderCase();
+  } else {
+    showToast("bad", `⚠️ ちょっと待って！まだ怪しい箇所が ${susList.length - st.found.size} 箇所かくれています。送信元やURL・文面をもう一度確認しよう！`);
+  }
+};
+
+$("hintBtn").onclick = () => {
+  const c = CASES[curIdx];
+  const st = stateByCase[curIdx];
+  const susList = getAllSusSegments(c);
+  const nextMissing = susList.find((item) => !st.found.has(item.key));
+  if (!nextMissing) return;
+  const target = $("messageView").querySelector(`[data-key="${nextMissing.key}"]`);
+  if (target) {
+    target.classList.remove("hinted");
+    void target.offsetWidth;
+    target.classList.add("hinted");
+    showToast("info", `💡 ヒント：黄色く光ったあたりの「${nextMissing.title.slice(0, 6)}…」に注目してみよう！`);
+  }
+};
+
+$("revealBtn").onclick = () => {
+  const st = stateByCase[curIdx];
+  st.revealed = true;
+  st.done = true;
+  showToast("info", "答えを表示しました。オレンジ色の箇所が見逃していた怪しいポイントです。");
+  renderCase();
+};
+
+$("prevCaseBtn").onclick = () => { if (curIdx > 0) { curIdx--; hideToast(); renderCase(); } };
+$("nextCaseBtn").onclick = () => { if (curIdx < CASES.length - 1) { curIdx++; hideToast(); renderCase(); } };
+
+renderCase();
 </script>
 </body>
 </html>

@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鍵交換とハイブリッド暗号（共通鍵・公開鍵・秘密鍵の動き）</title>
+<style>
+:root{
+  --bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;
+  --acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;--purple:#7c3aed;
+  --r:12px;font-size:16px
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.4rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 18px}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{font:inherit;font-weight:700;padding:8px 15px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer;transition:.15s}
+.tabs button:hover{border-color:var(--acc);color:var(--acc)}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.88rem}
+.ok{color:var(--ok);font-weight:700}
+.ng{color:var(--acc2);font-weight:700}
+
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0;transition:.15s}
+button:hover:not(:disabled){filter:brightness(.95)}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2);color:#fff}
+button.okbtn{background:var(--ok);border-color:var(--ok);color:#fff}
+button:disabled{opacity:.42;cursor:default}
+
+input[type=text],select{font:inherit;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff;color:var(--ink)}
+.ctl{margin:8px 0}
+.ctl label{display:flex;justify-content:space-between;align-items:center;font-size:.88rem;font-weight:700;margin-bottom:4px;color:#334155}
+
+/* Step Bar */
+.step-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+@media (max-width:900px){.step-bar{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:540px){.step-bar{grid-template-columns:repeat(2,1fr)}}
+.step-chip{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 9px;font-size:.8rem;cursor:pointer;text-align:left;color:var(--sub);transition:.15s}
+.step-chip b{display:block;font-size:.74rem;margin-bottom:1px}
+.step-chip.done{border-color:#93c5fd;background:#eff6ff;color:#1e40af}
+.step-chip.cur{border-color:var(--acc);background:var(--acc);color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.25)}
+
+/* Actors 3-col */
+.stage-grid{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:14px;align-items:stretch}
+@media (max-width:960px){.stage-grid{grid-template-columns:1fr}}
+
+.actor{display:flex;flex-direction:column;gap:10px;position:relative;border-top:4px solid var(--acc)}
+.actor.bob{border-top-color:var(--purple)}
+.actor.net{border-top-color:var(--acc2);background:#fffafa}
+.actor-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.actor-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem}
+.role-tag{font-size:.73rem;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef2ff;color:#3730a3}
+.actor.bob .role-tag{background:#f3e8ff;color:#6b21a8}
+.actor.net .role-tag{background:#fee2e2;color:#b91c1c}
+
+/* Key & Packet Badges */
+.key-box{border-radius:10px;padding:9px 11px;font-size:.86rem;border:1px solid var(--line);background:#f8fafc}
+.key-pub{border-color:#93c5fd;background:#eff6ff;color:#1e3a8a}
+.key-priv{border-color:#fda4af;background:#fff1f2;color:#9f1239}
+.key-sym{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+.key-ok{border-color:#6ee7b7;background:#ecfdf5;color:#065f46}
+.key-title{font-weight:800;font-size:.82rem;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.key-val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84rem;word-break:break-all}
+
+/* Network Lane */
+.lane-wrap{background:#fff;border:1px dashed #fca5a5;border-radius:10px;padding:12px 10px;position:relative;overflow:hidden;min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.lane-axis{display:flex;justify-content:space-between;font-size:.76rem;color:var(--sub);font-weight:700}
+.lane-track{position:relative;height:44px;background:linear-gradient(90deg,#eff6ff 0%,#fff1f2 50%,#f5f3ff 100%);border-radius:99px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lane-arrow{font-size:.82rem;font-weight:700;color:#64748b}
+.packet-fly{position:absolute;top:50%;transform:translateY(-50%);padding:5px 11px;border-radius:99px;font-size:.78rem;font-weight:800;white-space:nowrap;box-shadow:0 3px 10px rgba(15,23,42,.18);z-index:2;border:2px solid #fff}
+.packet-fly.from-bob{background:#2563eb;color:#fff;animation:flyLeft 1.15s ease-in-out forwards}
+.packet-fly.from-alice{background:#d97706;color:#fff;animation:flyRight 1.15s ease-in-out forwards}
+.packet-fly.from-alice-chat{background:#059669;color:#fff;animation:flyRight .9s ease-in-out forwards}
+.packet-fly.from-bob-chat{background:#059669;color:#fff;animation:flyLeft .9s ease-in-out forwards}
+@keyframes flyLeft{0%{left:78%;opacity:.2}15%{opacity:1}85%{opacity:1}100%{left:4%;opacity:1}}
+@keyframes flyRight{0%{left:4%;opacity:.2}15%{opacity:1}85%{opacity:1}100%{left:54%;opacity:1}}
+
+.eve-box{background:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:.84rem}
+.eve-log{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.eve-item{background:#fef2f2;border-radius:8px;padding:6px 8px;border:1px solid #fee2e2}
+.eve-try{margin-top:8px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid var(--line);font-size:.84rem}
+
+.narration{border-left:4px solid var(--acc);background:#eff6ff;border-radius:10px;padding:12px 15px;font-size:.94rem}
+.narration b{color:#1e3a8a}
+
+.controls-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:14px 0}
+
+/* Mini Chat after Step 5 */
+.chat-box{margin-top:12px;border:1px solid #a7f3d0;background:#f0fdf4;border-radius:12px;padding:14px 16px}
+.chat-log{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:210px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.chat-msg{padding:8px 10px;border-radius:9px;font-size:.86rem;border:1px solid var(--line);background:#f8fafc}
+.chat-msg.alice{border-left:4px solid var(--acc)}
+.chat-msg.bob{border-left:4px solid var(--purple)}
+.chat-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){.chat-inputs{grid-template-columns:1fr}}
+
+/* Compare Tab */
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:860px){.cols3{grid-template-columns:1fr}}
+.cmp-card{display:flex;flex-direction:column;gap:10px}
+.prog-wrap{background:#e2e8f0;height:14px;border-radius:99px;overflow:hidden}
+.prog-bar{height:100%;width:0%;border-radius:99px;transition:width .08s linear}
+.cmp-result{min-height:84px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.86rem}
+table.t{border-collapse:collapse;width:100%;font-size:.88rem;margin-top:10px}
+table.t th,table.t td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+table.t th{background:#f8fafc}
+
+/* Quiz Tab */
+.quiz-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;margin-bottom:12px}
+.quiz-q{font-weight:700;margin-bottom:8px}
+.quiz-opts{display:flex;flex-wrap:wrap;gap:8px}
+.quiz-opt{background:#fff;color:var(--ink);border:1px solid #cbd5e1;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer}
+.quiz-opt:hover{border-color:var(--acc);color:var(--acc)}
+.quiz-opt.correct{background:#ecfdf5;border-color:#059669;color:#065f46}
+.quiz-opt.wrong{background:#fff1f2;border-color:#e11d48;color:#9f1239}
+.quiz-exp{margin-top:8px;padding:9px 11px;border-radius:8px;background:#f8fafc;font-size:.88rem;display:none}
+.quiz-exp.show{display:block}
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div>
+    <span class="sim-badge">情報Ⅰ・情報通信ネットワークとデータの活用</span>
+    <h1>鍵交換とハイブリッド暗号（共通鍵・公開鍵・秘密鍵の動き）</h1>
+  </div>
+</header>
+
+<main class="sim-main">
+  <div class="tabs" role="tablist">
+    <button type="button" class="on" data-tab="1">🔄 ① 鍵交換と暗号通信の動き（ハイブリッド暗号）</button>
+    <button type="button" data-tab="2">🆚 ② 3つの方式を比較（速度と安全性）</button>
+    <button type="button" data-tab="3">🧪 ③ 理解度チェック（鍵の使い分け）</button>
+  </div>
+
+  <!-- ========== タブ1: ハイブリッド暗号ステップシミュレータ ========== -->
+  <section id="tab1">
+    <div class="step-bar" id="stepBar"></div>
+
+    <div class="narration" id="narration"></div>
+
+    <div class="controls-bar">
+      <button type="button" class="sec" id="prevBtn">◀ 前のステップ</button>
+      <button type="button" id="nextBtn">次のステップ ▶</button>
+      <button type="button" class="okbtn" id="autoBtn">⏯ 自動再生</button>
+      <button type="button" class="sec" id="resetBtn">最初からやり直す</button>
+    </div>
+
+    <div class="stage-grid">
+      <!-- 送信者：アリス -->
+      <div class="card actor alice">
+        <div class="actor-head">
+          <div class="actor-title">💻 送信者（アリス / ブラウザ）</div>
+          <span class="role-tag">クライアント</span>
+        </div>
+        <div class="ctl">
+          <label for="plainInput">送りたい秘密のメッセージ（自由に変更可）</label>
+          <input type="text" id="plainInput" value="テストの集合場所は第2教室！">
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="muted">今回の通信で使う共通鍵</span>
+          <button type="button" class="sec" id="regenSymBtn" style="padding:4px 10px;font-size:.8rem">🔑 共通鍵を再生成</button>
+        </div>
+        <div id="aliceArea" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <!-- 中央：インターネット（盗聴者イブ） -->
+      <div class="card actor net">
+        <div class="actor-head">
+          <div class="actor-title">🌐 インターネット通信路</div>
+          <span class="role-tag">😈 イブが盗聴中</span>
+        </div>
+
+        <div class="lane-wrap">
+          <div class="lane-axis">
+            <span>◀ アリス側</span>
+            <span>ボブ側 ▶</span>
+          </div>
+          <div class="lane-track" id="laneTrack">
+            <span class="lane-arrow">まだデータは流れていません</span>
+          </div>
+          <div class="muted" id="laneCaption" style="text-align:center;font-size:.82rem">「次のステップ ▶」を押すと通信が始まります。</div>
+        </div>
+
+        <div class="eve-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <strong>😈 盗聴者イブが見ている情報</strong>
+            <button type="button" class="danger" id="eveTryBtn" style="padding:4px 10px;font-size:.8rem" disabled>盗聴データを開いてみる</button>
+          </div>
+          <div class="eve-log" id="eveLog"></div>
+          <div class="eve-try" id="eveTryResult" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- 受信者：ボブ -->
+      <div class="card actor bob">
+        <div class="actor-head">
+          <div class="actor-title">🖥️ 受信者（ボブ / Webサーバ）</div>
+          <span class="role-tag">サーバ</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="muted">ボブのRSA鍵ペア</span>
+          <button type="button" class="sec" id="regenRsaBtn" style="padding:4px 10px;font-size:.8rem">🗝️ 鍵ペアを作り直す</button>
+        </div>
+        <div id="bobArea" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- Step 5完了後に解放される双方向暗号チャット -->
+    <div class="chat-box" id="chatSection" style="display:none">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+        <h3 style="margin:0;color:#065f46">✅ 鍵交換完了！共有した共通鍵 <span class="mono" id="chatKeyBadge"></span> で高速にやり取りしてみよう</h3>
+        <span class="muted">※これ以降の通信は重い公開鍵暗号を使わず、共有した共通鍵だけで双方向に暗号化・復号します。</span>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-inputs">
+        <div style="display:flex;gap:6px">
+          <input type="text" id="aliceChatIn" placeholder="アリスからボブへメッセージ…" value="了解！13時に行きます。">
+          <button type="button" id="aliceChatSend" style="white-space:nowrap">アリス送信 ▶</button>
+        </div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="bobChatIn" placeholder="ボブからアリスへ返信…" value="待ってるよ！資料も用意したよ。">
+          <button type="button" id="bobChatSend" style="white-space:nowrap;background:var(--purple);border-color:var(--purple)">◀ ボブ送信</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== タブ2: 3つの方式を比較 ========== -->
+  <section id="tab2" style="display:none">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <h2 style="margin-bottom:2px">なぜ「共通鍵」と「公開鍵」を組み合わせるの？</h2>
+          <p class="muted" style="margin:0">送るデータサイズを選んで「3方式を一斉シミュレーション」を押すと、処理速度と盗聴への安全性の違いがわかります。</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <select id="cmpSize" style="width:auto">
+            <option value="1">テキスト文書（10 KB）</option>
+            <option value="2" selected>授業スライド・写真（5 MB）</option>
+            <option value="3">解説動画ファイル（50 MB）</option>
+          </select>
+          <button type="button" id="runCmpBtn">▶ 3方式を一斉シミュレーション</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols3" style="margin-top:12px">
+      <div class="card cmp-card">
+        <h3>① 共通鍵暗号だけ</h3>
+        <span class="muted">同じ鍵で暗号化・復号（鍵をそのまま送る）</span>
+        <div class="prog-wrap"><div class="prog-bar" id="barSym" style="background:var(--warn)"></div></div>
+        <div class="cmp-result" id="resSym">待機中：「一斉シミュレーション」を押してください。</div>
+      </div>
+      <div class="card cmp-card">
+        <h3>② 公開鍵暗号だけ</h3>
+        <span class="muted">本文データすべてを公開鍵で暗号化して送る</span>
+        <div class="prog-wrap"><div class="prog-bar" id="barPub" style="background:var(--purple)"></div></div>
+        <div class="cmp-result" id="resPub">待機中：「一斉シミュレーション」を押してください。</div>
+      </div>
+      <div class="card cmp-card" style="border:2px solid #10b981">
+        <h3>③ ハイブリッド暗号（実際のHTTPS）</h3>
+        <span class="muted">公開鍵で「短い共通鍵」を渡し、本文は共通鍵で送る</span>
+        <div class="prog-wrap"><div class="prog-bar" id="barHyb" style="background:var(--ok)"></div></div>
+        <div class="cmp-result" id="resHyb">待機中：「一斉シミュレーション」を押してください。</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3>まとめ比較表</h3>
+      <table class="t">
+        <thead>
+          <tr>
+            <th>方式</th>
+            <th>暗号化に使う鍵</th>
+            <th>復号に使う鍵</th>
+            <th>処理速度</th>
+            <th>鍵の受け渡し（安全性）</th>
+            <th>主な使われ方</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>共通鍵暗号</b></td>
+            <td>共通鍵</td>
+            <td>同じ共通鍵</td>
+            <td><span class="ok">非常に高速</span></td>
+            <td><span class="ng">鍵配送問題あり</span>（盗まれると解読される）</td>
+            <td>大容量データの暗号化（AESなど）</td>
+          </tr>
+          <tr>
+            <td><b>公開鍵暗号</b></td>
+            <td>受信者の公開鍵</td>
+            <td>受信者の秘密鍵</td>
+            <td><span class="ng">低速</span>（重い計算が必要）</td>
+            <td><span class="ok">安全</span>（公開鍵は盗聴されても平気）</td>
+            <td>共通鍵の受け渡し・電子署名（RSAなど）</td>
+          </tr>
+          <tr style="background:#f0fdf4">
+            <td><b>ハイブリッド暗号</b></td>
+            <td>共通鍵の保護＝公開鍵<br>本文＝共通鍵</td>
+            <td>共通鍵の取出し＝秘密鍵<br>本文＝共通鍵</td>
+            <td><span class="ok">高速</span></td>
+            <td><span class="ok">安全</span></td>
+            <td>Web通信（HTTPS / TLS）など現代の標準</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ========== タブ3: 理解度チェック ========== -->
+  <section id="tab3" style="display:none">
+    <div class="card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+      <div>
+        <h2 style="margin-bottom:2px">鍵の使い分け 理解度チェック（全5問）</h2>
+        <p class="muted" style="margin:0">ハイブリッド暗号における「公開鍵・秘密鍵・共通鍵」の役割を確認しましょう。</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <strong id="quizScore" class="mono" style="font-size:1.05rem">正解数：0 / 5</strong>
+        <button type="button" class="sec" id="quizReset">やり直す</button>
+      </div>
+    </div>
+    <div id="quizContainer"></div>
+  </section>
+</main>
+
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+/* =========================================================
+   暗号ユーティリティ（教材用：実際に計算して暗号化・復号）
+   ========================================================= */
+const RSA_PRESETS = [
+  { p: 17, q: 23, n: 391, e: 3, d: 235 },
+  { p: 19, q: 29, n: 551, e: 5, d: 101 },
+  { p: 23, q: 31, n: 713, e: 7, d: 283 },
+  { p: 29, q: 37, n: 1073, e: 5, d: 605 }
+];
+
+function modPow(base, exp, mod) {
+  let r = 1n, b = BigInt(base) % BigInt(mod), e = BigInt(exp), m = BigInt(mod);
+  while (e > 0n) {
+    if (e & 1n) r = (r * b) % m;
+    b = (b * b) % m;
+    e >>= 1n;
+  }
+  return Number(r);
+}
+
+// 共通鍵（16進4桁＋ラベル）を生成
+function generateSymKey() {
+  const bytes = [];
+  for (let i = 0; i < 4; i++) bytes.push(32 + Math.floor(Math.random() * 200));
+  const hex = bytes.map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join("");
+  return { bytes, label: `KEY-${hex}` };
+}
+
+// UTF-8対応の共通鍵暗号（ストリームXOR + 16進数表記）
+function symEncrypt(text, keyBytes) {
+  const raw = new TextEncoder().encode(text);
+  const enc = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    const mask = (keyBytes[i % keyBytes.length] + i * 37) & 255;
+    enc[i] = raw[i] ^ mask;
+  }
+  return enc;
+}
+
+function symDecrypt(encBytes, keyBytes) {
+  const out = new Uint8Array(encBytes.length);
+  for (let i = 0; i < encBytes.length; i++) {
+    const mask = (keyBytes[i % keyBytes.length] + i * 37) & 255;
+    out[i] = encBytes[i] ^ mask;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(out);
+}
+
+function toHexPreview(bytes, limit = 18) {
+  const arr = Array.from(bytes.slice(0, limit)).map((b) => b.toString(16).padStart(2, "0").toUpperCase());
+  return arr.join(" ") + (bytes.length > limit ? " …" : "");
+}
+
+// RSA で共通鍵の各バイトを暗号化・復号
+function rsaEncryptBytes(bytes, e, n) {
+  return bytes.map((b) => modPow(b, e, n));
+}
+function rsaDecryptBytes(nums, d, n) {
+  return nums.map((c) => modPow(c, d, n));
+}
+
+function escHtml(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* =========================================================
+   タブ1：ハイブリッド暗号 ステップシミュレーション
+   ========================================================= */
+const STEPS = [
+  {
+    short: "0. 準備",
+    title: "Step 0：鍵ペアの準備（ボブ）とメッセージ作成（アリス）",
+    text: "受信者ボブは <b>「公開鍵（暗号化専用）」</b> と <b>「秘密鍵（復号専用）」</b> の2つをペアで作ります。秘密鍵はボブのコンピュータの外へは絶対に出しません。"
+  },
+  {
+    short: "1. 公開鍵を送る",
+    title: "Step 1：ボブが「公開鍵」をアリスへ送る",
+    text: "ボブは<b>公開鍵だけ</b>をインターネット越しにアリスへ送ります。盗聴者イブにも公開鍵は丸見えですが、公開鍵は「ロックをかける専用」なので見られても安全です。"
+  },
+  {
+    short: "2. 共通鍵で暗号化",
+    title: "Step 2：アリスが「共通鍵」を作り、本文を高速暗号化",
+    text: "アリスは今回の通信専用の<b>共通鍵</b>を新しく生成し、それを使って送りたいメッセージを暗号文に変換します。共通鍵暗号はとても高速なので大きなデータでも一瞬です。"
+  },
+  {
+    short: "3. 共通鍵を保護",
+    title: "Step 3：アリスが「共通鍵」をボブの「公開鍵」で暗号化",
+    text: "このまま共通鍵を送るとイブに盗まれてしまいます。そこでアリスは、Step 1 で受け取った<b>ボブの公開鍵</b>を使って<b>共通鍵そのものを暗号化</b>します（ボブの秘密鍵でしか開けられない箱に入れるイメージ）。"
+  },
+  {
+    short: "4. ネット送信・盗聴",
+    title: "Step 4：「暗号化した共通鍵」と「暗号文」を送信（イブが盗聴！）",
+    text: "アリスは2つの暗号データをボブへ送ります。中央のイブはどちらも盗聴できますが、<b>ボブの秘密鍵を持っていないため</b>共通鍵を取り出せず、本文も読めません。「盗聴データを開いてみる」ボタンを押して確かめましょう！"
+  },
+  {
+    short: "5. 秘密鍵で復号",
+    title: "Step 5：ボブが「秘密鍵」で共通鍵を取り出し、本文を復号！",
+    text: "ボブは自分だけの<b>秘密鍵</b>を使って暗号化された共通鍵を復号し、アリスと同じ共通鍵を手に入れます！続いてその共通鍵で本文の暗号文を復号すると、元のメッセージが安全に届きます。以後はこの共通鍵で高速にやり取りできます。"
+  }
+];
+
+let rsaIdx = 0;
+let rsa = RSA_PRESETS[rsaIdx];
+let symKey = generateSymKey();
+let step = 0;
+let autoTimer = null;
+let chatHistory = [];
+
+function getEncryptedState() {
+  const plain = $("plainInput").value || "こんにちは";
+  const cipherMsgBytes = symEncrypt(plain, symKey.bytes);
+  const encryptedSymNums = rsaEncryptBytes(symKey.bytes, rsa.e, rsa.n);
+  const decryptedSymBytes = rsaDecryptBytes(encryptedSymNums, rsa.d, rsa.n);
+  const decryptedMsg = symDecrypt(cipherMsgBytes, decryptedSymBytes);
+  return { plain, cipherMsgBytes, encryptedSymNums, decryptedSymBytes, decryptedMsg };
+}
+
+function renderStepBar() {
+  $("stepBar").innerHTML = STEPS.map((s, idx) => {
+    const cls = idx === step ? "cur" : idx < step ? "done" : "";
+    return `<button type="button" class="step-chip ${cls}" data-go="${idx}"><b>STEP ${idx}</b>${escHtml(s.short.replace(/^\d+\.\s*/, ""))}</button>`;
+  }).join("");
+  $("stepBar").querySelectorAll("[data-go]").forEach((btn) => {
+    btn.onclick = () => {
+      stopAuto();
+      step = Number(btn.dataset.go);
+      renderAll(true);
+    };
+  });
+}
+
+function triggerLaneAnimation(type, label) {
+  const track = $("laneTrack");
+  if (!type) {
+    track.innerHTML = `<span class="lane-arrow">このステップでは通信路への送信はありません</span>`;
+    return;
+  }
+  track.innerHTML = `<span class="packet-fly ${type}">${escHtml(label)}</span>`;
+}
+
+function renderAll(animatePacket = false) {
+  const st = getEncryptedState();
+  renderStepBar();
+
+  $("narration").innerHTML = `<strong>${STEPS[step].title}</strong><br>${STEPS[step].text}`;
+  $("prevBtn").disabled = step <= 0;
+  $("nextBtn").disabled = step >= STEPS.length - 1;
+  $("nextBtn").textContent = step === STEPS.length - 1 ? "鍵交換完了 ✓" : "次のステップ ▶";
+
+  // ---- アリス側 ----
+  const aliceCards = [];
+  if (step >= 1) {
+    aliceCards.push(`
+      <div class="key-box key-pub">
+        <div class="key-title"><span>🔓 受け取ったボブの公開鍵</span><span>暗号化専用</span></div>
+        <div class="key-val">(e=${rsa.e}, n=${rsa.n})</div>
+      </div>
+    `);
+  }
+  if (step >= 2) {
+    aliceCards.push(`
+      <div class="key-box key-sym">
+        <div class="key-title"><span>🔑 アリスが作った共通鍵</span><span>今回の通信用</span></div>
+        <div class="key-val">${escHtml(symKey.label)}（数値: [${symKey.bytes.join(", ")}]）</div>
+      </div>
+      <div class="key-box">
+        <div class="key-title"><span>📄 本文の暗号文（共通鍵で暗号化）</span><span>⚡高速</span></div>
+        <div class="key-val">${escHtml(toHexPreview(st.cipherMsgBytes))}</div>
+      </div>
+    `);
+  }
+  if (step >= 3) {
+    aliceCards.push(`
+      <div class="key-box key-pub">
+        <div class="key-title"><span>📦 公開鍵で暗号化した共通鍵</span><span>ボブの秘密鍵でのみ開封可</span></div>
+        <div class="key-val">[${st.encryptedSymNums.join(", ")}]</div>
+        <div class="muted" style="font-size:.76rem;margin-top:2px">計算: k<sup>${rsa.e}</sup> mod ${rsa.n}</div>
+      </div>
+    `);
+  }
+  if (aliceCards.length === 0) {
+    aliceCards.push(`<div class="key-box"><div class="muted">まだ鍵を持っていません。Step 1 でボブから公開鍵を受け取ります。</div></div>`);
+  }
+  $("aliceArea").innerHTML = aliceCards.join("");
+
+  // ---- ボブ側 ----
+  const bobCards = [
+    `
+      <div class="key-box key-pub">
+        <div class="key-title"><span>🔓 ボブの公開鍵</span><span>誰でもコピーOK</span></div>
+        <div class="key-val">(e=${rsa.e}, n=${rsa.n})</div>
+      </div>
+      <div class="key-box key-priv">
+        <div class="key-title"><span>🔐 ボブの秘密鍵</span><span>絶対に外に出さない</span></div>
+        <div class="key-val">d = ${rsa.d}（p=${rsa.p}, q=${rsa.q}）</div>
+      </div>
+    `
+  ];
+  if (step === 4) {
+    bobCards.push(`
+      <div class="key-box">
+        <div class="key-title"><span>📥 アリスから届いたデータ（未復号）</span></div>
+        <div class="key-val">暗号化された共通鍵：[${st.encryptedSymNums.join(", ")}]</div>
+        <div class="key-val" style="margin-top:4px">本文の暗号文：${escHtml(toHexPreview(st.cipherMsgBytes, 10))}</div>
+      </div>
+    `);
+  }
+  if (step >= 5) {
+    bobCards.push(`
+      <div class="key-box key-sym">
+        <div class="key-title"><span>🔑 秘密鍵 d=${rsa.d} で取り出した共通鍵</span><span>一致！</span></div>
+        <div class="key-val">${escHtml(symKey.label)}（数値: [${st.decryptedSymBytes.join(", ")}]）</div>
+        <div class="muted" style="font-size:.76rem;margin-top:2px">計算: c<sup>${rsa.d}</sup> mod ${rsa.n} → アリスと同じ共通鍵を共有！</div>
+      </div>
+      <div class="key-box key-ok">
+        <div class="key-title"><span>✉️ 共通鍵で復号したメッセージ</span><span>安全に受信完了</span></div>
+        <div style="font-size:1.05rem;font-weight:800;margin-top:2px">「${escHtml(st.decryptedMsg)}」</div>
+      </div>
+    `);
+  }
+  $("bobArea").innerHTML = bobCards.join("");
+
+  // ---- 中央通信路＆イブ ----
+  if (animatePacket) {
+    if (step === 1) {
+      triggerLaneAnimation("from-bob", `🔓 ボブの公開鍵 (e=${rsa.e}, n=${rsa.n})`);
+    } else if (step === 4) {
+      triggerLaneAnimation("from-alice", "📦 暗号化共通鍵 ＋ 📄 暗号文");
+    } else if (step === 0) {
+      triggerLaneAnimation(null, "");
+    } else if (step === 2) {
+      $("laneTrack").innerHTML = `<span class="lane-arrow">💻 アリス内部で共通鍵生成＆本文暗号化中…</span>`;
+    } else if (step === 3) {
+      $("laneTrack").innerHTML = `<span class="lane-arrow">💻 アリス内部で公開鍵を使って共通鍵をロック中…</span>`;
+    } else if (step === 5) {
+      $("laneTrack").innerHTML = `<span class="lane-arrow" style="color:var(--ok)">🔒 安全な共通鍵 ${escHtml(symKey.label)} の共有が完了！</span>`;
+    }
+  } else {
+    if (step === 0) $("laneTrack").innerHTML = `<span class="lane-arrow">まだデータは流れていません</span>`;
+    if (step === 1) $("laneTrack").innerHTML = `<span class="lane-arrow" style="color:var(--acc)">◀ 🔓 ボブの公開鍵がアリスへ届きました</span>`;
+    if (step === 2) $("laneTrack").innerHTML = `<span class="lane-arrow">💻 アリス内部で共通鍵生成＆本文暗号化</span>`;
+    if (step === 3) $("laneTrack").innerHTML = `<span class="lane-arrow">💻 アリス内部で共通鍵を公開鍵で暗号化</span>`;
+    if (step === 4) $("laneTrack").innerHTML = `<span class="lane-arrow" style="color:var(--warn)">▶ 📦 暗号化共通鍵 ＋ 📄 暗号文 がボブへ届きました</span>`;
+    if (step === 5) $("laneTrack").innerHTML = `<span class="lane-arrow" style="color:var(--ok)">🔒 共通鍵 ${escHtml(symKey.label)} で安全な通信路が確立！</span>`;
+  }
+
+  const laneCaptions = [
+    "ボブの秘密鍵はインターネット上を一度も流れません。",
+    "公開鍵は通信路を流れ、イブもコピーできます（でも復号には使えません）。",
+    "アリスが作った共通鍵は、まだ通信路には流していません。",
+    "共通鍵そのものをボブの公開鍵で暗号化して保護しました。",
+    "暗号化されたデータだけが通信路を流れます。イブが盗聴しても中身は不明です。",
+    "アリスとボブだけが同じ共通鍵を共有できました。下から暗号チャットを試せます！"
+  ];
+  $("laneCaption").textContent = laneCaptions[step];
+
+  const eveItems = [];
+  if (step >= 1) {
+    eveItems.push(`<div class="eve-item"><b>① 盗聴した公開鍵：</b><span class="mono">(e=${rsa.e}, n=${rsa.n})</span></div>`);
+  }
+  if (step >= 4) {
+    eveItems.push(`<div class="eve-item"><b>② 盗聴した「暗号化共通鍵」：</b><span class="mono">[${st.encryptedSymNums.join(", ")}]</span></div>`);
+    eveItems.push(`<div class="eve-item"><b>③ 盗聴した「本文の暗号文」：</b><span class="mono">${escHtml(toHexPreview(st.cipherMsgBytes, 12))}</span></div>`);
+  }
+  if (eveItems.length === 0) {
+    eveItems.push(`<div class="muted">（まだ通信路に何も流れていません）</div>`);
+  }
+  $("eveLog").innerHTML = eveItems.join("");
+  $("eveTryBtn").disabled = step < 4;
+  if (step < 4) {
+    $("eveTryResult").style.display = "none";
+  }
+
+  // Step 5 でチャット欄解放
+  $("chatSection").style.display = step >= 5 ? "" : "none";
+  $("chatKeyBadge").textContent = symKey.label;
+}
+
+$("eveTryBtn").onclick = () => {
+  const st = getEncryptedState();
+  // イブは公開鍵 e しか持っていないので、公開鍵 e や適当な偽の鍵で復号を試しても壊れることを実演
+  const wrongKeyBytes = rsaDecryptBytes(st.encryptedSymNums, rsa.e, rsa.n).map((x) => x & 255);
+  const brokenText = symDecrypt(st.cipherMsgBytes, wrongKeyBytes);
+  const safeBroken = [...brokenText].map((ch) => (ch.charCodeAt(0) < 32 ? "?" : ch)).join("");
+  $("eveTryResult").style.display = "";
+  $("eveTryResult").innerHTML = `
+    <div class="ng">✘ 解読失敗！</div>
+    <div>イブは公開鍵 <span class="mono">(e=${rsa.e}, n=${rsa.n})</span> しか持っていないため、暗号化された共通鍵を元に戻せません。</div>
+    <div class="mono" style="margin-top:4px;font-size:.8rem;color:#64748b">
+      公開鍵 e で試した結果：鍵 [${wrongKeyBytes.join(", ")}] → 本文「${escHtml(safeBroken)}」（意味不明な文字化け）
+    </div>
+    <div class="muted" style="margin-top:4px">※本物の <b>秘密鍵 d</b> を持つボブだけが正しい共通鍵を取り出せます。</div>
+  `;
+};
+
+function stopAuto() {
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    $("autoBtn").textContent = "⏯ 自動再生";
+  }
+}
+
+$("nextBtn").onclick = () => {
+  stopAuto();
+  if (step < STEPS.length - 1) {
+    step++;
+    renderAll(true);
+  }
+};
+
+$("prevBtn").onclick = () => {
+  stopAuto();
+  if (step > 0) {
+    step--;
+    renderAll(false);
+  }
+};
+
+$("resetBtn").onclick = () => {
+  stopAuto();
+  step = 0;
+  chatHistory = [];
+  $("chatLog").innerHTML = "";
+  $("eveTryResult").style.display = "none";
+  renderAll(false);
+};
+
+$("autoBtn").onclick = () => {
+  if (autoTimer) {
+    stopAuto();
+    return;
+  }
+  if (step >= STEPS.length - 1) {
+    step = 0;
+    renderAll(false);
+  }
+  $("autoBtn").textContent = "⏸ 停止";
+  autoTimer = setInterval(() => {
+    if (step < STEPS.length - 1) {
+      step++;
+      renderAll(true);
+    } else {
+      stopAuto();
+    }
+  }, 2400);
+};
+
+$("plainInput").oninput = () => renderAll(false);
+
+$("regenSymBtn").onclick = () => {
+  symKey = generateSymKey();
+  chatHistory = [];
+  $("chatLog").innerHTML = "";
+  $("eveTryResult").style.display = "none";
+  renderAll(false);
+};
+
+$("regenRsaBtn").onclick = () => {
+  rsaIdx = (rsaIdx + 1) % RSA_PRESETS.length;
+  rsa = RSA_PRESETS[rsaIdx];
+  $("eveTryResult").style.display = "none";
+  renderAll(false);
+};
+
+// 共有済み共通鍵での双方向チャット
+function sendChat(from) {
+  const inputEl = from === "alice" ? $("aliceChatIn") : $("bobChatIn");
+  const text = inputEl.value.trim();
+  if (!text) return;
+  const encBytes = symEncrypt(text, symKey.bytes);
+  const decText = symDecrypt(encBytes, symKey.bytes);
+  chatHistory.push({ from, text: decText, hex: toHexPreview(encBytes, 14) });
+  triggerLaneAnimation(
+    from === "alice" ? "from-alice-chat" : "from-bob-chat",
+    `🔑 共通鍵暗号文：${toHexPreview(encBytes, 5)}`
+  );
+  $("chatLog").innerHTML = chatHistory.map((m) => `
+    <div class="chat-msg ${m.from}">
+      <div><b>${m.from === "alice" ? "💻 アリス → 🖥️ ボブ" : "🖥️ ボブ → 💻 アリス"}</b>：<b>「${escHtml(m.text)}」</b></div>
+      <div class="mono muted" style="font-size:.78rem">😈 イブに見えた通信路データ：${escHtml(m.hex)}</div>
+    </div>
+  `).join("");
+  $("chatLog").scrollTop = $("chatLog").scrollHeight;
+  inputEl.value = "";
+}
+$("aliceChatSend").onclick = () => sendChat("alice");
+$("bobChatSend").onclick = () => sendChat("bob");
+$("aliceChatIn").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat("alice"); });
+$("bobChatIn").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat("bob"); });
+
+/* =========================================================
+   タブ2：3方式の比較シミュレータ
+   ========================================================= */
+let cmpTimers = [];
+function clearCmpTimers() {
+  cmpTimers.forEach((t) => clearInterval(t));
+  cmpTimers = [];
+}
+
+function animateProgress(barId, durationMs, onDone) {
+  const bar = $(barId);
+  bar.style.width = "0%";
+  const start = performance.now();
+  const id = setInterval(() => {
+    const p = Math.min(1, (performance.now() - start) / durationMs);
+    bar.style.width = `${Math.round(p * 100)}%`;
+    if (p >= 1) {
+      clearInterval(id);
+      onDone && onDone();
+    }
+  }, 40);
+  cmpTimers.push(id);
+}
+
+$("runCmpBtn").onclick = () => {
+  clearCmpTimers();
+  const level = Number($("cmpSize").value); // 1, 2, 3
+  const sizeLabel = level === 1 ? "10 KB" : level === 2 ? "5 MB" : "50 MB";
+  const symMs = level === 1 ? 160 : level === 2 ? 320 : 580;
+  const pubMs = level === 1 ? 1300 : level === 2 ? 3200 : 5500;
+  const hybMs = symMs + 340; // 短い共通鍵1回だけRSA + 本文は共通鍵
+
+  $("resSym").innerHTML = `⏳ 共通鍵をそのまま送信 → ${sizeLabel} を暗号化中…`;
+  $("resPub").innerHTML = `⏳ ${sizeLabel} の全データを公開鍵で重いべき乗計算中…`;
+  $("resHyb").innerHTML = `⏳ 公開鍵で「短い共通鍵(32B)」を安全に配送 → ${sizeLabel} を共通鍵で暗号化中…`;
+
+  animateProgress("barSym", symMs, () => {
+    $("resSym").innerHTML = `
+      <div>⚡ 処理時間：<b>約 ${(symMs / 100).toFixed(1)} ms相当（超高速）</b></div>
+      <div class="ng" style="margin-top:4px">✘ 危険：最初に送った共通鍵をイブが盗聴 → 本文がすべて解読されました！</div>
+    `;
+  });
+
+  animateProgress("barPub", pubMs, () => {
+    $("resPub").innerHTML = `
+      <div>🐢 処理時間：<b>約 ${(pubMs / 10).toFixed(0)} ms相当（非常に低速）</b></div>
+      <div class="ok" style="margin-top:4px">✔ 安全性は高いが、本文すべてを公開鍵暗号にすると重すぎて実用になりません。</div>
+    `;
+  });
+
+  animateProgress("barHyb", hybMs, () => {
+    $("resHyb").innerHTML = `
+      <div>⚡ 処理時間：<b>約 ${(hybMs / 100).toFixed(1)} ms相当（高速）</b></div>
+      <div class="ok" style="margin-top:4px">✔ 安全かつ高速！公開鍵暗号は「短い共通鍵の受け渡し」だけに使い、本文は共通鍵で送りました。</div>
+    `;
+  });
+};
+
+/* =========================================================
+   タブ3：理解度チェック（全5問）
+   ========================================================= */
+const QUIZZES = [
+  {
+    q: "Q1. アリスが作った「共通鍵」をボブへ安全に送りたい。アリスはどの鍵を使って共通鍵を暗号化する？",
+    opts: ["アリスの公開鍵", "アリスの秘密鍵", "ボブの公開鍵", "ボブの秘密鍵"],
+    ans: 2,
+    exp: "受け取る相手（ボブ）の<b>公開鍵</b>で暗号化します。そうすると、ペアになっている<b>ボブの秘密鍵</b>でしか開けられなくなります。"
+  },
+  {
+    q: "Q2. ボブは届いた「暗号化された共通鍵」を元の共通鍵に戻したい。ボブが使う鍵はどれ？",
+    opts: ["ボブの公開鍵", "ボブの秘密鍵", "アリスの公開鍵", "共通鍵"],
+    ans: 1,
+    exp: "ボブの公開鍵でかけられたロックを開けられるのは、ボブだけが持つ<b>ボブの秘密鍵</b>だけです。"
+  },
+  {
+    q: "Q3. 盗聴者イブは「ボブの公開鍵」と「暗号化された共通鍵」の両方をネットワーク上で入手した。イブは共通鍵を取り出せる？",
+    opts: ["取り出せる（公開鍵があるから）", "取り出せない（秘密鍵がないから）"],
+    ans: 1,
+    exp: "<b>取り出せません。</b>公開鍵は暗号化（ロック）専用であり、復号（アンロック）にはボブの秘密鍵が必要です。"
+  },
+  {
+    q: "Q4. ハイブリッド暗号方式で、メッセージ本文（Webページや画像など）の暗号化に「共通鍵暗号」を使う一番の理由は？",
+    opts: [
+      "公開鍵暗号よりも計算が圧倒的に速く、大容量データに向いているから",
+      "公開鍵暗号は日本語を暗号化できないから",
+      "共通鍵暗号の方が鍵の受け渡しが簡単だから"
+    ],
+    ans: 0,
+    exp: "公開鍵暗号は大きな数のべき乗計算が必要なため処理が重く、大容量の通信には向きません。<b>安全に鍵を渡す＝公開鍵暗号、本文を高速に送る＝共通鍵暗号</b>と役割分担します。"
+  },
+  {
+    q: "Q5. もし通信の最初（Step 1）に、イブがボブになりすまして「イブの公開鍵」をアリスに渡してきたら何が起きる？",
+    opts: [
+      "何も起きず安全に通信できる",
+      "アリスがイブの公開鍵で共通鍵を暗号化してしまい、イブに盗み見られる（中間者攻撃）",
+      "アリスが暗号化に失敗してエラーになる"
+    ],
+    ans: 1,
+    exp: "これを<b>中間者攻撃</b>といいます。そのため実際の HTTPS 通信では、その公開鍵が間違いなく本物のボブのものだと証明する<b>デジタル証明書（認証局：CA）</b>をセットで検証します。"
+  }
+];
+
+let quizAnswers = new Map();
+
+function renderQuizzes() {
+  $("quizContainer").innerHTML = QUIZZES.map((item, qi) => `
+    <div class="quiz-item" data-qi="${qi}">
+      <div class="quiz-q">${escHtml(item.q)}</div>
+      <div class="quiz-opts">
+        ${item.opts.map((opt, oi) => `<button type="button" class="quiz-opt" data-qi="${qi}" data-oi="${oi}">${escHtml(opt)}</button>`).join("")}
+      </div>
+      <div class="quiz-exp" id="qexp-${qi}"></div>
+    </div>
+  `).join("");
+
+  $("quizContainer").querySelectorAll(".quiz-opt").forEach((btn) => {
+    btn.onclick = () => {
+      const qi = Number(btn.dataset.qi);
+      const oi = Number(btn.dataset.oi);
+      const item = QUIZZES[qi];
+      quizAnswers.set(qi, oi === item.ans);
+
+      const parent = btn.closest(".quiz-item");
+      parent.querySelectorAll(".quiz-opt").forEach((b, idx) => {
+        b.classList.remove("correct", "wrong");
+        if (idx === item.ans) b.classList.add("correct");
+        else if (idx === oi && oi !== item.ans) b.classList.add("wrong");
+      });
+
+      const expEl = $(`qexp-${qi}`);
+      expEl.classList.add("show");
+      expEl.innerHTML = `${oi === item.ans ? '<span class="ok">⭕ 正解！</span>' : '<span class="ng">❌ 惜しい！</span>'} ${item.exp}`;
+
+      const score = Array.from(quizAnswers.values()).filter(Boolean).length;
+      $("quizScore").textContent = `正解数：${score} / ${QUIZZES.length}`;
+    };
+  });
+  $("quizScore").textContent = `正解数：0 / ${QUIZZES.length}`;
+}
+
+$("quizReset").onclick = () => {
+  quizAnswers.clear();
+  renderQuizzes();
+};
+
+/* =========================================================
+   タブ切替・初期化
+   ========================================================= */
+document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
+  btn.onclick = () => {
+    stopAuto();
+    const t = btn.dataset.tab;
+    document.querySelectorAll(".tabs button[data-tab]").forEach((b) => b.classList.toggle("on", b === btn));
+    ["1", "2", "3"].forEach((id) => {
+      $("tab" + id).style.display = id === t ? "" : "none";
+    });
+  };
+});
+
+renderAll(false);
+renderQuizzes();
+</script>
+</body>
+</html>
