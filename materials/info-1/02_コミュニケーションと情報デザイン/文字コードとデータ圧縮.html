@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文字コードとデータ圧縮（ランレングス・ハフマン）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コミュニケーションと情報デザイン</span><h1>文字コードとデータ圧縮（ランレングス・ハフマン）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>①文字はコンピュータ内部では番号（文字コード）で表されます。英数字は1バイト、日本語は3バイト（UTF-8）であることを確認。②同じ色が続く画像は「色×個数」で表すと短くなる（ランレングス）。③よく出る文字に短い符号を割り当てると全体が短くなる（ハフマン符号）。</div></details>
+</header>
+<main class="sim-main">
+<div class="tabs"><button class="on" data-t="1">① 文字コード</button><button data-t="2">② ランレングス圧縮</button><button data-t="3">③ ハフマン符号</button></div>
+<div id="p1" class="card"><div class="ctl"><label>文字を入力</label><input type="text" id="tx" value="Aあ情報"></div><div id="codes" class="mono" style="font-size:.9rem"></div>
+  <div class="result" id="ttl"></div><div class="result"><b>文字化け体験</b>：UTF-8 のバイト列を、別の文字コード（Latin-1）だと思って読むと…<div class="big" id="moji" style="font-size:1.2rem;word-break:break-all"></div></div></div>
+<div id="p2" class="row" style="display:none"><div class="card"><p class="muted">マスをクリックして白黒を切り替え（8×8）</p><div id="grid" style="display:grid;grid-template-columns:repeat(8,34px);gap:2px"></div></div><div class="card"><div class="mono" id="rl" style="font-size:.9rem"></div><div class="result" id="rlr"></div></div></div>
+<div id="p3" class="row" style="display:none"><div class="card"><div class="ctl"><label>文章（ひらがな・英字など）</label><input type="text" id="hs" value="ABRACADABRA"></div><canvas class="stage" id="tree"></canvas></div><div class="card"><table class="t mono" id="ht"></table><div class="result" id="hr"></div></div></div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+function c1() { const s = $("tx").value, enc = new TextEncoder(); let tot = 0; $("codes").innerHTML = `<table class="t"><tr><th>文字</th><th>コード番号</th><th>UTF-8（16進）</th><th>2進数</th><th>バイト</th></tr>` + [...s].map(ch => { const b = [...enc.encode(ch)]; tot += b.length; return `<tr><td style="font-size:1.2rem">${ch}</td><td>U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}</td><td>${b.map(x => x.toString(16).toUpperCase().padStart(2, "0")).join(" ")}</td><td style="font-size:.8rem">${b.map(x => x.toString(2).padStart(8, "0")).join(" ")}</td><td>${b.length}</td></tr>`; }).join("") + "</table>";
+  $("ttl").innerHTML = `合計 <b>${tot}</b> バイト = ${tot * 8} ビット`; $("moji").textContent = [...enc.encode(s)].map(b => String.fromCharCode(b)).join(""); }
+$("tx").oninput = c1;
+let G = "0000000001111110010000100100001001111110010000100100001000000000".split("").map(Number);
+function c2() { $("grid").innerHTML = G.map((v, i) => `<div data-i="${i}" style="width:34px;height:34px;background:${v ? "#111827" : "#fff"};border:1px solid #cbd5e1;cursor:pointer"></div>`).join(""); document.querySelectorAll("#grid div").forEach(d => d.onclick = () => { G[+d.dataset.i] ^= 1; c2(); });
+  const runs = []; let cur = G[0], n = 0; G.forEach(v => { if (v === cur) n++; else { runs.push([cur, n]); cur = v; n = 1; } }); runs.push([cur, n]);
+  $("rl").innerHTML = `元のデータ（64ビット）：<br>${G.join("").replace(/(.{8})/g, "$1<br>")}<br>ランレングス表現：<br>${runs.map(([v, k]) => `${v ? "黒" : "白"}${k}`).join(" ")}`;
+  const bitsRL = runs.length * 7; $("rlr").innerHTML = `「色1ビット＋個数6ビット」× ${runs.length} 組 = <b>${bitsRL}</b> ビット<br>圧縮率 ${(bitsRL / 64 * 100).toFixed(0)}% ${bitsRL > 64 ? '<span class="ng">（逆に大きくなった！ 白黒がバラバラだと不向き）</span>' : '<span class="ok">（小さくなった）</span>'}`; }
+function c3() { const s = $("hs").value || "A", f = {}; [...s].forEach(c => f[c] = (f[c] || 0) + 1); let nodes = Object.entries(f).map(([c, n]) => ({ c, n }));
+  if (nodes.length === 1) nodes.push({ c: "∅", n: 0 }); while (nodes.length > 1) { nodes.sort((a, b) => a.n - b.n); const [a, b] = nodes.splice(0, 2); nodes.push({ n: a.n + b.n, l: a, r: b }); } const root = nodes[0], code = {};
+  const walk = (t, p) => { if (t.c !== undefined) { code[t.c] = p || "0"; return; } walk(t.l, p + "0"); walk(t.r, p + "1"); }; walk(root, "");
+  const fixed = Math.max(1, Math.ceil(Math.log2(Object.keys(f).length))), hb = [...s].reduce((a, c) => a + code[c].length, 0);
+  $("ht").innerHTML = `<tr><th>文字</th><th>回数</th><th>ハフマン符号</th></tr>` + Object.entries(f).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<tr><td>${c}</td><td>${n}</td><td>${code[c]}</td></tr>`).join("");
+  $("hr").innerHTML = `固定長（${fixed}ビット/文字）：${s.length * fixed} ビット<br>ハフマン符号：<b>${hb}</b> ビット<br>符号化：<span class="mono" style="word-break:break-all">${[...s].map(c => code[c]).join(" ")}</span>`;
+  T.draw = (c, w, h) => { let leaves = 0; const lay = (t, d) => { if (t.c !== undefined) { t.x = leaves++; t.d = d; return; } lay(t.l, d + 1); lay(t.r, d + 1); t.x = (t.l.x + t.r.x) / 2; t.d = d; }; lay(root, 0); let md = 0; const dep = t => { md = Math.max(md, t.d); if (t.l) { dep(t.l); dep(t.r); } }; dep(root);
+    const X = x => 20 + (w - 40) * (x + .5) / leaves, Y = d => 24 + (h - 48) * d / Math.max(1, md); const dr = t => { if (t.l) { [[t.l, "0"], [t.r, "1"]].forEach(([k, lb]) => { c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(X(t.x), Y(t.d)); c.lineTo(X(k.x), Y(k.d)); c.stroke(); c.fillStyle = "#e11d48"; c.font = "11px sans-serif"; c.fillText(lb, (X(t.x) + X(k.x)) / 2 - 8, (Y(t.d) + Y(k.d)) / 2); dr(k); }); }
+      c.fillStyle = t.c !== undefined ? "#fde68a" : "#dbeafe"; c.beginPath(); c.arc(X(t.x), Y(t.d), 14, 0, 7); c.fill(); c.fillStyle = "#1e293b"; c.font = "11px sans-serif"; c.textAlign = "center"; c.fillText(t.c !== undefined ? t.c : t.n, X(t.x), Y(t.d) + 4); c.textAlign = "left"; }; dr(root); }; T.st.redraw(); }
+const T = { draw: () => { } }; T.st = makeCanvas($("tree"), .6, (c, w, h) => T.draw(c, w, h)); $("hs").oninput = c3;
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); [1, 2, 3].forEach(i => $("p" + i).style.display = +b.dataset.t === i ? "" : "none"); window.dispatchEvent(new Event("resize")); });
+c1(); c2(); c3();
+</script>
+</body>
+</html>

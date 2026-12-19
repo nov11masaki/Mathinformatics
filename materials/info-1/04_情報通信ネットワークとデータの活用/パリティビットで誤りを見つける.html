@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パリティビットで誤りを見つける・直す（誤り検出と訂正）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報通信ネットワークとデータの活用</span><h1>パリティビットで誤りを見つける・直す（誤り検出と訂正）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>①1の個数が偶数になるようにパリティビットを付けると、1ビットの誤りを検出できる（2ビット誤ると見逃す）ことを確認。②5×5のカードに縦横のパリティを付けると、1枚裏返されても「どのカードか」まで分かる（訂正できる）ことを体験しましょう。</div></details>
+</header>
+<main class="sim-main">
+<div class="tabs"><button class="on" data-t="1">① 偶数パリティ</button><button data-t="2">② 2次元パリティ（カードマジック）</button></div>
+<div id="p1" class="card">
+  <div class="ctl" style="max-width:340px"><label>送る文字（英大文字1文字）</label><input type="text" id="ch" value="K" maxlength="1"></div>
+  <div><b>送信側</b>：データ7ビット＋パリティ1ビット</div><div id="snd" style="display:flex;gap:4px;margin:6px 0"></div>
+  <div><b>通信路</b>：ビットをクリックするとノイズで反転します</div><div id="rcv" style="display:flex;gap:4px;margin:6px 0"></div>
+  <div class="result" id="pr"></div><button class="sec" id="noise">ランダムにノイズ</button>
+</div>
+<div id="p2" class="row" style="display:none">
+  <div class="card"><div id="grid" style="display:grid;grid-template-columns:repeat(6,48px);gap:4px"></div></div>
+  <div class="card"><ol class="q"><li>「ランダム配置」で5×5のカードを並べる</li><li>「パリティ追加」で右端と下端にカードを追加（各行・列の黒が偶数個に）</li><li>目をつぶっている間に誰かが1枚裏返す（カードをクリック）</li><li>「どれ？」で裏返されたカードを当てる！</li></ol>
+    <button id="r2">ランダム配置</button><button id="add">パリティ追加</button><button class="danger" id="find">どれ？</button><div class="result" id="r2r"></div></div>
+</div>
+<style>.bit{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:700;font-size:1.2rem;cursor:pointer;border:2px solid #1e293b}.par{border-color:#d97706;border-style:dashed}</style>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+let rx = [];
+function bitsOf() { const c = ($("ch").value || "A").toUpperCase().charCodeAt(0) & 127, b = c.toString(2).padStart(7, "0").split("").map(Number), p = b.reduce((a, x) => a + x, 0) % 2; return [...b, p]; }
+function c1(reset) { const s = bitsOf(); if (reset || rx.length !== 8) rx = [...s]; const box = (v, i, click, diff) => `<div class="bit ${i === 7 ? "par" : ""}" style="background:${diff ? "#fecaca" : v ? "#1e293b" : "#fff"};color:${v && !diff ? "#fff" : "#1e293b"}" ${click ? `data-i="${i}"` : ""}>${v}</div>`;
+  $("snd").innerHTML = s.map((v, i) => box(v, i)).join(""); $("rcv").innerHTML = rx.map((v, i) => box(v, i, 1, v !== s[i])).join(""); document.querySelectorAll("#rcv [data-i]").forEach(d => d.onclick = () => { rx[+d.dataset.i] ^= 1; c1(); });
+  const ones = rx.reduce((a, x) => a + x, 0), errs = rx.filter((v, i) => v !== s[i]).length, det = ones % 2 === 1;
+  $("pr").innerHTML = `受信データの 1 の個数：${ones} → ${det ? '<span class="ng">奇数！ 誤りを検出 → 再送を依頼</span>' : '<span class="ok">偶数（誤りなしと判断）</span>'}<br>実際に反転したビット数：${errs}${errs >= 2 && !det ? '<br><span class="ng">⚠ 2ビット誤ったので見逃してしまった！</span>' : ""}<br>受信した文字：${String.fromCharCode(parseInt(rx.slice(0, 7).join(""), 2))}`; }
+$("ch").oninput = () => c1(true); $("noise").onclick = () => { c1(true); rx[randInt(0, 7)] ^= 1; c1(); };
+let Gd = [], par = false, orig = null;
+function c2() { $("grid").innerHTML = Gd.map((row, y) => row.map((v, x) => `<div class="bit ${x === 5 || y === 5 ? "par" : ""}" data-x="${x}" data-y="${y}" style="visibility:${!par && (x === 5 || y === 5) ? "hidden" : "visible"};background:${v ? "#1e293b" : "#fff"};color:${v ? "#fff" : "#1e293b"}"></div>`).join("")).join("");
+  document.querySelectorAll("#grid [data-x]").forEach(d => d.onclick = () => { Gd[+d.dataset.y][+d.dataset.x] ^= 1; c2(); $("r2r").textContent = "裏返しました。「どれ？」を押そう"; }); }
+$("r2").onclick = () => { Gd = Array.from({ length: 6 }, () => new Array(6).fill(0)); for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) Gd[y][x] = randInt(0, 1); par = false; c2(); $("r2r").textContent = ""; };
+$("add").onclick = () => { for (let y = 0; y < 5; y++) Gd[y][5] = Gd[y].slice(0, 5).reduce((a, b) => a + b, 0) % 2; for (let x = 0; x <= 5; x++) Gd[5][x] = [0, 1, 2, 3, 4].reduce((a, y) => a + Gd[y][x], 0) % 2; par = true; c2(); $("r2r").textContent = "どの行も列も、黒の数が偶数になりました。"; };
+$("find").onclick = () => { if (!par) return; const ry = Gd.findIndex(r => r.reduce((a, b) => a + b, 0) % 2), cx = [0, 1, 2, 3, 4, 5].findIndex(x => Gd.reduce((a, r) => a + r[x], 0) % 2);
+  if (ry < 0 && cx < 0) { $("r2r").textContent = "どの行・列も偶数 → 裏返されていない（または2枚以上）"; return; } const el = document.querySelector(`#grid [data-x="${cx}"][data-y="${ry}"]`); if (el) el.style.outline = "4px solid #e11d48";
+  $("r2r").innerHTML = `黒が奇数個の行（${ry + 1}行目）と列（${cx + 1}列目）が交わるカード！<br>→ 位置まで分かるので<b>訂正</b>できる（QRコードなどでも同じ考え方を発展させて使われています）`; };
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); $("p1").style.display = b.dataset.t === "1" ? "" : "none"; $("p2").style.display = b.dataset.t === "2" ? "" : "none"; });
+c1(true); $("r2").onclick();
+</script>
+</body>
+</html>

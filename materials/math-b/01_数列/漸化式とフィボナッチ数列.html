@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>漸化式で数列をつくる（等差・等比・フィボナッチ・a(n+1)=pa(n)+q）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">数学B・数列</span><h1>漸化式で数列をつくる（等差・等比・フィボナッチ・a(n+1)=pa(n)+q）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>漸化式は「前の項から次の項を作るルール」です。①p, q を変えて a(n+1)=pa(n)+q のふるまい（発散・収束・振動）を観察し、収束先 α=pα+q を確かめます。②フィボナッチ数列の隣り合う項の比が黄金比 1.618… に近づくことを確認しましょう。</div></details>
+</header>
+<main class="sim-main">
+<div class="tabs"><button class="on" data-t="1">a(n+1) = p·a(n) + q</button><button data-t="2">フィボナッチ数列</button></div>
+<div class="row">
+  <div><canvas class="stage" id="cv"></canvas><canvas class="stage" id="web" style="margin-top:10px"></canvas></div>
+  <div class="card">
+    <div id="c1"><div class="ctl"><label>初項 a₁ <output id="a1_v"></output></label><input type="range" id="a1" min="-10" max="10" step="0.5" value="1"></div>
+      <div class="ctl"><label>p <output id="p_v"></output></label><input type="range" id="p" min="-2" max="2" step="0.1" value="0.5"></div>
+      <div class="ctl"><label>q <output id="q_v"></output></label><input type="range" id="q" min="-6" max="6" step="0.5" value="3"></div></div>
+    <div class="result mono" id="res" style="font-size:.9rem"></div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+let tab = 1; const N = 20;
+function seq() { if (tab === 2) { const a = [1, 1]; while (a.length < N) a.push(a[a.length - 1] + a[a.length - 2]); return a; } const a = [+$("a1").value], p = +$("p").value, q = +$("q").value; while (a.length < N) a.push(p * a[a.length - 1] + q); return a; }
+const G = makeCanvas($("cv"), .42, (c, w, h) => { const a = seq(), vis = a.map(v => Math.max(-1e4, Math.min(1e4, v))), M = Math.max(1, ...vis.map(Math.abs)), bw = (w - 40) / N, Y = v => h / 2 - v / M * (h / 2 - 16) * (tab === 2 ? 0 : 1) - (tab === 2 ? (v / M) * (h - 30) - h / 2 + 14 : 0);
+  c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(30, tab === 2 ? h - 16 : h / 2); c.lineTo(w, tab === 2 ? h - 16 : h / 2); c.stroke();
+  vis.forEach((v, i) => { const y0 = tab === 2 ? h - 16 : h / 2, y1 = tab === 2 ? h - 16 - v / M * (h - 30) : h / 2 - v / M * (h / 2 - 16); c.fillStyle = v >= 0 ? "#93c5fd" : "#fca5a5"; c.fillRect(30 + i * bw + 2, Math.min(y0, y1), bw - 4, Math.abs(y1 - y0)); c.fillStyle = "#64748b"; c.font = "10px sans-serif"; c.fillText(i + 1, 30 + i * bw + bw / 2 - 4, (tab === 2 ? h - 3 : h - 3)); });
+  if (tab === 1) { const p = +$("p").value, q = +$("q").value; if (Math.abs(1 - p) > 1e-9) { const al = q / (1 - p); if (Math.abs(al) <= M) { const y = h / 2 - al / M * (h / 2 - 16); c.strokeStyle = "#e11d48"; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(30, y); c.lineTo(w, y); c.stroke(); c.setLineDash([]); c.fillStyle = "#e11d48"; c.fillText("α = " + fmt(al), 34, y - 4); } } } });
+const W = new Plane($("web"), { xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: .5, equal: true, grid: 2, label: 5 }, (pl) => { if (tab === 2) { const a = seq(); pl.text("隣り合う項の比 a(n+1)/a(n)", -9.5, 8.5, "#334155", "13px sans-serif"); return; } const p = +$("p").value, q = +$("q").value; pl.fn(x => x, "#94a3b8", 1); pl.fn(x => p * x + q, "#2563eb", 2);
+  let x = +$("a1").value; const c = pl.ctx; c.save(); c.strokeStyle = "#e11d48"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(pl.X(x), pl.Y(0)); for (let i = 0; i < 25; i++) { const y = p * x + q; if (Math.abs(y) > 50) break; c.lineTo(pl.X(x), pl.Y(y)); c.lineTo(pl.X(y), pl.Y(y)); x = y; } c.stroke(); c.restore(); pl.text("クモの巣図：y = px + q と y = x", -9.5, 8.5, "#334155", "13px sans-serif"); });
+function upd() { const a = seq(); if (tab === 1) { const p = +$("p").value, q = +$("q").value, al = Math.abs(1 - p) > 1e-9 ? q / (1 - p) : null; $("res").innerHTML = a.slice(0, 10).map((v, i) => `a${i + 1} = ${fmt(v, 4)}`).join("<br>") + `<br>…<br>${al === null ? "p = 1 → 等差数列（公差 q）" : `α = pα + q を解くと α = ${fmt(al, 4)}<br>a(n) − α = (a₁ − α)·p^(n−1)<br>${Math.abs(p) < 1 ? '<span class="ok">|p| < 1 → α に収束</span>' : Math.abs(p) === 1 ? "|p| = 1" : '<span class="ng">|p| > 1 → 発散</span>'}${p < 0 ? "（振動しながら）" : ""}`}`; }
+  else $("res").innerHTML = a.slice(0, 15).map((v, i) => `a${i + 1} = ${v}${i ? `　比 ${(v / a[i - 1]).toFixed(6)}` : ""}`).join("<br>") + `<br>黄金比 (1+√5)/2 = ${((1 + Math.sqrt(5)) / 2).toFixed(6)}`; G.redraw(); W.redraw(); }
+["a1", "p", "q"].forEach(k => bindRange(k, upd, 1));
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = +b.dataset.t; document.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); $("c1").style.display = tab === 1 ? "" : "none"; $("web").style.display = tab === 1 ? "" : "none"; upd(); });
+</script>
+</body>
+</html>

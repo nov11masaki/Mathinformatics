@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ヒストグラムと階級の幅（同じデータでも見え方が変わる）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">中1数学・データの活用</span><h1>ヒストグラムと階級の幅（同じデータでも見え方が変わる）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>同じデータでも、階級の幅の決め方でヒストグラムの印象が変わります。幅を細かく・粗くして、データの特徴が一番よく分かる幅を考えましょう。平均値・中央値・最頻値の違いにも注目します。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div><canvas class="stage" id="cv"></canvas><div class="card" style="margin-top:10px;max-height:260px;overflow:auto"><table class="t" id="tb"></table></div></div>
+  <div class="card">
+    <div class="ctl"><label>データ</label><select id="ds"><option value="0">通学時間（分）40人</option><option value="1">ハンドボール投げ（m）40人</option><option value="2">睡眠時間（時間）40人・ふたこぶ</option></select></div>
+    <div class="ctl"><label>階級の幅 <output id="w_v"></output></label><input type="range" id="w" min="1" max="20" step="1" value="5"></div>
+    <div class="ctl"><label>最初の階級の始まり（ずらす） <output id="o_v"></output></label><input type="range" id="o" min="0" max="19" step="1" value="0"></div>
+    <label><input type="checkbox" id="poly"> 度数折れ線</label>　<label><input type="checkbox" id="rep" checked> 代表値</label>
+    <div class="result" id="st"></div><button class="sec" id="rnd">データを作り直す</button>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()); let data = [];
+function gen() { const k = +$("ds").value; data = Array.from({ length: 40 }, (_, i) => k === 0 ? Math.max(3, Math.round(18 + 9 * gauss() + (Math.random() < .2 ? 20 : 0))) : k === 1 ? Math.max(5, Math.round(22 + 6 * gauss())) : Math.round(i < 22 ? 6 + gauss() : 8.5 + .8 * gauss())).sort((a, b) => a - b);
+  $("w").max = k === 2 ? 3 : 20; if (+$("w").value > +$("w").max) $("w").value = 1; $("w").dispatchEvent(new Event("input")); }
+const G = makeCanvas($("cv"), .5, (c, w, h) => { if (!data.length) return; const W = +$("w").value, off = +$("o").value % W, lo = Math.floor((Math.min(...data) - off) / W) * W + off, hi = Math.max(...data) + W, bins = []; for (let b = lo; b <= Math.max(...data); b += W) bins.push([b, b + W, data.filter(v => v >= b && v < b + W).length]);
+  const L = 40, B = 30, mx = Math.max(...bins.map(b => b[2])), X = v => L + (w - L - 10) * (v - lo) / (bins.length * W), Y = v => h - B - (h - B - 14) * v / mx;
+  c.fillStyle = "#64748b"; c.font = "11px sans-serif"; for (let v = 0; v <= mx; v += Math.max(1, Math.ceil(mx / 6))) { c.fillText(v, 14, Y(v) + 4); c.strokeStyle = "#f1f5f9"; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w, Y(v)); c.stroke(); }
+  bins.forEach(([a, b, f]) => { c.fillStyle = "#93c5fd"; c.strokeStyle = "#1d4ed8"; c.fillRect(X(a), Y(f), X(b) - X(a), Y(0) - Y(f)); c.strokeRect(X(a), Y(f), X(b) - X(a), Y(0) - Y(f)); c.fillStyle = "#334155"; c.fillText(a, X(a) - 4, h - 14); });
+  if ($("poly").checked) { c.strokeStyle = "#d97706"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(lo - W / 2), Y(0)); bins.forEach(([a, b, f]) => c.lineTo(X((a + b) / 2), Y(f))); c.lineTo(X(bins[bins.length - 1][1] + W / 2), Y(0)); c.stroke(); c.lineWidth = 1; }
+  const mean = data.reduce((s, v) => s + v, 0) / data.length, med = (data[19] + data[20]) / 2, mode = bins.reduce((a, b) => b[2] > a[2] ? b : a), mo = (mode[0] + mode[1]) / 2;
+  if ($("rep").checked) [[mean, "#e11d48", "平均"], [med, "#059669", "中央"], [mo, "#7c3aed", "最頻"]].forEach(([v, col, t], i) => { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X(v), 10); c.lineTo(X(v), Y(0)); c.stroke(); c.fillStyle = col; c.font = "bold 12px sans-serif"; c.fillText(t, X(v) + 3, 22 + i * 14); });
+  $("st").innerHTML = `平均値 <b style="color:#e11d48">${mean.toFixed(1)}</b>　中央値 <b style="color:#059669">${med}</b>　最頻値 <b style="color:#7c3aed">${mo}</b>（${mode[0]}以上${mode[1]}未満の階級値）<br>範囲 ${data[39] - data[0]}（最小 ${data[0]}、最大 ${data[39]}）`;
+  let cum = 0; $("tb").innerHTML = `<tr><th>階級</th><th>度数</th><th>相対度数</th><th>累積相対度数</th></tr>` + bins.map(([a, b, f]) => { cum += f; return `<tr><td>${a}以上${b}未満</td><td>${f}</td><td>${(f / 40).toFixed(3)}</td><td>${(cum / 40).toFixed(3)}</td></tr>`; }).join(""); });
+bindRange("w", () => G.redraw(), 0); bindRange("o", () => G.redraw(), 0); $("poly").onchange = $("rep").onchange = () => G.redraw(); $("ds").onchange = gen; $("rnd").onclick = gen; gen();
+</script>
+</body>
+</html>

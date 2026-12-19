@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>並べ替え（ソート）アルゴリズムの可視化と比較</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コンピュータとプログラミング</span><h1>並べ替え（ソート）アルゴリズムの可視化と比較</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>同じ「並べ替え」でも手順（アルゴリズム）によって比較の回数が大きく違います。①体験モードで自分で並べ替えて比較回数を数える、②各アルゴリズムの動きを観察、③データ数を増やして比較回数を比べ、効率のよい手順とは何かを考えましょう。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div><canvas class="stage" id="cv"></canvas><div class="card" style="margin-top:10px"><b>比較回数の比較（同じデータで実行）</b><table class="t" id="cmp"></table></div></div>
+  <div class="card">
+    <div class="ctl"><label>アルゴリズム</label><select id="alg"><option value="bubble">バブルソート</option><option value="select">選択ソート</option><option value="insert">挿入ソート</option><option value="quick">クイックソート</option><option value="manual">✋ 体験：自分で並べ替える</option></select></div>
+    <div class="ctl"><label>データ数 <output id="n_v"></output></label><input type="range" id="n" min="5" max="100" step="1" value="20"></div>
+    <div class="ctl"><label>速さ <output id="sp_v"></output></label><input type="range" id="sp" min="1" max="60" step="1" value="12"></div>
+    <button id="go">▶ 実行</button><button class="sec" id="shuf">シャッフル</button><button class="sec" id="all">全アルゴリズムで比較</button>
+    <div class="result"><div>比較 <span class="big" id="c">0</span> 回　交換 <span class="big" id="s">0</span> 回</div><div class="muted" id="desc"></div></div>
+    <div id="man" class="result" style="display:none">2本の棒を順にクリックすると、比べて（左が大きければ）入れ替えます。小さい順に並んだら完成！</div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+let A = [], hl = {}, sorted = new Set(), cnt = { c: 0, s: 0 }, gen = null, timer = null, sel = null;
+const DESC = { bubble: "隣どうしを比べて、大きいほうを右へ送る。これを何周もくり返す。比較 約 n²/2 回", select: "残りの中から最小値を探し、先頭と交換する。比較 約 n²/2 回", insert: "左側の並んだ部分の正しい位置に、1つずつ差し込む。ほぼ整列済みなら速い", quick: "基準（ピボット）より小さいもの・大きいものに分け、それぞれをまた分ける。平均 約 n log₂n 回", manual: "どの2本を比べるか、自分で戦略を考えよう" };
+function* bubble(a, k) { const n = a.length; for (let i = 0; i < n - 1; i++) { for (let j = 0; j < n - 1 - i; j++) { k.c++; yield { cmp: [j, j + 1] }; if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; k.s++; yield { swp: [j, j + 1] }; } } yield { done: n - 1 - i }; } }
+function* select(a, k) { const n = a.length; for (let i = 0; i < n - 1; i++) { let m = i; for (let j = i + 1; j < n; j++) { k.c++; yield { cmp: [m, j] }; if (a[j] < a[m]) m = j; } if (m !== i) { [a[i], a[m]] = [a[m], a[i]]; k.s++; yield { swp: [i, m] }; } yield { done: i }; } }
+function* insert(a, k) { for (let i = 1; i < a.length; i++) { let j = i; while (j > 0) { k.c++; yield { cmp: [j - 1, j] }; if (a[j - 1] > a[j]) { [a[j - 1], a[j]] = [a[j], a[j - 1]]; k.s++; yield { swp: [j - 1, j] }; j--; } else break; } } }
+function* quick(a, k, lo = 0, hi = a.length - 1) { if (lo >= hi) { if (lo === hi) yield { done: lo }; return; } const p = a[hi]; let i = lo; for (let j = lo; j < hi; j++) { k.c++; yield { cmp: [j, hi], piv: hi }; if (a[j] < p) { [a[i], a[j]] = [a[j], a[i]]; if (i !== j) { k.s++; yield { swp: [i, j], piv: hi }; } i++; } }
+  [a[i], a[hi]] = [a[hi], a[i]]; if (i !== hi) { k.s++; yield { swp: [i, hi] }; } yield { done: i }; yield* quick(a, k, lo, i - 1); yield* quick(a, k, i + 1, hi); }
+const ALG = { bubble, select, insert, quick };
+function shuffle() { stop(); const n = +$("n").value; A = Array.from({ length: n }, (_, i) => i + 1); for (let i = n - 1; i > 0; i--) { const j = randInt(0, i); [A[i], A[j]] = [A[j], A[i]]; } hl = {}; sorted = new Set(); cnt = { c: 0, s: 0 }; sel = null; upd(); }
+function stop() { clearInterval(timer); timer = null; gen = null; }
+const G = makeCanvas($("cv"), .5, (c, w, h) => { const n = A.length, bw = w / n;
+  A.forEach((v, i) => { const bh = (h - 20) * v / n; c.fillStyle = sorted.has(i) ? "#86efac" : hl.swp && hl.swp.includes(i) ? "#e11d48" : hl.cmp && hl.cmp.includes(i) ? "#f59e0b" : hl.piv === i ? "#7c3aed" : sel === i ? "#f59e0b" : "#93c5fd"; c.fillRect(i * bw + 1, h - bh, bw - 2, bh); if (n <= 30) { c.fillStyle = "#1e293b"; c.font = "11px sans-serif"; c.textAlign = "center"; c.fillText(v, i * bw + bw / 2, h - bh - 4); } }); });
+function upd() { $("c").textContent = cnt.c; $("s").textContent = cnt.s; $("desc").textContent = DESC[$("alg").value]; $("man").style.display = $("alg").value === "manual" ? "" : "none"; G.redraw(); }
+$("go").onclick = () => { if ($("alg").value === "manual") return; if (timer) { stop(); $("go").textContent = "▶ 実行"; return; } if (!gen) { cnt = { c: 0, s: 0 }; sorted = new Set(); gen = ALG[$("alg").value](A, cnt); } $("go").textContent = "■ 一時停止";
+  timer = setInterval(() => { for (let k = 0; k < Math.ceil(+$("sp").value / 10); k++) { const r = gen.next(); if (r.done) { stop(); hl = {}; A.forEach((_, i) => sorted.add(i)); $("go").textContent = "▶ 実行"; upd(); return; } hl = r.value; if (r.value.done !== undefined) sorted.add(r.value.done); } upd(); }, 1000 / Math.min(60, +$("sp").value * 2)); };
+$("shuf").onclick = () => { shuffle(); $("go").textContent = "▶ 実行"; }; bindRange("n", shuffle, 0); bindRange("sp", null, 0); $("alg").onchange = () => { stop(); $("go").textContent = "▶ 実行"; cnt = { c: 0, s: 0 }; upd(); };
+$("cv").addEventListener("click", e => { if ($("alg").value !== "manual") return; const r = $("cv").getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * A.length);
+  if (sel === null) { sel = i; hl = {}; } else if (sel !== i) { const [a, b] = [Math.min(sel, i), Math.max(sel, i)]; cnt.c++; hl = { cmp: [a, b] }; if (A[a] > A[b]) { [A[a], A[b]] = [A[b], A[a]]; cnt.s++; hl = { swp: [a, b] }; } sel = null;
+    if (A.every((v, k) => !k || A[k - 1] < v)) { A.forEach((_, k) => sorted.add(k)); $("man").innerHTML = `<span class="ok">完成！</span> 比較 ${cnt.c} 回で並べ替えられました。アルゴリズムと比べてみよう。`; } } upd(); });
+$("all").onclick = () => { const n = +$("n").value, rows = []; [10, 100, 1000, n].sort((a, b) => a - b).filter((v, i, s) => s.indexOf(v) === i).forEach(m => { const base = Array.from({ length: m }, () => Math.random());
+  rows.push([m, ...Object.keys(ALG).map(k => { const a = base.slice(), c = { c: 0, s: 0 }, g = ALG[k](a, c); while (!g.next().done); return c.c; })]); });
+  $("cmp").innerHTML = `<tr><th>データ数</th><th>バブル</th><th>選択</th><th>挿入</th><th>クイック</th></tr>` + rows.map(r => `<tr>${r.map((v, i) => i ? `<td>${v.toLocaleString()}</td>` : `<th>${v}</th>`).join("")}</tr>`).join(""); };
+shuffle(); $("all").onclick();
+</script>
+</body>
+</html>

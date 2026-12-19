@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>その投稿、大丈夫？（個人が特定される疑似体験）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>その投稿、大丈夫？（個人が特定される疑似体験）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>1つ1つは何気ない投稿でも、組み合わせると個人が特定されてしまいます。①探偵モードで、投稿の中の「手がかり」をクリックして見つけましょう。②投稿者モードで、投稿前に危ない部分を選んで消してみましょう。※登場人物・学校・場所はすべて架空です。</div></details>
+</header>
+<main class="sim-main">
+<div class="tabs"><button id="t1" class="on">① 探偵モード（特定してみる）</button><button id="t2">② 投稿者モード（投稿前に見直す）</button></div>
+<div class="row">
+  <div id="feed"></div>
+  <div class="card">
+    <div id="s1"><h3>分かってしまった情報</h3><div id="found"></div><div class="result" id="prog"></div></div>
+    <div id="s2" style="display:none"><p class="q">これから投稿する文章です。<b>危ない部分をクリック</b>して消してから「投稿する」を押そう。</p><div class="card" id="draft" style="line-height:2"></div><button id="post">投稿する</button><div class="result" id="pres" style="display:none"></div></div>
+  </div>
+</div>
+<style>.post{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.post .u{font-weight:700}.post .d{color:var(--sub);font-size:.8rem}
+.clue{cursor:pointer;border-bottom:2px dotted #94a3b8}.clue.got{background:#fde68a;border-bottom-color:#d97706}.photo{margin-top:6px;height:120px;border-radius:10px;display:flex;align-items:flex-end;padding:8px;color:#fff;font-size:.85rem;position:relative;overflow:hidden}
+.tok{cursor:pointer;padding:2px 3px;border-radius:4px}.tok.risk:hover{background:#fee2e2}.tok.del{text-decoration:line-through;color:#94a3b8;background:#f1f5f9}</style>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const POSTS = [
+ { d: "4月8日 7:42", t: [["今日から2年生！"], ["クラス替えで<span>2年3組</span>になった", "学年・クラス"], ["！"]], photo: ["linear-gradient(135deg,#60a5fa,#1e3a8a)", "📸 制服で校門の前で自撮り（<span class='clue' data-k='学校名'>校門に「県立みどり台高校」</span>の文字）"] },
+ { d: "4月20日 18:05", t: [["部活終わり〜。"], ["<span>みどり台駅</span>前のコンビニでアイス🍦", "最寄り駅"], ["毎日寄ってるｗ"]] },
+ { d: "5月3日 13:30", t: [["誕生日にケーキもらった🎂 "], ["<span>今日で17歳</span>！", "生年月日"]], photo: ["linear-gradient(135deg,#fbcfe8,#be185d)", "📸 自宅のリビング（<span class='clue' data-k='家族構成'>弟と飼い犬「コタロー」</span>も写っている）"] },
+ { d: "5月15日 21:10", t: [["ベランダからの夜景きれい。"], ["<span>正面に給水塔と観覧車</span>が見える", "自宅の場所"], ["のがお気に入り"]], photo: ["linear-gradient(#0f172a,#334155)", "📸 窓からの景色（<span class='clue' data-k='自宅の階数'>10階くらいの高さ</span>）"] },
+ { d: "5月20日 16:40", t: [["バイト始めました！"], ["<span>駅前のカフェ「こもれび」</span>で", "アルバイト先"], ["土日にいます☕"]] },
+ { d: "6月1日 8:01", t: [["今から家族で旅行！"], ["<span>1週間家に誰もいない</span>", "留守の情報"], ["ｗ ✈️"]] },
+];
+const KEYS = ["学校名", "学年・クラス", "最寄り駅", "生年月日", "家族構成", "自宅の場所", "自宅の階数", "アルバイト先", "留守の情報"]; const got = new Set();
+function feed() { $("feed").innerHTML = POSTS.map(p => `<div class="post"><div class="u">🙂 みどり@midori_xx <span class="d">${p.d}</span></div><div>${p.t.map(([s, k]) => k ? s.replace("<span>", `<span class="clue" data-k="${k}">`) : s).join("")}</div>${p.photo ? `<div class="photo" style="background:${p.photo[0]}"><div>${p.photo[1]}</div></div>` : ""}</div>`).join("");
+  document.querySelectorAll(".clue").forEach(el => { if (got.has(el.dataset.k)) el.classList.add("got"); el.onclick = () => { got.add(el.dataset.k); feed(); side(); }; }); }
+function side() { $("found").innerHTML = KEYS.map(k => `<span class="pill" style="${got.has(k) ? "background:#fde68a;color:#92400e" : "opacity:.35"}">${got.has(k) ? "✔ " : "？ "}${k}</span>`).join(" ");
+  $("prog").innerHTML = got.size < KEYS.length ? `${got.size} / ${KEYS.length} 個の手がかりを発見。投稿の文や写真の説明の中の点線部分を探そう。` :
+    `<b class="ng">すべて特定できました。</b><br>「みどり台高校2年3組・17歳・みどり台駅近くの10階くらいのマンション・弟と犬がいる・土日はカフェこもれび・6/1〜1週間留守」<br>→ 待ち伏せ、空き巣、なりすましなどに悪用される危険があります。<br><b>一度ネットに出た情報は消せない（デジタルタトゥー）</b>ことも忘れずに。`; }
+const DRAFT = [["今日は"], ["みどり台駅", 1], ["で友だちと待ち合わせ！"], ["15時に西口の時計台の前", 1], ["にいるよ〜。"], ["写真は"], ["家の前で撮った制服姿", 1], ["📸 "], ["電話は", 0], ["090-1234-5678", 1], ["だよ"], ["。楽しみ！"]];
+const del = new Set();
+function draft() { $("draft").innerHTML = DRAFT.map(([s, r], i) => `<span class="tok ${r ? "risk" : ""} ${del.has(i) ? "del" : ""}" data-i="${i}">${s}</span>`).join("");
+  document.querySelectorAll(".tok").forEach(el => el.onclick = () => { const i = +el.dataset.i; del.has(i) ? del.delete(i) : del.add(i); draft(); }); }
+$("post").onclick = () => { const risky = DRAFT.map((d, i) => d[1] && !del.has(i) ? d[0] : null).filter(Boolean), over = [...del].filter(i => !DRAFT[i][1]).length;
+  $("pres").style.display = ""; $("pres").innerHTML = risky.length ? `<span class="ng">まだ危ない情報が残っています：</span><br>${risky.map(r => "・" + r).join("<br>")}<br><span class="muted">今いる場所・時間・自宅・連絡先は、知らない人に知られると危険です。</span>` : `<span class="ok">安全な投稿になりました！</span>${over ? "（消さなくてもよい部分まで消しています）" : ""}<br>公開範囲を「友だちのみ」にする、位置情報をオフにする、写真の背景に注意するなども大切です。`; };
+$("t1").onclick = () => { $("t1").classList.add("on"); $("t2").classList.remove("on"); $("s1").style.display = ""; $("s2").style.display = "none"; };
+$("t2").onclick = () => { $("t2").classList.add("on"); $("t1").classList.remove("on"); $("s2").style.display = ""; $("s1").style.display = "none"; draft(); };
+feed(); side();
+</script>
+</body>
+</html>

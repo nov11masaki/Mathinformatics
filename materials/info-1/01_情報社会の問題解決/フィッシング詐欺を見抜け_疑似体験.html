@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>フィッシング詐欺を見抜け！（メール・SMS疑似体験）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>フィッシング詐欺を見抜け！（メール・SMS疑似体験）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>実際にありそうなメッセージを見て、だまされずに判断できるか挑戦します。判定のあと赤くハイライトされる「見抜くポイント」（ドメイン、急かし、個人情報の要求など）を確認し、自分なりのチェックリストを作りましょう。※登場する会社・URLはすべて架空です。リンクは押しても移動しません。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div class="card" id="mail" style="min-height:360px"></div>
+  <div class="card">
+    <div class="result"><div>問題 <span class="big" id="no">1</span> / <span id="tot"></span></div><div>正解数 <span class="big" id="sc">0</span></div></div>
+    <div style="margin:10px 0"><button id="safe">✅ 安全そう</button><button class="danger" id="bad">⚠️ あやしい</button></div>
+    <div id="fb" class="result" style="display:none"></div>
+    <button class="sec" id="next" style="display:none">次の問題 →</button>
+    <div id="final" style="display:none"></div>
+  </div>
+</div>
+<style>
+.mh{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px;font-size:.92rem}.mh b{display:inline-block;width:64px;color:var(--sub)}
+.sms{max-width:420px;background:#e5e7eb;border-radius:16px;padding:12px 14px;margin:8px 0}
+.lk{color:#2563eb;text-decoration:underline;cursor:pointer;word-break:break-all}
+.hl{background:transparent;transition:.3s}.show .hl{background:#fecaca;outline:2px solid #e11d48;border-radius:3px}
+#tip{position:fixed;background:#111827;color:#fff;font-size:.8rem;padding:4px 8px;border-radius:6px;pointer-events:none;display:none}
+</style>
+<div id="tip"></div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const Q = [
+ { type: "mail", from: "ほしぞら銀行 &lt;<span class='hl'>support@hoshizora-bank.security-check.xyz</span>&gt;", subj: "【重要】<span class='hl'>至急</span>ご確認ください：口座が凍結されます", body: "いつもほしぞら銀行をご利用いただきありがとうございます。<br>お客様の口座で不正なログインを検知しました。<span class='hl'>24時間以内に</span>下記より本人確認を行わない場合、口座を凍結いたします。<br><br><span class='lk hl' data-u='https://hoshizora-bank.security-check.xyz/login'>https://www.hoshizora-bank.co.jp/login</span><br><br>※本人確認には<span class='hl'>暗証番号とキャッシュカード番号</span>が必要です。", bad: true,
+   why: ["送信元の本当のドメインは security-check.xyz（銀行とは無関係）", "表示されている URL と、実際のリンク先（マウスを重ねると表示）が違う", "「24時間以内」「凍結」など不安をあおって急がせる", "銀行が暗証番号をメールで求めることはない"] },
+ { type: "sms", from: "+81 80-XXXX-XXXX", body: "ねこまる運輸です。お荷物をお届けにあがりましたが不在のため持ち帰りました。下記よりご確認ください。<br><span class='lk hl' data-u='http://nekomaru-unyu.top/?id=8812'>http://nekomaru-unyu.top/?id=8812</span>", bad: true,
+   why: ["宅配業者の不在通知は、通常 SMS で個人の携帯番号から送られてこない", "ドメインが .top など公式とは違うもの", "身に覚えがない荷物の通知はまず公式アプリ・公式サイトから確認する"] },
+ { type: "mail", from: "情報科 山田 &lt;yamada@school.example.ed.jp&gt;", subj: "明日の授業の持ち物について", body: "情報Ⅰを受講している皆さんへ<br>明日の授業では各自のタブレットを使います。充電をしておいてください。<br>課題の提出は、いつもどおり校内の学習システムから行ってください。", bad: false,
+   why: ["送信元が学校のドメインで、内容もふだんの連絡と一致", "リンクを押させたり個人情報を求めたりしていない", "それでも不安なら、直接先生に確認するのが一番"] },
+ { type: "mail", from: "Amazing Mart &lt;<span class='hl'>amazing-mart.info@freemail.example</span>&gt;", subj: "🎉 おめでとうございます！<span class='hl'>10万円分のギフト券に当選</span>しました", body: "厳正な抽選の結果、あなたが当選者に選ばれました！<br>受け取りには<span class='hl'>手数料 500円</span>が必要です。以下のフォームに<span class='hl'>クレジットカード情報</span>を入力してください。<br><span class='lk hl' data-u='https://amazlng-mart.shop/gift'>https://amazlng-mart.shop/gift</span><br><span class='hl'>本日中</span>に手続きされない場合、当選は無効になります。", bad: true,
+   why: ["応募していない懸賞に「当選」", "フリーメールから送信されている", "URL が amazing ではなく amaz<b>l</b>ng（l と i のすり替え）", "当選なのにお金・カード情報を求める", "「本日中」と急がせる"] },
+ { type: "sms", from: "ほしぞら銀行", body: "【ほしぞら銀行】ワンタイムパスワード：482913<br>このコードを<span class='hl'>他人に教えないでください</span>。当行の職員が電話等でお尋ねすることはありません。", bad: false,
+   why: ["自分でログインしようとしたときに届いた認証コードなら正常", "リンクがなく、「他人に教えない」よう注意している", "ただし自分が操作していないのに届いたら、誰かがパスワードを知っている可能性 → パスワード変更を"] },
+ { type: "mail", from: "SNS「ピクトグラム」 &lt;no-reply@pictogram-sns.example&gt;", subj: "新しい端末からのログインがありました", body: "あなたのアカウントに新しい端末からログインがありました。<br>日時：今日 3:12　場所：東京都　端末：iPhone<br>心当たりがない場合は、<b>アプリを開いて</b>［設定］→［セキュリティ］からパスワードを変更してください。", bad: false,
+   why: ["リンクを押させず「アプリから確認して」と案内している", "正規の通知でも、メールのリンクではなく公式アプリから確認する習慣が安全"] },
+ { type: "mail", from: "サポートセンター &lt;<span class='hl'>admin@pictogram-sns-help.net</span>&gt;", subj: "あなたのアカウントは<span class='hl'>著作権侵害で削除</span>されます", body: "あなたの投稿が著作権を侵害していると報告がありました。<br>異議申し立てがない場合、<span class='hl'>48時間以内にアカウントを削除</span>します。<br>異議申し立てはこちらから<span class='hl'>ログイン</span>してください：<br><span class='lk hl' data-u='https://pictogram-sns-help.net/appeal'>https://pictogram-sns.example/appeal</span>", bad: true,
+   why: ["公式（pictogram-sns.example）と似ているが別のドメイン（-help.net）", "表示URLと実際のリンク先が違う", "アカウント削除をちらつかせて焦らせ、ログイン情報を盗もうとしている"] },
+ { type: "sms", from: "+81 90-XXXX-XXXX", body: "お母さんだよ。スマホが壊れたから新しい番号になったよ。<span class='hl'>急ぎで</span>コンビニで<span class='hl'>ギフトカード</span>を買って、裏の番号を写真で送ってくれる？<span class='hl'>あとで説明する</span>", bad: true,
+   why: ["家族を名乗る「なりすまし」", "ギフトカードの番号を送らせるのは典型的な詐欺", "急がせて、確認する時間を与えない", "元の番号に電話するなど、別の方法で本人に確認しよう"] },
+];
+let i = 0, score = 0, answered = false; $("tot").textContent = Q.length;
+function show() { const q = Q[i]; answered = false; $("no").textContent = i + 1; $("fb").style.display = "none"; $("next").style.display = "none"; $("safe").disabled = $("bad").disabled = false;
+  $("mail").className = "card"; $("mail").innerHTML = q.type === "mail" ? `<div class="muted">📧 メール</div><div class="mh"><div><b>差出人</b>${q.from}</div><div><b>件名</b><strong>${q.subj}</strong></div><div><b>宛先</b>you@example.jp</div></div><div>${q.body}</div>`
+    : `<div class="muted">💬 SMS（ショートメッセージ）</div><div class="mh"><b>送信者</b>${q.from}</div><div class="sms">${q.body}</div>`;
+  document.querySelectorAll(".lk").forEach(a => { a.onmousemove = (e) => { const t = $("tip"); t.style.display = "block"; t.style.left = e.clientX + 12 + "px"; t.style.top = e.clientY + 12 + "px"; t.textContent = "リンク先: " + a.dataset.u; }; a.onmouseleave = () => $("tip").style.display = "none"; a.onclick = () => alert("（練習用）実際には移動しません。\n本当のリンク先: " + a.dataset.u + "\n\nあやしいリンクは押さない！"); }); }
+function ans(b) { if (answered) return; answered = true; const q = Q[i], ok = b === q.bad; if (ok) score++; $("sc").textContent = score; $("safe").disabled = $("bad").disabled = true;
+  $("mail").classList.add("show"); $("fb").style.display = ""; $("fb").innerHTML = `${ok ? '<span class="ok">正解！</span>' : '<span class="ng">残念…</span>'} これは <b>${q.bad ? "フィッシング詐欺（あやしい）" : "おそらく正規の連絡"}</b> です。<ul>${q.why.map(w => `<li>${w}</li>`).join("")}</ul>`;
+  if (i < Q.length - 1) $("next").style.display = ""; else $("final").style.display = "", $("final").innerHTML = `<h3>結果：${score} / ${Q.length} 問正解</h3><div class="result"><b>見抜くチェックリスト</b><ol><li>送信元アドレス・URL の<b>ドメイン</b>を確認（似せた文字に注意）</li><li>「至急」「凍結」「当選」など<b>感情をあおる</b>言葉</li><li>パスワード・暗証番号・カード番号を<b>求めてくる</b></li><li>メールのリンクではなく<b>公式アプリ・ブックマーク</b>から確認</li><li>迷ったら<b>家族・先生に相談</b>、本人に別の方法で確認</li></ol></div><button onclick="i=0;score=0;$('sc').textContent=0;$('final').style.display='none';show()">もう一度</button>`; }
+$("safe").onclick = () => ans(false); $("bad").onclick = () => ans(true); $("next").onclick = () => { i++; show(); }; show();
+</script>
+</body>
+</html>

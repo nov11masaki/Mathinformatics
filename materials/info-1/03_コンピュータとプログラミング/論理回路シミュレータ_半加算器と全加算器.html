@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>論理回路シミュレータ（基本ゲート・半加算器・全加算器）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コンピュータとプログラミング</span><h1>論理回路シミュレータ（基本ゲート・半加算器・全加算器）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>コンピュータの計算は 0 と 1 の論理回路で行われています。①基本ゲートで入力を切り替えて真理値表を完成させる、②半加算器で 1+1=10（2進数）の繰り上がりを確認、③4ビット加算器で2進数の足し算をしてみましょう。電流が流れている線（1）は赤く光ります。</div></details>
+</header>
+<main class="sim-main">
+<div class="tabs"><button class="on" data-m="gate">基本ゲート</button><button data-m="half">半加算器</button><button data-m="full">全加算器</button><button data-m="add4">4ビット加算器</button></div>
+<div class="row">
+  <svg class="stage" id="sv" viewBox="0 0 640 380"></svg>
+  <div class="card">
+    <div id="gsel" class="ctl"><label>ゲートの種類</label><select id="g"><option>AND</option><option>OR</option><option>NOT</option><option>XOR</option><option>NAND</option><option>NOR</option></select></div>
+    <h3>真理値表</h3><table class="t" id="tt"></table>
+    <div class="result" id="info"></div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+let mode = "gate"; const inp = { A: 0, B: 0, C: 0 }; let bitsA = [0, 1, 1, 0], bitsB = [0, 0, 1, 1];
+const sv = $("sv"), NS = "http://www.w3.org/2000/svg", ON = "#e11d48", OFF = "#94a3b8";
+const F = { AND: (a, b) => a & b, OR: (a, b) => a | b, NOT: (a) => 1 - a, XOR: (a, b) => a ^ b, NAND: (a, b) => 1 - (a & b), NOR: (a, b) => 1 - (a | b) };
+function E(t, at, txt) { const e = document.createElementNS(NS, t); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; sv.appendChild(e); return e; }
+function wire(pts, v) { E("polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: v ? ON : OFF, "stroke-width": v ? 4 : 3 }); }
+function gate(type, x, y, s = 1) { const w = 70 * s, h = 50 * s, g = { fill: "#fff", stroke: "#1e293b", "stroke-width": 2.5 }; let d;
+  if (type === "AND" || type === "NAND") d = `M${x},${y} h${w / 2} a${h / 2},${h / 2} 0 0 1 0,${h} h${-w / 2} z`;
+  else if (type === "OR" || type === "NOR" || type === "XOR") d = `M${x},${y} q${w * .7},0 ${w},${h / 2} q${-w * .3},${h / 2} ${-w},${h / 2} q${w * .25},${-h / 2} 0,${-h} z`;
+  else d = `M${x},${y} l${w * .8},${h / 2} l${-w * .8},${h / 2} z`;
+  E("path", Object.assign({ d }, g)); if (type === "XOR") E("path", { d: `M${x - 9},${y} q${w * .25},${h / 2} 0,${h}`, fill: "none", stroke: "#1e293b", "stroke-width": 2.5 });
+  if (["NAND", "NOR", "NOT"].includes(type)) E("circle", { cx: x + (type === "NOT" ? w * .8 : w) + 6, cy: y + h / 2, r: 6, fill: "#fff", stroke: "#1e293b", "stroke-width": 2.5 });
+  E("text", { x: x + w * .35, y: y + h / 2 + 5, "font-size": 12 * s, "text-anchor": "middle", fill: "#475569" }, type); return { out: [x + w + (["NAND", "NOR"].includes(type) ? 12 : type === "NOT" ? w * -.2 + 12 : 0), y + h / 2], in1: [x, y + h * .25], in2: [x, y + h * .75], in0: [x, y + h / 2] }; }
+function sw(name, x, y, v, cb) { const g = E("g", { style: "cursor:pointer" }); const r = document.createElementNS(NS, "rect"); Object.entries({ x: x - 26, y: y - 20, width: 52, height: 40, rx: 8, fill: v ? "#fee2e2" : "#f1f5f9", stroke: v ? ON : "#64748b", "stroke-width": 2.5 }).forEach(([k, val]) => r.setAttribute(k, val)); g.appendChild(r);
+  const t = document.createElementNS(NS, "text"); Object.entries({ x, y: y + 7, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: v ? ON : "#334155" }).forEach(([k, val]) => t.setAttribute(k, val)); t.textContent = v; g.appendChild(t);
+  const l = document.createElementNS(NS, "text"); Object.entries({ x, y: y - 26, "text-anchor": "middle", "font-size": 14, fill: "#334155" }).forEach(([k, val]) => l.setAttribute(k, val)); l.textContent = name; g.appendChild(l); g.onclick = cb; }
+function lamp(name, x, y, v) { E("circle", { cx: x, cy: y, r: 20, fill: v ? "#fde047" : "#e2e8f0", stroke: v ? "#ca8a04" : "#94a3b8", "stroke-width": 3 }); E("text", { x, y: y + 7, "text-anchor": "middle", "font-size": 18, "font-weight": 700 }, v); E("text", { x, y: y - 28, "text-anchor": "middle", "font-size": 14 }, name); }
+const tog = (k) => () => { inp[k] ^= 1; draw(); };
+function table(heads, rows, curIdx) { $("tt").innerHTML = `<tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr>` + rows.map((r, i) => `<tr style="${i === curIdx ? "background:#fee2e2;font-weight:700" : ""}">${r.map(v => `<td>${v}</td>`).join("")}</tr>`).join(""); }
+function draw() { sv.innerHTML = ""; $("gsel").style.display = mode === "gate" ? "" : "none"; const A = inp.A, B = inp.B, C = inp.C;
+  if (mode === "gate") { const t = $("g").value, one = t === "NOT", G = gate(t, 280, 150, 1.6), o = one ? F[t](A) : F[t](A, B);
+    if (one) wire([[110, 190], G.in0], A); else { wire([[110, 130], [200, 130], [200, G.in1[1]], G.in1], A); wire([[110, 250], [200, 250], [200, G.in2[1]], G.in2], B); }
+    wire([G.out, [540, G.out[1]]], o); sw("A", 90, one ? 190 : 130, A, tog("A")); if (!one) sw("B", 90, 250, B, tog("B")); lamp("出力", 560, G.out[1], o);
+    if (one) table(["A", "出力"], [[0, 1], [1, 0]], A); else table(["A", "B", "出力"], [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => [a, b, F[t](a, b)]), A * 2 + B);
+    $("info").innerHTML = { AND: "両方 1 のときだけ 1（論理積）", OR: "どちらか 1 なら 1（論理和）", NOT: "0 と 1 を反転（否定）", XOR: "2つが異なるとき 1（排他的論理和）", NAND: "AND の反対。これだけで全ての回路が作れる", NOR: "OR の反対" }[t]; }
+  if (mode === "half") { const X = gate("XOR", 300, 80, 1.3), N = gate("AND", 300, 230, 1.3), s = A ^ B, c = A & B;
+    wire([[110, 120], [200, 120], [200, X.in1[1]], X.in1], A); wire([[200, X.in1[1]], [200, N.in1[1]], N.in1], A); wire([[110, 280], [240, 280], [240, N.in2[1]], N.in2], B); wire([[240, N.in2[1]], [240, X.in2[1]], X.in2], B);
+    E("circle", { cx: 200, cy: X.in1[1], r: 4 }); E("circle", { cx: 240, cy: N.in2[1], r: 4 });
+    wire([X.out, [530, X.out[1]]], s); wire([N.out, [530, N.out[1]]], c); sw("A", 90, 120, A, tog("A")); sw("B", 90, 280, B, tog("B")); lamp("S（和）", 560, X.out[1], s); lamp("C（桁上がり）", 560, N.out[1], c);
+    table(["A", "B", "C", "S", "A+B"], [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => [a, b, a & b, a ^ b, `${a + b}（2進数 ${(a + b).toString(2)}）`]), A * 2 + B);
+    $("info").innerHTML = `${A} + ${B} = <b>${c}${s}</b>（2進数）<br>S = A XOR B、C = A AND B`; }
+  if (mode === "full") { const s1 = A ^ B, c1 = A & B, s = s1 ^ C, c2 = s1 & C, co = c1 | c2;
+    const X1 = gate("XOR", 200, 50), N1 = gate("AND", 200, 250), X2 = gate("XOR", 360, 90), N2 = gate("AND", 360, 180), O = gate("OR", 490, 230);
+    wire([[90, 70], [160, 70], [160, X1.in1[1]], X1.in1], A); wire([[160, 70], [160, N1.in1[1]], N1.in1], A); wire([[90, 150], [180, 150], [180, X1.in2[1]], X1.in2], B); wire([[180, 150], [180, N1.in2[1]], N1.in2], B);
+    wire([X1.out, [320, X1.out[1]], [320, X2.in1[1]], X2.in1], s1); wire([[320, X2.in1[1]], [320, N2.in1[1]], N2.in1], s1); wire([[90, 330], [340, 330], [340, X2.in2[1]], X2.in2], C); wire([[340, N2.in2[1]], N2.in2], C);
+    wire([N2.out, [470, N2.out[1]], [470, O.in1[1]], O.in1], c2); wire([N1.out, [470, N1.out[1]], [470, O.in2[1]], O.in2], c1);
+    wire([X2.out, [600, X2.out[1]]], s); wire([O.out, [600, O.out[1]]], co);
+    sw("A", 70, 70, A, tog("A")); sw("B", 70, 150, B, tog("B")); sw("C_in（下の桁から）", 70, 330, C, tog("C")); lamp("S", 615, X2.out[1] - 40, s); lamp("C_out", 615, O.out[1] + 50, co);
+    table(["A", "B", "Cin", "Cout", "S"], [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k >> 2, b = (k >> 1) & 1, c = k & 1, t = a + b + c; return [a, b, c, t >> 1, t & 1]; }), A * 4 + B * 2 + C);
+    $("info").innerHTML = `${A} + ${B} + ${C} = <b>${co}${s}</b>（2進数）<br>半加算器2つ＋OR で作れる`; }
+  if (mode === "add4") { let carry = 0, sum = [], cs = []; for (let i = 3; i >= 0; i--) { const t = bitsA[i] + bitsB[i] + carry; sum[i] = t & 1; cs[i] = carry; carry = t >> 1; }
+    for (let i = 0; i < 4; i++) { const x = 150 + i * 120; E("rect", { x: x - 40, y: 160, width: 80, height: 70, rx: 8, fill: "#eef2ff", stroke: "#4338ca", "stroke-width": 2 }); E("text", { x, y: 200, "text-anchor": "middle", "font-size": 13 }, "全加算器");
+      wire([[x - 20, 100], [x - 20, 160]], bitsA[i]); wire([[x + 20, 130], [x + 20, 160]], bitsB[i]); wire([[x, 230], [x, 290]], sum[i]);
+      if (i < 3) wire([[x + 120 - 40, 215], [x + 40, 215]], cs[i]);
+      sw("", x - 20, 70, bitsA[i], () => { bitsA[i] ^= 1; draw(); }); sw("", x + 20, 110, bitsB[i], () => { bitsB[i] ^= 1; draw(); }); lamp("", x, 310, sum[i]); E("text", { x, y: 360, "text-anchor": "middle", "font-size": 12, fill: "#64748b" }, `${2 ** (3 - i)}の位`); }
+    wire([[110, 215], [70, 215], [70, 310]], carry); lamp("桁あふれ", 50, 310, carry); E("text", { x: 20, y: 75, "font-size": 14 }, "A"); E("text", { x: 20, y: 115, "font-size": 14 }, "B");
+    const a = parseInt(bitsA.join(""), 2), b = parseInt(bitsB.join(""), 2); table(["", "2進数", "10進数"], [["A", bitsA.join(""), a], ["B", bitsB.join(""), b], ["A+B", (carry ? "1" : "") + sum.join(""), a + b]], 2);
+    $("info").innerHTML = `${bitsA.join("")} + ${bitsB.join("")} = <b>${carry ? "1" : ""}${sum.join("")}</b><br>（${a} + ${b} = ${a + b}）${carry ? '<br><span class="ng">4ビットに収まらない（オーバーフロー）</span>' : ""}<br>下の位の桁上がりが左へ伝わっていく`; } }
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x === b)); draw(); }); $("g").onchange = draw; draw();
+</script>
+</body>
+</html>

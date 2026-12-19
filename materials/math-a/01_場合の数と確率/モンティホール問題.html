@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モンティ・ホール問題（ドアを変えるべき？）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">数学A・場合の数と確率</span><h1>モンティ・ホール問題（ドアを変えるべき？）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>直感では「変えても変えなくても1/2」と思いがちですが、実は変えたほうが勝率2/3になります。まず自分で何度か遊び、次に自動シミュレーションで確かめ、最後に樹形図で理由を説明してみましょう。ドアを100枚にすると直感が変わるかも試してください。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div class="card">
+    <div class="ctl" style="max-width:260px"><label>ドアの枚数 <output id="nd_v"></output></label><input type="range" id="nd" min="3" max="10" step="1" value="3"></div>
+    <div id="doors" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0"></div>
+    <div class="result big" id="msg" style="font-size:1.15rem;text-align:center">ドアを1つ選んでください</div>
+    <div style="text-align:center;margin-top:8px"><button id="stay" disabled>変えない</button><button id="sw" disabled>変える</button><button class="sec" id="again">もう一度</button></div>
+  </div>
+  <div class="card">
+    <h3>自分の記録</h3>
+    <table class="t"><tr><th></th><th>回数</th><th>当たり</th><th>勝率</th></tr><tr><th>変えない</th><td id="ms0">0</td><td id="mw0">0</td><td id="mr0">—</td></tr><tr><th>変える</th><td id="ms1">0</td><td id="mw1">0</td><td id="mr1">—</td></tr></table>
+    <h3 style="margin-top:14px">自動シミュレーション</h3>
+    <button id="sim">1万回ずつ試す</button>
+    <canvas class="stage" id="cv" style="margin-top:8px"></canvas>
+    <div class="result muted" id="why">理論値（n枚、司会者が当たり以外を1枚残して全部開ける場合）：変えない 1/n、変える (n−1)/n …… 3枚なら 1/3 と 2/3</div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+let n = 3, car, pick, opened, phase = 0; const my = [[0, 0], [0, 0]]; let simR = null;
+function door(i) { const d = document.createElement("div"); const isOpen = opened.has(i) || phase === 2;
+  d.style.cssText = `width:${n > 5 ? 64 : 100}px;height:${n > 5 ? 100 : 150}px;border-radius:10px 10px 2px 2px;display:flex;align-items:center;justify-content:center;font-size:${n > 5 ? 30 : 46}px;cursor:pointer;border:4px solid ${pick === i ? "#e11d48" : "#92400e"};background:${isOpen ? "#fef3c7" : "linear-gradient(#b45309,#78350f)"};color:#fff;font-weight:700;position:relative`;
+  d.textContent = isOpen ? (i === car ? "🚗" : "🐐") : i + 1; d.onclick = () => choose(i); return d; }
+function render() { const D = $("doors"); D.innerHTML = ""; for (let i = 0; i < n; i++) D.appendChild(door(i)); }
+function reset() { n = +$("nd").value; car = randInt(0, n - 1); pick = null; opened = new Set(); phase = 0; $("stay").disabled = $("sw").disabled = true; $("msg").textContent = "ドアを1つ選んでください"; render(); }
+function choose(i) { if (phase !== 0) return; pick = i; phase = 1;
+  // 司会者は 選んだドアとあと1枚 を残して、ハズレを全部開ける
+  let keep = pick === car ? (() => { let k; do k = randInt(0, n - 1); while (k === pick); return k; })() : car;
+  for (let j = 0; j < n; j++) if (j !== pick && j !== keep) opened.add(j); render();
+  $("msg").textContent = `司会者が ${n === 3 ? "ハズレのドアを1つ" : "ハズレのドアを " + (n - 2) + " 枚"} 開けました。ドア${keep + 1} に変えますか？`; $("stay").disabled = $("sw").disabled = false; }
+function decide(sw) { if (phase !== 1) return; if (sw) { for (let j = 0; j < n; j++) if (j !== pick && !opened.has(j)) { pick = j; break; } }
+  const win = pick === car; my[+sw][0]++; if (win) my[+sw][1]++; phase = 2; render(); $("stay").disabled = $("sw").disabled = true;
+  $("msg").innerHTML = win ? '<span class="ok">🚗 当たり！</span>' : '<span class="ng">🐐 ハズレ…</span>'; [0, 1].forEach(k => { $("ms" + k).textContent = my[k][0]; $("mw" + k).textContent = my[k][1]; $("mr" + k).textContent = my[k][0] ? (my[k][1] / my[k][0]).toFixed(3) : "—"; }); }
+$("stay").onclick = () => decide(false); $("sw").onclick = () => decide(true); $("again").onclick = reset; bindRange("nd", reset, 0);
+const G = makeCanvas($("cv"), .45, (c, w, h) => { if (!simR) { c.fillStyle = "#64748b"; c.font = "13px sans-serif"; c.fillText("ボタンを押すと結果がグラフで出ます", 10, 24); return; }
+  [["変えない", simR[0], 1 / n, "#64748b"], ["変える", simR[1], (n - 1) / n, "#2563eb"]].forEach(([lab, v, th, col], i) => { const y = 20 + i * (h - 30) / 2, bh = (h - 30) / 2 - 14, L = 70;
+    c.fillStyle = "#e2e8f0"; c.fillRect(L, y, w - L - 10, bh); c.fillStyle = col; c.fillRect(L, y, (w - L - 10) * v, bh); c.fillStyle = "#e11d48"; c.fillRect(L + (w - L - 10) * th - 1, y - 4, 3, bh + 8);
+    c.fillStyle = "#1e293b"; c.font = "bold 13px sans-serif"; c.fillText(lab, 4, y + bh / 2 + 4); c.fillStyle = "#fff"; c.fillText((v * 100).toFixed(1) + "%", L + 6, y + bh / 2 + 4); }); });
+$("sim").onclick = () => { const T = 10000; let w0 = 0, w1 = 0; for (let t = 0; t < T; t++) { const c = randInt(0, n - 1), p = randInt(0, n - 1); if (p === c) w0++; else w1++; } simR = [w0 / T, w1 / T]; G.redraw();
+  $("why").innerHTML = `結果（${n}枚）：変えない ${(w0 / 100).toFixed(1)}%、変える ${(w1 / 100).toFixed(1)}%（赤線は理論値 ${(100 / n).toFixed(1)}% / ${(100 * (n - 1) / n).toFixed(1)}%）<br>「変える」で負けるのは最初に当たりを選んでいたときだけ → 勝率は 1 − 1/${n}`; };
+reset();
+</script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>パスワードの強さと総当たり攻撃</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>パスワードの強さと総当たり攻撃</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>パスワードの強さは「使う文字の種類」の「長さ」乗で決まります（場合の数）。1文字増やす・記号を混ぜると何倍強くなるか確かめましょう。※入力した文字はどこにも送信・保存されません。本物のパスワードは入力しないでください。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div>
+    <div class="card"><h3>パスワードを試す（練習用の文字列を入れてください）</h3>
+      <input type="text" id="pw" value="sakura2009" autocomplete="off" spellcheck="false" style="font-size:1.3rem;font-family:ui-monospace,monospace">
+      <div style="margin-top:8px" id="kinds"></div>
+      <div style="height:14px;background:#e2e8f0;border-radius:7px;margin:10px 0;overflow:hidden"><div id="bar" style="height:100%;width:0;transition:.3s"></div></div>
+      <div class="result"><div>組み合わせの総数 <span class="big" id="comb"></span></div><div class="muted" id="calc"></div><div>総当たりで破られるまで（最大） <span class="big" id="time"></span></div><div id="warn"></div></div>
+      <div class="ctl"><label>攻撃者のコンピュータの速さ（回/秒）</label><select id="sp"><option value="1e4">1万回/秒（ネット越しのログイン試行）</option><option value="1e10" selected>100億回/秒（高性能GPU）</option><option value="1e13">10兆回/秒（大規模な計算機群）</option></select></div>
+    </div>
+    <div class="card"><h3>長さ・文字の種類と強さの関係（100億回/秒の場合）</h3><table class="t" id="tbl"></table></div>
+  </div>
+  <div class="card">
+    <h3>体験：4桁の暗証番号を総当たり</h3>
+    <div class="ctl"><label>暗証番号（4桁）</label><input type="text" id="pin" value="7392" maxlength="4"></div>
+    <button id="crack">総当たり開始</button>
+    <div class="big" id="try" style="text-align:center;font-size:2.4rem;margin:10px 0">0000</div>
+    <div class="result" id="cres">0000 から 9999 まで順番に試します。</div>
+    <p class="muted">多くのサービスは「何回か間違えるとロック」することで総当たりを防いでいます。パスワードは<b>長く・使い回さず</b>、<b>二段階認証</b>を使いましょう。</p>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const COMMON = ["123456", "password", "12345678", "qwerty", "123456789", "111111", "1234567", "abc123", "password1", "iloveyou", "sakura", "doraemon", "pokemon", "000000", "asdfgh", "1qaz2wsx", "admin", "letmein", "welcome", "monkey"];
+function kinds(s) { return [[/[a-z]/, 26, "英小文字"], [/[A-Z]/, 26, "英大文字"], [/[0-9]/, 10, "数字"], [/[^a-zA-Z0-9]/, 32, "記号"]].map(([re, n, l]) => [re.test(s), n, l]); }
+function dur(sec) { if (sec < 1) return "一瞬（1秒未満）"; const U = [[31536e3 * 1e8, "億年"], [31536e3 * 1e4, "万年"], [31536e3, "年"], [86400, "日"], [3600, "時間"], [60, "分"], [1, "秒"]];
+  for (const [u, l] of U) if (sec >= u) { const v = sec / u; return (v >= 1e4 ? v.toExponential(1) : v.toLocaleString(undefined, { maximumFractionDigits: 1 })) + " " + l; } }
+function big(n) { return n < 1e6 ? Math.round(n).toLocaleString() : n.toExponential(2).replace("e+", " × 10^"); }
+function upd() { const s = $("pw").value, k = kinds(s), C = k.reduce((a, [h, n]) => a + (h ? n : 0), 0), L = s.length, comb = C ** L, sp = +$("sp").value, t = comb / sp;
+  $("kinds").innerHTML = k.map(([h, n, l]) => `<span class="pill" style="${h ? "" : "opacity:.35"}">${h ? "✔" : "−"} ${l}(${n})</span>`).join("") + ` <span class="pill">長さ ${L}</span>`;
+  const isCommon = COMMON.some(c => s.toLowerCase().replace(/\d+$/, "") === c || s.toLowerCase() === c);
+  $("comb").textContent = L ? big(comb) : "—"; $("calc").textContent = L ? `${C} 種類の文字 を ${L} 文字 並べる → ${C}^${L}` : ""; $("time").textContent = L ? (isCommon ? "一瞬" : dur(t)) : "—";
+  const score = isCommon ? 5 : Math.min(100, Math.log10(Math.max(1, t)) * 7); $("bar").style.width = score + "%"; $("bar").style.background = score < 35 ? "#e11d48" : score < 65 ? "#d97706" : "#059669";
+  $("warn").innerHTML = isCommon ? '<span class="ng">よく使われる単語・パスワードが含まれています。攻撃者は「よく使われるパスワード一覧」から先に試す（辞書攻撃）ので一瞬で破られます。</span>' : /^(.)\1+$/.test(s) ? '<span class="ng">同じ文字のくり返しは危険です。</span>' : /(19|20)\d\d|\d{8}/.test(s) ? '<span class="ng">誕生日・年号らしき数字は推測されやすいです。</span>' : "";
+  const rows = [[10, "数字のみ"], [26, "英小文字"], [62, "英大小＋数字"], [94, "英大小＋数字＋記号"]]; $("tbl").innerHTML = `<tr><th>長さ</th>${rows.map(r => `<th>${r[1]}</th>`).join("")}</tr>` + [4, 6, 8, 10, 12, 16].map(l => `<tr><th>${l}</th>${rows.map(([c]) => `<td style="background:${c ** l / 1e10 < 3600 ? "#fee2e2" : c ** l / 1e10 < 31536e3 * 100 ? "#fef3c7" : "#dcfce7"}">${dur(c ** l / 1e10)}</td>`).join("")}</tr>`).join(""); }
+$("pw").oninput = upd; $("sp").onchange = upd; upd();
+let ct = null; $("crack").onclick = () => { clearInterval(ct); const pin = $("pin").value.padStart(4, "0").slice(0, 4); let n = 0, t0 = performance.now();
+  ct = setInterval(() => { for (let k = 0; k < 37; k++) { const s = String(n).padStart(4, "0"); $("try").textContent = s; if (s === pin) { clearInterval(ct); $("try").style.color = "#e11d48"; $("cres").innerHTML = `<b class="ng">${n + 1} 回目で突破！</b>（${((performance.now() - t0) / 1000).toFixed(1)} 秒）<br>4桁の数字は 10⁴ = 10000 通りしかありません。`; return; } n++; } $("try").style.color = ""; $("cres").textContent = `${n} 回試行中…`; }, 16); };
+</script>
+</body>
+</html>

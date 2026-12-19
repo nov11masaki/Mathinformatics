@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公開鍵暗号（RSA）と電子署名の体験</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報通信ネットワークとデータの活用</span><h1>公開鍵暗号（RSA）と電子署名の体験</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>公開鍵暗号では「誰でも使える公開鍵で鍵をかけ（暗号化）」「本人だけが持つ秘密鍵で開ける（復号）」ことができます。①ボブとして鍵を作る、②アリスとして公開鍵で暗号化、③ボブとして秘密鍵で復号、④イブとして盗聴・解読を試みる、の順に体験しましょう。電子署名タブでは鍵の使い方が逆になることを確認します。</div></details>
+</header>
+<main class="sim-main">
+<div class="tabs"><button class="on" data-t="1">暗号化と復号</button><button data-t="2">電子署名</button><button data-t="3">なぜ安全？（素因数分解）</button></div>
+<div id="p1">
+  <div class="cols3">
+    <div class="card"><h3>👦 ボブ：鍵を作る</h3>
+      <div class="ctl"><label>素数 p</label><select id="p"></select></div><div class="ctl"><label>素数 q</label><select id="q"></select></div>
+      <div class="ctl"><label>公開指数 e</label><select id="e"></select></div>
+      <div class="result mono" id="keys"></div></div>
+    <div class="card"><h3>👧 アリス：公開鍵で暗号化して送る</h3>
+      <div class="ctl"><label>メッセージ（英数字）</label><input type="text" id="msg" value="Hello Bob"></div>
+      <div class="result mono" id="encv" style="font-size:.85rem;word-break:break-all"></div>
+      <button id="send">📨 送信</button></div>
+    <div class="card"><h3>👦 ボブ：秘密鍵で復号</h3><div class="result mono" id="decv" style="font-size:.85rem;word-break:break-all">（まだ届いていません）</div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>😈 イブ（盗聴者）</h3><p class="q">イブはネットワーク上の暗号文と、<b>公開鍵 (n, e)</b> を見ることができます。でも秘密鍵 d は知りません。</p>
+    <div class="ctl" style="max-width:360px"><label>イブが推測した d</label><input type="number" id="eveD" value="7"></div><button class="danger" id="eve">この d で解読を試す</button><button class="sec" id="evef">n を素因数分解して d を計算する</button><div class="result mono" id="evev"></div></div>
+</div>
+<div id="p2" class="row" style="display:none">
+  <div class="card"><h3>👦 ボブが署名して送る</h3><div class="ctl"><label>文書</label><input type="text" id="doc" value="Pay 100 yen"></div>
+    <div class="result mono" id="sig"></div><p class="muted">ハッシュ値 h（文書の要約）を<b>秘密鍵 d</b> で変換：署名 s = h<sup>d</sup> mod n</p></div>
+  <div class="card"><h3>👧 受け取ったアリスが検証</h3><div class="ctl"><label>届いた文書（書きかえてみよう）</label><input type="text" id="rdoc" value="Pay 100 yen"></div>
+    <div class="result mono" id="ver"></div><p class="muted">署名を<b>公開鍵 e</b> で戻した値 s<sup>e</sup> mod n と、届いた文書のハッシュ値が一致すれば「ボブ本人が書き、改ざんされていない」と分かる</p></div>
+</div>
+<div id="p3" class="row" style="display:none">
+  <div class="card"><h3>かけ算は簡単、素因数分解は難しい</h3><div class="ctl"><label>素数の桁数 <output id="dg_v"></output></label><input type="range" id="dg" min="2" max="7" step="1" value="4"></div>
+    <button id="mk">2つの素数を作ってかけ算</button><button class="danger" id="fac">n を素因数分解する（総当たり）</button><div class="result mono" id="fr"></div></div>
+  <div class="card"><h3>実際の RSA</h3><p>実際に使われる n は <b>2048 ビット（約617桁）</b>。今のコンピュータで素因数分解しようとすると、宇宙の年齢よりはるかに長い時間がかかると考えられています。</p><p class="muted">※将来の量子コンピュータでは解ける可能性が指摘され、新しい暗号（耐量子暗号）の研究・導入が進んでいます。</p></div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const PR = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+const gcd = (a, b) => b ? gcd(b, a % b) : a, mp = (b, e, m) => { let r = 1n, x = BigInt(b) % BigInt(m), k = BigInt(e), M = BigInt(m); while (k > 0n) { if (k & 1n) r = r * x % M; x = x * x % M; k >>= 1n; } return Number(r); };
+function inv(e, m) { let [a, b, x0, x1] = [e, m, 1, 0]; while (b) { const q = Math.floor(a / b); [a, b] = [b, a - q * b]; [x0, x1] = [x1, x0 - q * x1]; } return ((x0 % m) + m) % m; }
+$("p").innerHTML = PR.map(v => `<option ${v === 17 ? "selected" : ""}>${v}</option>`).join(""); $("q").innerHTML = PR.map(v => `<option ${v === 23 ? "selected" : ""}>${v}</option>`).join("");
+let K = {}, sent = null;
+function keys() { const p = +$("p").value, q = +$("q").value; if (p === q) { $("keys").innerHTML = '<span class="ng">p と q は異なる素数にしてください</span>'; K = {}; return; }
+  const n = p * q, ph = (p - 1) * (q - 1), es = []; for (let e = 3; e < ph && es.length < 12; e += 2) if (gcd(e, ph) === 1) es.push(e);
+  const prev = +$("e").value; $("e").innerHTML = es.map(v => `<option ${v === prev ? "selected" : ""}>${v}</option>`).join(""); const e = +$("e").value, d = inv(e, ph); K = { p, q, n, ph, e, d };
+  $("keys").innerHTML = `n = p×q = <b>${n}</b><br>φ = (p−1)(q−1) = ${ph}<br>e×d ≡ 1 (mod φ) となる d = ${d}<br><span style="color:#2563eb">🔓 公開鍵 (n, e) = (${n}, ${e})</span> ← みんなに公開<br><span style="color:#e11d48">🔑 秘密鍵 d = ${d}</span> ← ボブだけの秘密`; encrypt(); sign(); }
+function encrypt() { if (!K.n) return; const m = [...$("msg").value].map(c => c.charCodeAt(0)).filter(c => c < K.n), cs = m.map(x => mp(x, K.e, K.n));
+  $("encv").innerHTML = `文字コード：${m.join(", ")}<br>c = m<sup>${K.e}</sup> mod ${K.n}<br><b>暗号文：${cs.join(", ")}</b>`; return cs; }
+$("send").onclick = () => { sent = encrypt(); const ms = sent.map(c => mp(c, K.d, K.n)); $("decv").innerHTML = `受信：${sent.join(", ")}<br>m = c<sup>${K.d}</sup> mod ${K.n}<br>→ ${ms.join(", ")}<br><b class="ok" style="font-size:1.2rem">「${String.fromCharCode(...ms)}」</b>`; $("evev").innerHTML = `イブが盗聴した暗号文：${sent.join(", ")}<br>公開鍵：(n, e) = (${K.n}, ${K.e})`; };
+$("eve").onclick = () => { if (!sent) { $("evev").textContent = "先にアリスが送信してください"; return; } const d = +$("eveD").value, ms = sent.map(c => mp(c, d, K.n)); $("evev").innerHTML = `d = ${d} で復号 → ${ms.join(", ")} → 「${ms.map(x => x >= 32 && x < 127 ? String.fromCharCode(x) : "�").join("")}」 ${d === K.d ? '<span class="ng">解読された！</span>' : "（意味のない文字列）"}`; };
+$("evef").onclick = () => { if (!sent) return; let f = 2; while (K.n % f) f++; const p = f, q = K.n / f, d = inv(K.e, (p - 1) * (q - 1)); $("evev").innerHTML = `n = ${K.n} = ${p} × ${q} とすぐに分解できてしまった！ → φ = ${(p - 1) * (q - 1)} → d = ${d}<br>→ 「${String.fromCharCode(...sent.map(c => mp(c, d, K.n)))}」 <span class="ng">n が小さいと解読される。実際は n を約617桁にする。</span>`; };
+["p", "q"].forEach(k => $(k).onchange = keys); $("e").onchange = keys; $("msg").oninput = encrypt;
+const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 100003; return h; };
+function sign() { if (!K.n) return; const h = hash($("doc").value) % K.n, s = mp(h, K.d, K.n); $("sig").innerHTML = `ハッシュ値 h = ${h}<br>署名 s = ${h}<sup>${K.d}</sup> mod ${K.n} = <b>${s}</b>`; const rh = hash($("rdoc").value) % K.n, v = mp(s, K.e, K.n);
+  $("ver").innerHTML = `届いた署名 s = ${s}<br>s<sup>${K.e}</sup> mod ${K.n} = <b>${v}</b><br>届いた文書のハッシュ値 = <b>${rh}</b><br>${v === rh ? '<span class="ok">✔ 一致：本物の文書です</span>' : '<span class="ng">✘ 不一致：改ざん、またはなりすまし！</span>'}`; }
+$("doc").oninput = () => { $("rdoc").value = $("doc").value; sign(); }; $("rdoc").oninput = sign;
+const isP = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }; let FN = 0;
+$("mk").onclick = () => { const D = +$("dg").value, r = () => { let x; do x = randInt(10 ** (D - 1), 10 ** D - 1); while (!isP(x)); return x; }; const a = r(), b = r(); FN = a * b; const t0 = performance.now(); const _ = a * b; $("fr").innerHTML = `${a} × ${b} = <b>${FN.toLocaleString()}</b>（一瞬：${(performance.now() - t0).toFixed(3)} ms）`; };
+$("fac").onclick = () => { if (!FN) $("mk").onclick(); const t0 = performance.now(); let f = 2, tries = 0; while (FN % f) { f++; tries++; } const ms = performance.now() - t0; const D = +$("dg").value;
+  $("fr").innerHTML += `<br>素因数分解：${FN.toLocaleString()} = ${f} × ${FN / f}（${tries.toLocaleString()} 回割り算、${ms.toFixed(1)} ms）<br><span class="muted">桁数が1増えるごとに試す回数は約10倍。617桁なら…？</span>`; }; bindRange("dg", null, 0);
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); [1, 2, 3].forEach(i => $("p" + i).style.display = +b.dataset.t === i ? "" : "none"); });
+keys();
+</script>
+</body>
+</html>

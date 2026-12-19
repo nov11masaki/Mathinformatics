@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ネットの情報は本当？ファクトチェック体験</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>ネットの情報は本当？ファクトチェック体験</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>拡散されている情報を、すぐに信じたりシェアしたりせず、「だれが・いつ・何を根拠に言っているか」を確かめる練習です。調査カードを必要な分だけめくって判断しましょう（少ない枚数で正しく判断できるとスコアが高くなります）。※登場する投稿・組織・人物はすべて架空です。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div class="card"><div id="post"></div><h3 style="margin-top:12px">調査カード（クリックでめくる）</h3><div id="cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px"></div></div>
+  <div class="card"><div class="muted" id="no"></div><p class="q">この情報は…</p><button data-a="t">信頼できる</button><button class="danger" data-a="f">デマ・誤り</button><button data-a="u" style="background:#64748b;border-color:#64748b">まだ判断できない</button>
+    <div class="result" id="fb" style="display:none"></div><button class="sec" id="next" style="display:none">次へ →</button><div class="big" id="score" style="margin-top:10px"></div></div>
+</div>
+<style>.cd{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:90px;cursor:pointer;background:#eef2ff;font-size:.9rem}.cd.open{background:#fff;cursor:default}.cd b{display:block;margin-bottom:4px}</style>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const Q = [
+ { p: "🐦 @kenko_joho_99　「【拡散希望】〇〇市の水道水に有害物質が混入！今日は飲まないで！市の職員の知り合いから聞いた」（リポスト 2.3万）", a: "f",
+   c: [["発信者", "アカウント作成は先月。健康食品の宣伝ばかり投稿している。"], ["根拠", "「知り合いから聞いた」だけで、一次情報（公式発表）へのリンクがない。"], ["公式情報", "〇〇市の公式サイト・公式SNSには、そのような発表はない。"], ["他の報道", "地元の新聞社・テレビ局のサイトにも該当する記事はない。"]], e: "根拠が伝聞のみで、公式発表や他の報道で確認できません。不安をあおる「拡散希望」は特に注意。" },
+ { p: "📰 みらい新聞デジタル　「県内の高校で来年度からタブレット1人1台配備へ　県教育委員会が発表」", a: "t",
+   c: [["発信者", "地域の新聞社の公式サイト。記者名と配信日時が記載されている。"], ["根拠", "記事内に県教育委員会の発表資料へのリンクがある。"], ["公式情報", "県教育委員会のサイトに同じ内容のお知らせ（日付も一致）がある。"], ["他の報道", "地元テレビ局のニュースサイトも同じ内容を報じている。"]], e: "発信者が明確で、一次情報（県の発表）と他の報道の両方で確認できます。" },
+ { p: "🐦 @news_flash_jp　（写真つき）「昨日の台風で〇〇駅が完全に水没！」", a: "f",
+   c: [["画像の出どころ", "画像検索をすると、同じ写真が5年前に海外の洪水のニュースで使われていた。"], ["日付", "投稿は台風の翌日だが、写真に写っている看板は外国語。"], ["公式情報", "鉄道会社の運行情報では〇〇駅は通常どおり営業している。"], ["発信者", "フォロワー数は多いが、過去にも誤った速報を何度か削除している。"]], e: "古い・別の場所の写真を使い回した誤情報です。画像検索で出どころを確かめるのが有効。" },
+ { p: "🐦 @tanaka_science　「新しい研究で、毎日チョコを食べると成績が上がることが分かったらしい！」", a: "u",
+   c: [["根拠", "元の論文へのリンクはなく、海外のまとめサイトの記事を紹介しているだけ。"], ["元の研究", "探すと、元の研究は30人を対象にした予備的な調査で、「関連がある可能性」と書かれていた。"], ["専門家の意見", "別の研究者は「因果関係は示されていない」とコメントしている。"], ["他の報道", "大手メディアでは取り上げられていない。"]], e: "研究自体は存在するが、内容が誇張されています。「関連がある」と「原因である」は違います。現時点では断定できません。" },
+];
+let i = 0, pts = 0, opened = 0;
+function show() { const q = Q[i]; opened = 0; $("no").textContent = `問題 ${i + 1} / ${Q.length}`; $("post").innerHTML = `<div class="result" style="font-size:1.05rem">${q.p}</div>`; $("fb").style.display = "none"; $("next").style.display = "none"; document.querySelectorAll("[data-a]").forEach(b => b.disabled = false);
+  $("cards").innerHTML = q.c.map((c, k) => `<div class="cd" data-k="${k}"><b>🔍 ${c[0]}を調べる</b><span style="display:none">${c[1]}</span></div>`).join("");
+  document.querySelectorAll(".cd").forEach(d => d.onclick = () => { if (d.classList.contains("open")) return; d.classList.add("open"); d.querySelector("span").style.display = ""; opened++; }); }
+document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const q = Q[i], ok = b.dataset.a === q.a, g = ok ? Math.max(1, 5 - opened) : 0; pts += g; document.querySelectorAll("[data-a]").forEach(x => x.disabled = true); document.querySelectorAll(".cd").forEach(d => { d.classList.add("open"); d.querySelector("span").style.display = ""; });
+  $("fb").style.display = ""; $("fb").innerHTML = `${ok ? `<span class="ok">正解！ +${g}点</span>（めくったカード ${opened} 枚）` : '<span class="ng">残念…</span>'}<br>答え：<b>${{ t: "信頼できる", f: "デマ・誤り", u: "まだ判断できない" }[q.a]}</b><br>${q.e}`; $("score").textContent = `スコア ${pts} 点`;
+  if (i < Q.length - 1) $("next").style.display = ""; else $("fb").innerHTML += `<br><br><b>チェックの基本：</b>①発信者は誰？ ②一次情報は？ ③他の情報源でも同じ？ ④日付・画像は本物？ ⑤感情をあおっていない？`; });
+$("next").onclick = () => { i++; show(); }; show();
+</script>
+</body>
+</html>

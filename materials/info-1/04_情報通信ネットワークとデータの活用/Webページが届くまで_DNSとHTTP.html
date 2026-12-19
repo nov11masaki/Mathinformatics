@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webページが表示されるまで（DNS・HTTP・HTTPS）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-goal{max-width:560px;font-size:.9rem;color:var(--sub)}
+.sim-goal summary{cursor:pointer;color:var(--acc);font-weight:600}
+.sim-goal div{padding:6px 0}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報通信ネットワークとデータの活用</span><h1>Webページが表示されるまで（DNS・HTTP・HTTPS）</h1></div>
+  <details class="sim-goal"><summary>ねらい・使い方</summary><div>①URLを部品（プロトコル・ドメイン名・パス）に分解、②DNSに問い合わせてIPアドレスを調べる、③Webサーバにリクエストを送りHTMLを受け取る、という流れを1ステップずつ確認します。2回目のアクセスではDNSキャッシュで速くなること、HTTPでは通信内容が盗み見られることも体験しましょう。※ドメイン・IPアドレスは説明用の例です。</div></details>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div><canvas class="stage" id="cv"></canvas><div class="card" style="margin-top:10px" id="parts"></div></div>
+  <div class="card">
+    <div class="ctl"><label>URL</label><select id="url"><option>https://www.example.jp/school/index.html</option><option>http://shop.example.com/item?id=42</option><option>https://news.example.org/today.html</option></select></div>
+    <button id="next">次のステップ ▶</button><button class="sec" id="auto">自動再生</button><button class="sec" id="rs">最初から</button>
+    <div class="result" id="exp" style="min-height:120px"></div>
+    <div class="result" id="pkt" style="font-size:.85rem"></div>
+    <label><input type="checkbox" id="cache" checked> DNSキャッシュを使う</label>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+</script>
+<script>
+const IPS = { "www.example.jp": "192.0.2.10", "shop.example.com": "198.51.100.7", "news.example.org": "203.0.113.25" }; const cache = {};
+let step = 0, seq = [], anim = 0;
+const N = { pc: [.1, .55, "💻 あなたのPC"], dns: [.5, .15, "📖 DNSサーバ"], web: [.88, .55, "🖥 Webサーバ"], eve: [.5, .9, "😈 盗聴者"] };
+function parse() { const u = new URL($("url").value); return { proto: u.protocol.replace(":", ""), host: u.hostname, path: u.pathname + u.search }; }
+function build() { const p = parse(), hit = $("cache").checked && cache[p.host]; seq = [["pc", null, `URLを分解：<b>${p.proto}</b>（通信の方式）／<b>${p.host}</b>（ドメイン名＝住所の名前）／<b>${p.path}</b>（ファイルの場所）`, ""]];
+  if (hit) seq.push(["pc", null, `<span class="ok">DNSキャッシュに ${p.host} → ${cache[p.host]} が残っていた！</span> 問い合わせを省略できる`, ""]);
+  else seq.push(["pc", "dns", `DNSサーバに「${p.host} の IPアドレスは？」と問い合わせ`, `DNS問い合わせ：${p.host} の A レコード`], ["dns", "pc", `DNSサーバが答える：<b>${IPS[p.host]}</b>`, `DNS応答：${p.host} = ${IPS[p.host]}`]);
+  if (p.proto === "https") seq.push(["pc", "web", "HTTPS：まず暗号化の準備（サーバ証明書の確認・鍵の交換）", "TLS ハンドシェイク（証明書・鍵交換）"]);
+  seq.push(["pc", "web", `${IPS[p.host]} の Webサーバへリクエスト`, p.proto === "https" ? "🔒 暗号化済み：x8#Qa9!kz…（中身は読めない）" : `GET ${p.path} HTTP/1.1\nHost: ${p.host}`], ["web", "pc", "サーバがレスポンス（HTMLファイル）を返す", p.proto === "https" ? "🔒 暗号化済み：7Hc$e2Lw…" : `HTTP/1.1 200 OK\n&lt;html&gt;…ページの中身…&lt;/html&gt;`], ["pc", null, "ブラウザが HTML を解釈して画面に表示！（画像やCSSも同じように取りに行く）", ""]); }
+const G = makeCanvas($("cv"), .6, (c, w, h) => { const P = k => [N[k][0] * w, N[k][1] * h], cur = seq[step - 1];
+  [["pc", "dns"], ["pc", "web"]].forEach(([a, b]) => { c.strokeStyle = "#e2e8f0"; c.lineWidth = 3; c.beginPath(); c.moveTo(...P(a)); c.lineTo(...P(b)); c.stroke(); });
+  const p = parse(); if (p.proto === "http") { c.strokeStyle = "#fecaca"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(...P("eve")); c.lineTo((P("pc")[0] + P("web")[0]) / 2, P("pc")[1]); c.stroke(); c.setLineDash([]); }
+  Object.entries(N).forEach(([k, [x, y, t]]) => { if (k === "eve" && p.proto === "https" && !(cur && cur[1])) { } c.fillStyle = cur && (cur[0] === k || cur[1] === k) ? "#dbeafe" : "#f8fafc"; c.strokeStyle = "#94a3b8"; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x * w - 70, y * h - 22, 140, 44, 10); c.fill(); c.stroke(); c.fillStyle = "#1e293b"; c.font = "bold 14px sans-serif"; c.textAlign = "center"; c.fillText(t, x * w, y * h + 5); c.textAlign = "left"; });
+  if (cur && cur[1]) { const [x1, y1] = P(cur[0]), [x2, y2] = P(cur[1]), f = Math.min(1, anim); c.fillStyle = cur[3].startsWith("🔒") || cur[3].startsWith("TLS") ? "#059669" : "#e11d48"; c.beginPath(); c.roundRect(x1 + (x2 - x1) * f - 22, y1 + (y2 - y1) * f - 12, 44, 24, 6); c.fill(); c.fillStyle = "#fff"; c.font = "11px sans-serif"; c.textAlign = "center"; c.fillText(cur[3].startsWith("🔒") ? "🔒" : "📨", x1 + (x2 - x1) * f, y1 + (y2 - y1) * f + 4); c.textAlign = "left"; } });
+function show() { const p = parse(); $("parts").innerHTML = `<span class="pill" style="background:#fee2e2">${p.proto}://</span><span class="pill" style="background:#dbeafe">${p.host}</span><span class="pill" style="background:#dcfce7">${p.path}</span>`;
+  const cur = seq[step - 1]; $("exp").innerHTML = cur ? `<b>ステップ ${step} / ${seq.length}</b><br>${cur[2]}` : "「次のステップ」を押してください"; $("pkt").innerHTML = cur && cur[3] ? `<b>流れているデータ</b><pre class="mono" style="white-space:pre-wrap;margin:4px 0">${cur[3]}</pre>${p.proto === "http" && cur[1] === "web" || (p.proto === "http" && cur[0] === "web") ? '<span class="ng">😈 HTTP は暗号化されていないので、途中で中身を盗み見られる！</span>' : ""}` : "";
+  if (step === seq.length) { cache[p.host] = IPS[p.host]; } anim = 0; const t0 = performance.now(); const f = n => { anim = (n - t0) / 700; G.redraw(); if (anim < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+$("next").onclick = () => { if (step < seq.length) step++; show(); }; $("rs").onclick = () => { step = 0; build(); show(); }; $("url").onchange = $("cache").onchange = $("rs").onclick;
+$("auto").onclick = () => { step = 0; build(); const t = setInterval(() => { if (step >= seq.length) { clearInterval(t); return; } step++; show(); }, 1500); };
+build(); show();
+</script>
+</body>
+</html>
