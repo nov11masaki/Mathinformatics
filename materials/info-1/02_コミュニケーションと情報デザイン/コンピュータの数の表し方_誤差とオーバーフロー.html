@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンピュータの数の表し方（誤差・オーバーフロー・浮動小数点数）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コミュニケーションと情報デザイン</span><h1>コンピュータの数の表し方（誤差・オーバーフロー・浮動小数点数）</h1></div>
+</header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="2進数">2進数</button><button class="term-chip" data-term="浮動小数点数">浮動小数点数</button><button class="term-chip" data-term="オーバーフロー">オーバーフロー</button><button class="term-chip" data-term="ビット・バイト">ビット・バイト</button></nav>
+<main class="sim-main">
+<div class="tabs"><button class="on" data-t="1">① 小数の誤差</button><button data-t="2">② 整数とオーバーフロー</button><button data-t="3">③ 浮動小数点数のしくみ</button></div>
+<div id="p1" class="row"><div class="card"><div class="ctl"><label>10進数の小数</label><select id="dec"><option>0.1</option><option>0.2</option><option>0.25</option><option>0.5</option><option>0.375</option><option>0.3</option><option>0.7</option></select></div>
+  <b>2進数への変換（2倍して整数部分を取り出す）</b><table class="t mono" id="conv" style="font-size:.85rem;margin-top:6px"></table></div>
+  <div class="card"><div class="ctl"><label>足す回数 <output id="n_v"></output> 回</label><input type="range" id="n" min="1" max="100" step="1" value="10"></div>
+  <div class="result" id="sum"></div><canvas class="stage" id="err" style="margin-top:8px"></canvas><div class="result"><b>Pythonで試すと</b><div class="mono">&gt;&gt;&gt; 0.1 + 0.2<br>0.30000000000000004<br>&gt;&gt;&gt; 0.1 + 0.2 == 0.3<br>False</div><div class="muted">お金の計算などでは、円単位の整数で計算するなどの工夫をします。</div></div></div></div>
+<div id="p2" class="row" style="display:none"><div class="card"><div class="ctl"><label>8ビットの値 x <output id="x_v"></output></label><input type="range" id="x" min="0" max="255" step="1" value="250"></div>
+  <div id="bits8" style="display:flex;gap:4px;margin:8px 0"></div><button id="plus">x + 1</button><button class="sec" id="minus">x − 1</button><label style="margin-left:8px"><input type="checkbox" id="signed"> 符号つき（2の補数）として読む</label>
+  <div class="result" id="ires"></div></div>
+  <div class="card"><b>身近なオーバーフローの例</b><ul class="muted" style="line-height:1.8"><li>古いゲームで、所持金やスコアが上限をこえると 0 やマイナスに戻ってしまうバグ</li><li>2038年問題：時刻を32ビットの符号つき整数（1970年からの秒数）で記録すると、2038年1月19日にあふれる</li><li>1996年のロケット（アリアン5）の事故：64ビットの値を16ビットに変換したときのオーバーフローが原因の一つ</li></ul></div></div>
+<div id="p3" class="row" style="display:none"><div class="card"><div class="ctl"><label>10進数を入力</label><input type="text" id="fx" value="0.1"></div><div id="f32" style="display:flex;flex-wrap:wrap;gap:2px;margin:10px 0"></div>
+  <div class="legend"><span><i style="background:#ef4444;height:10px"></i>符号（1ビット）</span><span><i style="background:#f59e0b;height:10px"></i>指数（8ビット）</span><span><i style="background:#3b82f6;height:10px"></i>仮数（23ビット）</span></div><div class="result" id="fres"></div></div>
+  <div class="card"><p>浮動小数点数は、数を <b>（−1）<sup>符号</sup> × 1.仮数 × 2<sup>指数−127</sup></b> の形で表します（32ビット単精度の場合）。10進数の「6.02 × 10²³」のような書き方の2進数版です。</p><p class="muted">仮数のビット数が決まっているので、2進数で割り切れない数（0.1 など）は途中で丸められます。Pythonの小数は64ビット（倍精度）で、仮数は52ビットあります。</p></div></div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {"2進数": ["0と1の2種類の数字だけで数を表す方法です。", "右から 1, 2, 4, 8, 16… の位があり、例えば 1011(2) = 8 + 2 + 1 = 11 です。コンピュータの中のデータはすべて2進数で表されます。"], "浮動小数点数": ["小数を「符号・指数・仮数」の組で表す、コンピュータでの数の表し方です。", "0.1 のように2進数では割り切れない小数は、決められた桁数で丸めて記録されるため、0.1 + 0.2 が 0.30000000000000004 になるような小さな誤差（丸め誤差）が出ます。"], "オーバーフロー": ["計算の結果が、用意した桁数（ビット数）で表せる範囲をこえてしまうことです。", "8ビットの符号なし整数なら 0〜255 しか表せないので、255 + 1 は 0 に戻ってしまいます。"], "ビット・バイト": ["ビットは0か1かの1桁で、情報量の最小単位です。8ビットをまとめて1バイトといいます。", "1バイトで 2⁸ = 256 通りを表せます。1KB ≒ 1000バイト（1024バイトとすることもあります）。"]};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+function toBinFrac(v, max = 24) { const rows = []; let x = v; const seen = new Map(); for (let i = 0; i < max && x > 0; i++) { const key = x.toFixed(10); if (seen.has(key)) { rows.push({ rep: seen.get(key) }); break; } seen.set(key, i); const y = +(x * 2).toFixed(10), d = Math.floor(y); rows.push({ x, y, d }); x = +(y - d).toFixed(10); } return rows; }
+function p1() { const v = +$("dec").value, rows = toBinFrac(v); let bits = ""; const rep = rows.find(r => r.rep !== undefined);
+  $("conv").innerHTML = `<tr><th>小数部分</th><th>×2</th><th>取り出す整数</th></tr>` + rows.filter(r => r.rep === undefined).map((r, i) => { bits += r.d; return `<tr style="${rep && i >= rep.rep ? "background:#fef3c7" : ""}"><td>${fmt(r.x, 6)}</td><td>${fmt(r.y, 6)}</td><td><b>${r.d}</b></td></tr>`; }).join("") +
+    `<tr><td colspan="3" style="text-align:left">${v} = <b>0.${bits}${rep ? "…" : ""}</b>（2進数）${rep ? `<br><span class="ng">黄色の部分がくり返し、終わらない！</span>` : '<br><span class="ok">有限のけたで、ぴったり表せる</span>'}</td></tr>`;
+  const n = +$("n").value; let s = 0; for (let i = 0; i < n; i++) s += v; const exact = +(v * n).toFixed(10);
+  $("sum").innerHTML = `${v} を ${n} 回足すと<br>コンピュータ：<span class="big">${s.toPrecision(17).replace(/0+$/, "").replace(/\.$/, "")}</span><br>正しい値：${exact}<br>${s === exact ? '<span class="ok">誤差なし</span>' : `<span class="ng">誤差 ${(s - exact).toExponential(2)}</span>`}`; E.redraw(); }
+const E = new Plane($("err"), { xmin: 0, xmax: 100, ymin: -1, ymax: 1, aspect: .45, grid: 10, label: 20, labelY: 1, gridY: 1 }, p => { const v = +$("dec").value; let s = 0, mx = 1e-18; const pts = []; for (let i = 1; i <= 100; i++) { s += v; const e = s - +(v * i).toFixed(10); pts.push([i, e]); mx = Math.max(mx, Math.abs(e)); }
+  const c = p.ctx; c.save(); c.fillStyle = "#3b82f6"; pts.forEach(([i, e]) => { const y = e / mx; c.fillRect(p.X(i) - 2, Math.min(p.Y(0), p.Y(y)), 4, Math.abs(p.Y(y) - p.Y(0))); }); c.restore(); const n = +$("n").value; p.line(n, -1, n, 1, "#e11d48", 1.5, [4, 4]);
+  p.text(`足した回数ごとの誤差（最大 ${mx.toExponential(1)} を 1 とした目盛り）`, 2, .88, "#334155", "12px sans-serif"); });
+function p2() { const x = +$("x").value, b = x.toString(2).padStart(8, "0"), sg = $("signed").checked;
+  $("bits8").innerHTML = [...b].map((d, i) => `<div style="width:42px;text-align:center"><div style="font-size:.7rem;color:#64748b">${sg && i === 0 ? "−128" : 2 ** (7 - i)}</div><div style="font:700 1.4rem ui-monospace,monospace;background:${d === "1" ? "#1e40af" : "#e2e8f0"};color:${d === "1" ? "#fff" : "#475569"};border-radius:6px;padding:6px 0">${d}</div></div>`).join("");
+  const val = sg && x >= 128 ? x - 256 : x; $("ires").innerHTML = `2進数 ${b} → 10進数 <span class="big">${val}</span><div class="muted">${sg ? "符号つき8ビット：−128 〜 127。先頭ビットが 1 なら負の数（2の補数）。" : "符号なし8ビット：0 〜 255 の 256 通り。"}</div>${last || ""}`; }
+let last = "";
+$("plus").onclick = () => { const x = +$("x").value, sg = $("signed").checked; last = x === 255 ? '<span class="ng">⚠ 255 + 1 = 256 は 9 ビット必要 → あふれた1が捨てられ 0 に！（オーバーフロー）</span>' : sg && x === 127 ? '<span class="ng">⚠ 127 + 1 が −128 に！（符号つきのオーバーフロー）</span>' : ""; $("x").value = (x + 1) % 256; $("x").dispatchEvent(new Event("input")); };
+$("minus").onclick = () => { const x = +$("x").value; last = x === 0 ? '<span class="ng">⚠ 0 − 1 が 255 に！（アンダーフロー）</span>' : ""; $("x").value = (x + 255) % 256; $("x").dispatchEvent(new Event("input")); };
+function p3() { const v = parseFloat($("fx").value.replace(/[０-９．−]/g, c => c === "．" ? "." : c === "−" ? "-" : String.fromCharCode(c.charCodeAt(0) - 0xFEE0))); if (!isFinite(v)) { $("fres").textContent = "数を入力してください"; return; }
+  const dv = new DataView(new ArrayBuffer(4)); dv.setFloat32(0, v); const u = dv.getUint32(0), bits = u.toString(2).padStart(32, "0"), s = bits[0], e = parseInt(bits.slice(1, 9), 2), m = bits.slice(9), stored = dv.getFloat32(0);
+  $("f32").innerHTML = [...bits].map((d, i) => `<span style="display:inline-block;width:20px;text-align:center;font:700 .95rem ui-monospace,monospace;border-radius:4px;padding:3px 0;color:#fff;background:${i === 0 ? "#ef4444" : i < 9 ? "#f59e0b" : "#3b82f6"};opacity:${d === "1" ? 1 : .35}">${d}</span>`).join("");
+  $("fres").innerHTML = `符号 ${s}（${s === "1" ? "負" : "正"}）　指数 ${e} − 127 = <b>${e - 127}</b><br>仮数 1.${m.replace(/0+$/, "") || "0"}（2進数）<br>実際に記録される値：<span class="mono">${stored.toPrecision(20).replace(/0+$/, "")}</span><br>${stored === v ? '<span class="ok">ぴったり表せた</span>' : `<span class="ng">入力した値との誤差 ${(stored - v).toExponential(2)}</span>`}`; }
+$("dec").onchange = p1; bindRange("n", p1, 0); bindRange("x", p2, 0); $("signed").onchange = p2; $("fx").oninput = p3;
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); [1, 2, 3].forEach(i => $("p" + i).style.display = +b.dataset.t === i ? "" : "none"); if (b.dataset.t === "1") E.redraw(); });
+p1(); p2(); p3();
+</script>
+</body>
+</html>

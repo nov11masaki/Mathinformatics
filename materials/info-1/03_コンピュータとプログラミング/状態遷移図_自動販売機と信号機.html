@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>状態遷移図（自動販売機・信号機・改札）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コンピュータとプログラミング</span><h1>状態遷移図（自動販売機・信号機・改札）</h1></div>
+</header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="状態遷移図">状態遷移図</button><button class="term-chip" data-term="モデル化">モデル化</button></nav>
+<main class="sim-main">
+<div class="row">
+  <div><canvas class="stage" id="cv"></canvas><div class="card" style="margin-top:8px;overflow-x:auto"><b>状態遷移表</b><table class="t" id="tbl" style="margin-top:6px;font-size:.88rem"></table></div></div>
+  <div class="card">
+    <div class="ctl"><label>モデル</label><select id="mdl"><option value="vm">自動販売機（150円のジュース）</option><option value="sig">押しボタン式信号（歩行者用）</option><option value="gate">駅の自動改札</option></select></div>
+    <div id="btns"></div>
+    <div class="result"><div>いまの状態：<span class="big" id="cur"></span></div><div id="msg" style="margin-top:6px"></div></div>
+    <p class="muted">自分自身に戻る矢印（同じ状態のまま）の入力は、状態遷移表で確認できます。</p><div class="result"><b>履歴</b><div id="hist" class="mono" style="font-size:.85rem;max-height:160px;overflow:auto"></div></div>
+    <button class="danger" id="rst">はじめに戻す</button>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {"状態遷移図": ["システムがとりうる「状態」を丸で、きっかけ（入力やできごと）による状態の移り変わりを矢印で表した図です。", "自動販売機・信号機・エレベーターなど、入力によって動きが変わる仕組みを整理するのに使います。"], "モデル化": ["現実の物事から、目的に必要な要素だけを取り出して、数式や図、ルールなどで表すことです。", "モデルを使ってコンピュータ上で試すこと（シミュレーション）で、実際に試すのが難しいことも予測できます。"]};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+const MODELS = {
+  vm: { start: "0円", states: { "0円": [.15, .5], "50円": [.42, .22], "100円": [.42, .78], "150円\n（購入可）": [.75, .5] },
+    inputs: ["50円を入れる", "100円を入れる", "ボタンを押す", "返却レバー"],
+    T: { "0円": { "50円を入れる": ["50円"], "100円を入れる": ["100円"], "ボタンを押す": ["0円", "お金が足りません"], "返却レバー": ["0円", "返すお金はありません"] },
+      "50円": { "50円を入れる": ["100円"], "100円を入れる": ["150円\n（購入可）"], "ボタンを押す": ["50円", "お金が足りません"], "返却レバー": ["0円", "50円が返ってきた"] },
+      "100円": { "50円を入れる": ["150円\n（購入可）"], "100円を入れる": ["150円\n（購入可）", "50円のおつりが出た"], "ボタンを押す": ["100円", "お金が足りません"], "返却レバー": ["0円", "100円が返ってきた"] },
+      "150円\n（購入可）": { "50円を入れる": ["150円\n（購入可）", "これ以上入れられません（50円が返却口へ）"], "100円を入れる": ["150円\n（購入可）", "これ以上入れられません（100円が返却口へ）"], "ボタンを押す": ["0円", "🧃 ジュースが出てきた！"], "返却レバー": ["0円", "150円が返ってきた"] } } },
+  sig: { start: "車：青\n歩行者：赤", states: { "車：青\n歩行者：赤": [.18, .3], "車：黄\n歩行者：赤": [.6, .18], "車：赤\n歩行者：青": [.82, .62], "車：赤\n歩行者：青点滅": [.38, .78] },
+    inputs: ["押しボタン", "時間が経過"],
+    T: { "車：青\n歩行者：赤": { "押しボタン": ["車：黄\n歩行者：赤", "ボタンが押された → 車の信号が黄に"], "時間が経過": ["車：青\n歩行者：赤", "ボタンが押されるまで車は青のまま"] },
+      "車：黄\n歩行者：赤": { "押しボタン": ["車：黄\n歩行者：赤", "もう受け付けています"], "時間が経過": ["車：赤\n歩行者：青", "🚶 渡ってよい"] },
+      "車：赤\n歩行者：青": { "押しボタン": ["車：赤\n歩行者：青", "すでに青です"], "時間が経過": ["車：赤\n歩行者：青点滅", "急いで渡りきろう"] },
+      "車：赤\n歩行者：青点滅": { "押しボタン": ["車：赤\n歩行者：青点滅", "点滅中は渡り始めない"], "時間が経過": ["車：青\n歩行者：赤", "🚗 車が進む"] } } },
+  gate: { start: "閉（待機）", states: { "閉（待機）": [.2, .5], "開": [.62, .25], "閉（警告）": [.62, .78] },
+    inputs: ["有効なICカードをタッチ", "残高不足のカードをタッチ", "人が通過", "カードなしで通ろうとする"],
+    T: { "閉（待機）": { "有効なICカードをタッチ": ["開", "ピッ。扉が開いた"], "残高不足のカードをタッチ": ["閉（警告）", "ピンポーン！ 残高不足"], "人が通過": ["閉（待機）", "誰もいません"], "カードなしで通ろうとする": ["閉（警告）", "ピンポーン！ 扉が閉まる"] },
+      "開": { "有効なICカードをタッチ": ["開", "前の人の通過を待っています"], "残高不足のカードをタッチ": ["開", "前の人の通過を待っています"], "人が通過": ["閉（待機）", "通過しました。扉を閉じる"], "カードなしで通ろうとする": ["閉（警告）", "ピンポーン！"] },
+      "閉（警告）": { "有効なICカードをタッチ": ["開", "ピッ。扉が開いた"], "残高不足のカードをタッチ": ["閉（警告）", "チャージしてください"], "人が通過": ["閉（警告）", "通れません"], "カードなしで通ろうとする": ["閉（警告）", "ピンポーン！"] } } } };
+let m, cur, last = null, hist = [];
+function setM() { m = MODELS[$("mdl").value]; cur = m.start; last = null; hist = []; $("btns").innerHTML = m.inputs.map(i => `<button class="sec" data-in="${i}">${i}</button>`).join(""); document.querySelectorAll("[data-in]").forEach(b => b.onclick = () => go(b.dataset.in));
+  $("tbl").innerHTML = `<tr><th>いまの状態＼入力</th>${m.inputs.map(i => `<th>${i}</th>`).join("")}</tr>` + Object.keys(m.states).map(s => `<tr data-s="${s}"><th>${s.replace("\n", " ")}</th>${m.inputs.map(i => `<td data-c="${s}|${i}">${m.T[s][i][0].replace("\n", " ")}</td>`).join("")}</tr>`).join(""); upd(""); }
+function go(inp) { const [nx, msg] = m.T[cur][inp]; last = { from: cur, to: nx, inp }; hist.push(`${cur.replace("\n", " ")} —[${inp}]→ ${nx.replace("\n", " ")}`); cur = nx; upd(msg || ""); }
+function upd(msg) { $("cur").textContent = cur.replace("\n", " "); $("msg").textContent = msg; $("hist").innerHTML = hist.slice(-12).map(h => `<div>${h}</div>`).join("");
+  document.querySelectorAll("#tbl td").forEach(td => td.style.background = last && td.dataset.c === `${last.from}|${last.inp}` ? "#fde68a" : ""); document.querySelectorAll("#tbl tr[data-s]").forEach(tr => tr.style.outline = tr.dataset.s === cur ? "2px solid #2563eb" : ""); C.redraw(); }
+const C = makeCanvas($("cv"), .66, (c, w, h) => { if (!m) return; const S = m.states, R = Math.min(w, h) * .12, pos = s => [S[s][0] * w, S[s][1] * h];
+  const edges = {}; for (const s in m.T) for (const i of m.inputs) { const t = m.T[s][i][0], k = s + "→" + t; (edges[k] = edges[k] || { s, t, ins: [] }).ins.push(i); }
+  for (const k in edges) { const { s, t, ins } = edges[k], hot = last && last.from === s && last.to === t; c.strokeStyle = c.fillStyle = hot ? "#e11d48" : "#94a3b8"; c.lineWidth = hot ? 3.5 : 1.6; c.font = `${hot ? "bold " : ""}11px sans-serif`;
+    const [x1, y1] = pos(s), [x2, y2] = pos(t);
+    if (s === t) { c.beginPath(); c.arc(x1, y1 - R * 1.25, R * .45, .75 * Math.PI, 2.25 * Math.PI); c.stroke(); if (hot) { c.textAlign = "center"; c.fillText(last.inp, x1, y1 - R * 1.85); c.textAlign = "left"; } continue; }
+    const a = Math.atan2(y2 - y1, x2 - x1), off = .25, sx = x1 + R * Math.cos(a + off), sy = y1 + R * Math.sin(a + off), ex = x2 - R * Math.cos(a - off), ey = y2 - R * Math.sin(a - off), mx = (sx + ex) / 2 - 18 * Math.sin(a), my = (sy + ey) / 2 + 18 * Math.cos(a);
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx, my, ex, ey); c.stroke(); const b = Math.atan2(ey - my, ex - mx); c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 10 * Math.cos(b - .4), ey - 10 * Math.sin(b - .4)); c.lineTo(ex - 10 * Math.cos(b + .4), ey - 10 * Math.sin(b + .4)); c.fill();
+    c.textAlign = "center"; c.fillText(hot ? last.inp : ins.join("／"), mx - 14 * Math.sin(a), my + 14 * Math.cos(a) + 4); c.textAlign = "left"; }
+  for (const s in S) { const [x, y] = pos(s), on = s === cur; c.fillStyle = on ? "#2563eb" : "#fff"; c.strokeStyle = "#1e3a8a"; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); c.stroke(); c.fillStyle = on ? "#fff" : "#1e293b"; c.font = "bold 13px sans-serif"; c.textAlign = "center"; s.split("\n").forEach((l, i, arr) => c.fillText(l, x, y + 5 + (i - (arr.length - 1) / 2) * 16)); c.textAlign = "left"; }
+  const [sx, sy] = pos(m.start); c.fillStyle = "#334155"; c.font = "12px sans-serif"; c.fillText("開始 ▶", sx - R - 48, sy + 4); });
+$("mdl").onchange = setM; $("rst").onclick = setM; setM();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>データベースの操作（選択・射影・結合とSQL）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・情報通信ネットワークとデータの活用</span><h1>データベースの操作（選択・射影・結合とSQL）</h1></div>
+</header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="データベース">データベース</button><button class="term-chip" data-term="選択・射影・結合">選択・射影・結合</button><button class="term-chip" data-term="主キー">主キー</button></nav>
+<main class="sim-main">
+<div class="row">
+  <div class="card">
+    <div class="ctl"><label>① 使う表（FROM）</label><select id="from"><option value="生徒">生徒</option><option value="成績">成績</option></select></div>
+    <div class="ctl"><label>② 結合（JOIN）</label><select id="join"><option value="">しない</option><option value="部活動">部活動 と 部活ID で結合</option><option value="生徒">生徒 と 生徒番号 で結合（成績の表のとき）</option></select></div>
+    <div class="ctl"><label>③ 選択（WHERE）：条件に合う行だけ</label><div style="display:flex;gap:6px"><select id="wc" style="flex:1"></select><select id="wo" style="width:70px"><option>=</option><option>&gt;=</option><option>&lt;=</option><option>&lt;&gt;</option></select><input type="text" id="wv" style="flex:1" placeholder="値"></div></div>
+    <div class="ctl"><label>④ 射影（SELECT）：表示する列</label></div><div id="cols" style="margin:-4px 0 8px"></div>
+    <div class="ctl"><label>⑤ 並べ替え（ORDER BY）</label><div style="display:flex;gap:6px"><select id="ob" style="flex:1"></select><select id="od" style="width:110px"><option value="ASC">小さい順</option><option value="DESC">大きい順</option></select></div></div>
+    <div class="result"><b>SQL 文</b><div class="mono" id="sql" style="white-space:pre-wrap"></div></div>
+  </div>
+  <div>
+    <div class="card"><b>結果</b> <span class="muted" id="cnt"></span><div style="overflow-x:auto"><table class="t" id="res" style="margin-top:6px"></table></div></div>
+    <div class="card"><b>元の表</b><div class="tabs" id="srcTabs" style="margin-top:6px"></div><div style="overflow-x:auto"><table class="t" id="src" style="font-size:.85rem"></table></div><p class="muted" id="pk"></p></div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {"データベース": ["大量のデータを、検索・追加・更新しやすいように整理して保存したものです。", "表（テーブル）の形でデータを管理するものをリレーショナルデータベースといい、SQLという言語で操作します。"], "選択・射影・結合": ["リレーショナルデータベースの基本操作です。選択は条件に合う行を取り出す、射影は必要な列だけを取り出す、結合は共通の列をもとに2つの表をつなげる操作です。", "SQLでは SELECT 列 FROM 表 WHERE 条件 のように書きます。結合は JOIN を使います。"], "主キー": ["表の中で、1行（1件のデータ）を1つに決めるための列です。同じ値が2つあってはいけません。", "例：生徒番号。名前は同姓同名がありうるので主キーには向きません。"]};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+const DB = {
+  生徒: { pk: "生徒番号", cols: ["生徒番号", "名前", "学年", "組", "部活ID"], rows: [[101, "青木", 1, "A", 1], [102, "石田", 1, "B", 3], [103, "上野", 1, "A", null], [201, "江藤", 2, "A", 2], [202, "大川", 2, "B", 1], [203, "加藤", 2, "C", 4], [204, "木村", 2, "A", 3], [301, "久保", 3, "B", 2], [302, "小林", 3, "C", 1], [303, "斎藤", 3, "A", 4]] },
+  部活動: { pk: "部活ID", cols: ["部活ID", "部活名", "活動場所"], rows: [[1, "サッカー", "グラウンド"], [2, "吹奏楽", "音楽室"], [3, "情報科学", "PC室"], [4, "バスケットボール", "体育館"]] },
+  成績: { pk: "生徒番号＋教科", cols: ["生徒番号", "教科", "点数"], rows: [[101, "情報", 78], [101, "数学", 65], [102, "情報", 92], [102, "数学", 88], [201, "情報", 55], [201, "数学", 71], [202, "情報", 83], [203, "情報", 69], [204, "情報", 97], [204, "数学", 90], [301, "情報", 74], [302, "情報", 61], [303, "数学", 84]] } };
+let srcView = "生徒";
+function joined() { const f = $("from").value, j = $("join").value, A = DB[f]; let cols = A.cols.map(c => `${f}.${c}`), rows = A.rows.map(r => r.slice());
+  if (j && j !== f) { const B = DB[j], key = j === "部活動" ? "部活ID" : "生徒番号"; if (!A.cols.includes(key)) return { cols, rows, err: `${f} の表には ${key} の列がないので結合できません` };
+    const ia = A.cols.indexOf(key), ib = B.cols.indexOf(key); const out = []; rows.forEach(r => B.rows.forEach(s => { if (r[ia] === s[ib]) out.push([...r, ...s]); })); cols = [...cols, ...B.cols.map(c => `${j}.${c}`)]; rows = out; }
+  return { cols, rows }; }
+function short(c, cols) { const n = c.split(".")[1]; return cols.filter(x => x.split(".")[1] === n).length > 1 ? c : n; }
+function refreshCols() { const { cols } = joined(), prev = new Set([...document.querySelectorAll("#cols input:checked")].map(i => i.value));
+  $("cols").innerHTML = cols.map(c => `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px;white-space:nowrap"><input type="checkbox" value="${c}" ${prev.size === 0 || prev.has(c) ? "checked" : ""}>${short(c, cols)}</span>`).join("");
+  $("wc").innerHTML = `<option value="">（条件なし）</option>` + cols.map(c => `<option value="${c}">${short(c, cols)}</option>`).join(""); $("ob").innerHTML = `<option value="">（並べ替えなし）</option>` + cols.map(c => `<option value="${c}">${short(c, cols)}</option>`).join("");
+  document.querySelectorAll("#cols input").forEach(i => i.onchange = run); }
+function run() { const J = joined(), { cols } = J; let rows = J.rows; const wc = $("wc").value, wo = $("wo").value, wvRaw = $("wv").value.trim();
+  if (wc && wvRaw !== "") { const i = cols.indexOf(wc), num = !isNaN(+wvRaw), v = num ? +wvRaw : wvRaw; rows = rows.filter(r => { const x = r[i]; if (x === null) return false; return wo === "=" ? x === v || String(x) === String(v) : wo === ">=" ? x >= v : wo === "<=" ? x <= v : String(x) !== String(v); }); }
+  const ob = $("ob").value; if (ob) { const i = cols.indexOf(ob), d = $("od").value === "ASC" ? 1 : -1; rows = rows.slice().sort((a, b) => (a[i] > b[i] ? 1 : a[i] < b[i] ? -1 : 0) * d); }
+  const sel = [...document.querySelectorAll("#cols input:checked")].map(i => i.value), idx = sel.map(c => cols.indexOf(c));
+  $("res").innerHTML = J.err ? `<tr><td class="ng">${J.err}</td></tr>` : `<tr>${sel.map(c => `<th>${short(c, cols)}</th>`).join("")}</tr>` + rows.map(r => `<tr>${idx.map(i => `<td>${r[i] ?? "NULL"}</td>`).join("")}</tr>`).join("");
+  $("cnt").textContent = J.err ? "" : `${rows.length} 行 × ${sel.length} 列`;
+  const f = $("from").value, j = $("join").value, q = s => `${short(s, cols)}`, lit = isNaN(+wvRaw) ? `'${wvRaw}'` : wvRaw;
+  $("sql").textContent = `SELECT ${sel.length === cols.length ? "*" : sel.map(q).join(", ") || "（列を選んでください）"}\nFROM ${f}` + (j && j !== f ? `\n  JOIN ${j} ON ${f}.${j === "部活動" ? "部活ID" : "生徒番号"} = ${j}.${j === "部活動" ? "部活ID" : "生徒番号"}` : "") + (wc && wvRaw !== "" ? `\nWHERE ${q(wc)} ${wo} ${lit}` : "") + (ob ? `\nORDER BY ${q(ob)} ${$("od").value}` : "") + ";"; }
+function showSrc() { $("srcTabs").innerHTML = Object.keys(DB).map(k => `<button class="${k === srcView ? "on" : ""}" data-v="${k}">${k}</button>`).join(""); document.querySelectorAll("#srcTabs button").forEach(b => b.onclick = () => { srcView = b.dataset.v; showSrc(); });
+  const T = DB[srcView]; $("src").innerHTML = `<tr>${T.cols.map(c => `<th>${c}${c === T.pk ? " 🔑" : ""}</th>`).join("")}</tr>` + T.rows.map(r => `<tr>${r.map(v => `<td>${v ?? "NULL"}</td>`).join("")}</tr>`).join(""); $("pk").textContent = `🔑 主キー：${T.pk}（1行を1つに決める列）`; }
+$("from").onchange = $("join").onchange = () => { document.querySelectorAll("#cols input").forEach(i => i.checked = true); $("cols").innerHTML = ""; refreshCols(); run(); };
+$("wc").onchange = $("wo").onchange = $("ob").onchange = $("od").onchange = run; $("wv").oninput = run;
+refreshCols(); $("wc").value = "生徒.学年"; $("wv").value = "2"; run(); showSrc();
+</script>
+</body>
+</html>

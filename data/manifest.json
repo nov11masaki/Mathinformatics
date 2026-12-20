@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-20T20:05:03+09:00",
-  "totalMaterials": 79,
+  "generatedAt": "2026-12-20T20:36:13+09:00",
+  "totalMaterials": 92,
   "subjects": {
     "math-j1": {
       "id": "math-j1",
-      "materialCount": 8,
+      "materialCount": 9,
       "unitCount": 7,
-      "latestUpdatedAt": "2026-12-20T08:11:04+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:33+09:00",
       "units": [
         {
           "id": "01_正負の数",
@@ -42,7 +42,7 @@
           "id": "06_空間図形",
           "code": "06",
           "name": "空間図形",
-          "count": 2
+          "count": 3
         },
         {
           "id": "07_データの活用",
@@ -170,6 +170,32 @@
           ]
         },
         {
+          "id": "math-j1/06_空間図形/回転体_図形を回転させてできる立体.html",
+          "subjectId": "math-j1",
+          "unitId": "06_空間図形",
+          "unitName": "空間図形",
+          "subfolder": "",
+          "title": "回転体（平面図形を1回転させてできる立体）",
+          "fileName": "回転体_図形を回転させてできる立体.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/math-j1/06_%E7%A9%BA%E9%96%93%E5%9B%B3%E5%BD%A2/%E5%9B%9E%E8%BB%A2%E4%BD%93_%E5%9B%B3%E5%BD%A2%E3%82%92%E5%9B%9E%E8%BB%A2%E3%81%95%E3%81%9B%E3%81%A6%E3%81%A7%E3%81%8D%E3%82%8B%E7%AB%8B%E4%BD%93.html",
+          "isExternal": false,
+          "sizeBytes": 20279,
+          "sizeLabel": "19.8 KB",
+          "updatedAt": "2026-12-20T20:35:33+09:00",
+          "description": "長方形・直角三角形・半円・台形・L字形などを、直線（回転の軸）のまわりに回転させると、どんな立体ができるかを3Dで表示。回転の角度を少しずつ増やして立体ができていく様子を見たり、ドラッグで向きを変えたりできます。体積と表面積も計算します。",
+          "tags": [
+            "空間図形",
+            "回転体",
+            "円柱",
+            "円錐",
+            "球",
+            "体積",
+            "表面積"
+          ]
+        },
+        {
           "id": "math-j1/06_空間図形/立方体の切断.html",
           "subjectId": "math-j1",
           "unitId": "06_空間図形",
@@ -244,9 +270,9 @@
     },
     "math-j2": {
       "id": "math-j2",
-      "materialCount": 5,
+      "materialCount": 6,
       "unitCount": 7,
-      "latestUpdatedAt": "2026-12-20T08:11:04+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:33+09:00",
       "units": [
         {
           "id": "01_式の計算",
@@ -264,7 +290,7 @@
           "id": "03_一次関数",
           "code": "03",
           "name": "一次関数",
-          "count": 1
+          "count": 2
         },
         {
           "id": "04_平行と合同",
@@ -336,6 +362,31 @@
             "傾き",
             "切片",
             "変化の割合"
+          ]
+        },
+        {
+          "id": "math-j2/03_一次関数/動点と面積の変化_グラフで見る.html",
+          "subjectId": "math-j2",
+          "unitId": "03_一次関数",
+          "unitName": "一次関数",
+          "subfolder": "",
+          "title": "動く点と面積の変化（一次関数の利用）",
+          "fileName": "動点と面積の変化_グラフで見る.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/math-j2/03_%E4%B8%80%E6%AC%A1%E9%96%A2%E6%95%B0/%E5%8B%95%E7%82%B9%E3%81%A8%E9%9D%A2%E7%A9%8D%E3%81%AE%E5%A4%89%E5%8C%96_%E3%82%B0%E3%83%A9%E3%83%95%E3%81%A7%E8%A6%8B%E3%82%8B.html",
+          "isExternal": false,
+          "sizeBytes": 18117,
+          "sizeLabel": "17.7 KB",
+          "updatedAt": "2026-12-20T20:35:33+09:00",
+          "description": "長方形ABCDの辺上を点Pが一定の速さで動くとき、△APDなどの面積 y が時間 x とともにどう変わるかを、図とグラフで同時に表示。点Pがどの辺にいるかでグラフの式（傾き）が変わることや、変域ごとの式を確認できます。",
+          "tags": [
+            "一次関数",
+            "動点",
+            "面積",
+            "グラフ",
+            "変域",
+            "一次関数の利用"
           ]
         },
         {
@@ -610,9 +661,9 @@
     },
     "math-1": {
       "id": "math-1",
-      "materialCount": 6,
+      "materialCount": 7,
       "unitCount": 5,
-      "latestUpdatedAt": "2026-12-20T08:11:04+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:34+09:00",
       "units": [
         {
           "id": "01_数と式",
@@ -636,7 +687,7 @@
           "id": "04_図形と計量",
           "code": "04",
           "name": "図形と計量",
-          "count": 1
+          "count": 2
         },
         {
           "id": "05_データの分析",
@@ -763,6 +814,30 @@
             "sin",
             "cos",
             "tan"
+          ]
+        },
+        {
+          "id": "math-1/04_図形と計量/正弦定理と余弦定理_三角形を動かして確かめる.html",
+          "subjectId": "math-1",
+          "unitId": "04_図形と計量",
+          "unitName": "図形と計量",
+          "subfolder": "",
+          "title": "正弦定理と余弦定理（三角形を動かして確かめる）",
+          "fileName": "正弦定理と余弦定理_三角形を動かして確かめる.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/math-1/04_%E5%9B%B3%E5%BD%A2%E3%81%A8%E8%A8%88%E9%87%8F/%E6%AD%A3%E5%BC%A6%E5%AE%9A%E7%90%86%E3%81%A8%E4%BD%99%E5%BC%A6%E5%AE%9A%E7%90%86_%E4%B8%89%E8%A7%92%E5%BD%A2%E3%82%92%E5%8B%95%E3%81%8B%E3%81%97%E3%81%A6%E7%A2%BA%E3%81%8B%E3%82%81%E3%82%8B.html",
+          "isExternal": false,
+          "sizeBytes": 17689,
+          "sizeLabel": "17.3 KB",
+          "updatedAt": "2026-12-20T20:35:34+09:00",
+          "description": "頂点をドラッグして三角形の形を変えると、辺の長さ・角の大きさ・外接円がリアルタイムに変化。a/sinA = b/sinB = c/sinC = 2R（正弦定理）と、a² = b² + c² − 2bc cosA（余弦定理）が常に成り立つことを数値で確かめられます。",
+          "tags": [
+            "正弦定理",
+            "余弦定理",
+            "外接円",
+            "三角比",
+            "図形と計量"
           ]
         },
         {
@@ -917,9 +992,9 @@
     },
     "math-2": {
       "id": "math-2",
-      "materialCount": 4,
+      "materialCount": 5,
       "unitCount": 5,
-      "latestUpdatedAt": "2026-12-20T08:11:04+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:34+09:00",
       "units": [
         {
           "id": "01_いろいろな式",
@@ -949,7 +1024,7 @@
           "id": "05_微分法と積分法",
           "code": "05",
           "name": "微分法と積分法",
-          "count": 1
+          "count": 2
         }
       ],
       "items": [
@@ -1025,6 +1100,32 @@
           ]
         },
         {
+          "id": "math-2/05_微分法と積分法/三次関数のグラフと増減表.html",
+          "subjectId": "math-2",
+          "unitId": "05_微分法と積分法",
+          "unitName": "微分法と積分法",
+          "subfolder": "",
+          "title": "三次関数のグラフと増減表",
+          "fileName": "三次関数のグラフと増減表.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/math-2/05_%E5%BE%AE%E5%88%86%E6%B3%95%E3%81%A8%E7%A9%8D%E5%88%86%E6%B3%95/%E4%B8%89%E6%AC%A1%E9%96%A2%E6%95%B0%E3%81%AE%E3%82%B0%E3%83%A9%E3%83%95%E3%81%A8%E5%A2%97%E6%B8%9B%E8%A1%A8.html",
+          "isExternal": false,
+          "sizeBytes": 18018,
+          "sizeLabel": "17.6 KB",
+          "updatedAt": "2026-12-20T20:35:34+09:00",
+          "description": "y = ax³ + bx² + cx + d の係数をスライダーで変えると、グラフ・導関数 y′ のグラフ・増減表が自動で更新されます。極大・極小の位置や、極値をもたない場合（判別式 D ≦ 0）との違い、定義域を決めたときの最大・最小も確認できます。",
+          "tags": [
+            "微分",
+            "三次関数",
+            "増減表",
+            "極大",
+            "極小",
+            "最大最小",
+            "導関数"
+          ]
+        },
+        {
           "id": "math-2/05_微分法と積分法/微分係数と接線_割線が接線に近づく.html",
           "subjectId": "math-2",
           "unitId": "05_微分法と積分法",
@@ -1053,9 +1154,9 @@
     },
     "math-b": {
       "id": "math-b",
-      "materialCount": 3,
+      "materialCount": 4,
       "unitCount": 3,
-      "latestUpdatedAt": "2026-12-20T08:11:04+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:35+09:00",
       "units": [
         {
           "id": "01_数列",
@@ -1067,7 +1168,7 @@
           "id": "02_統計的な推測",
           "code": "02",
           "name": "統計的な推測",
-          "count": 1
+          "count": 2
         },
         {
           "id": "03_数学と社会生活",
@@ -1123,6 +1224,32 @@
             "中心極限定理",
             "標本平均",
             "正規分布"
+          ]
+        },
+        {
+          "id": "math-b/02_統計的な推測/正規分布と標準化_確率を面積で見る.html",
+          "subjectId": "math-b",
+          "unitId": "02_統計的な推測",
+          "unitName": "統計的な推測",
+          "subfolder": "",
+          "title": "正規分布と標準化（確率を面積で見る）",
+          "fileName": "正規分布と標準化_確率を面積で見る.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/math-b/02_%E7%B5%B1%E8%A8%88%E7%9A%84%E3%81%AA%E6%8E%A8%E6%B8%AC/%E6%AD%A3%E8%A6%8F%E5%88%86%E5%B8%83%E3%81%A8%E6%A8%99%E6%BA%96%E5%8C%96_%E7%A2%BA%E7%8E%87%E3%82%92%E9%9D%A2%E7%A9%8D%E3%81%A7%E8%A6%8B%E3%82%8B.html",
+          "isExternal": false,
+          "sizeBytes": 18831,
+          "sizeLabel": "18.4 KB",
+          "updatedAt": "2026-12-20T20:35:35+09:00",
+          "description": "平均 m・標準偏差 σ の正規分布で、範囲を指定すると確率（曲線の下の面積）を色で表示。標準化 Z = (X − m)/σ で標準正規分布に直す様子と、正規分布表の値の対応を確認できます。二項分布 B(n, p) を重ねて、n が大きいと正規分布で近似できることも体験できます。",
+          "tags": [
+            "正規分布",
+            "標準化",
+            "標準正規分布",
+            "確率",
+            "二項分布",
+            "正規分布表",
+            "統計的な推測"
           ]
         },
         {
@@ -1230,15 +1357,15 @@
     },
     "math-c": {
       "id": "math-c",
-      "materialCount": 3,
+      "materialCount": 4,
       "unitCount": 3,
-      "latestUpdatedAt": "2026-12-20T08:11:04+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:35+09:00",
       "units": [
         {
           "id": "01_ベクトル",
           "code": "01",
           "name": "ベクトル",
-          "count": 1
+          "count": 2
         },
         {
           "id": "02_平面上の曲線と複素数平面",
@@ -1276,6 +1403,31 @@
             "内積",
             "平行四辺形",
             "一次独立"
+          ]
+        },
+        {
+          "id": "math-c/01_ベクトル/内積と正射影_なす角で変わる符号.html",
+          "subjectId": "math-c",
+          "unitId": "01_ベクトル",
+          "unitName": "ベクトル",
+          "subfolder": "",
+          "title": "ベクトルの内積と正射影（なす角で変わる符号）",
+          "fileName": "内積と正射影_なす角で変わる符号.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/math-c/01_%E3%83%99%E3%82%AF%E3%83%88%E3%83%AB/%E5%86%85%E7%A9%8D%E3%81%A8%E6%AD%A3%E5%B0%84%E5%BD%B1_%E3%81%AA%E3%81%99%E8%A7%92%E3%81%A7%E5%A4%89%E3%82%8F%E3%82%8B%E7%AC%A6%E5%8F%B7.html",
+          "isExternal": false,
+          "sizeBytes": 16131,
+          "sizeLabel": "15.8 KB",
+          "updatedAt": "2026-12-20T20:35:35+09:00",
+          "description": "2つのベクトル a・b の先端をドラッグすると、内積 a·b = |a||b|cosθ と成分計算 a₁b₁ + a₂b₂ が一致する様子をリアルタイム表示。b を a の上に下ろした正射影（影）の長さ×|a| が内積になることを図で確認でき、θ が鋭角・直角・鈍角で内積の符号が変わることがわかります。",
+          "tags": [
+            "ベクトル",
+            "内積",
+            "なす角",
+            "正射影",
+            "垂直条件",
+            "数学C"
           ]
         },
         {
@@ -1333,7 +1485,7 @@
       "id": "calc",
       "materialCount": 15,
       "unitCount": 4,
-      "latestUpdatedAt": "2026-12-20T12:09:52+09:00",
+      "latestUpdatedAt": "2026-12-20T20:05:45+09:00",
       "units": [
         {
           "id": "00_中学数学計算",
@@ -1422,10 +1574,10 @@
           "type": "pdf",
           "url": "./materials/calc/01_%E6%95%B0%E5%AD%A6%E2%85%A0A%E8%A8%88%E7%AE%97/%E5%9B%A0%E6%95%B0%E5%88%86%E8%A7%A3100_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 170672,
-          "sizeLabel": "166.7 KB",
+          "sizeBytes": 378748,
+          "sizeLabel": "369.9 KB",
           "updatedAt": "2026-12-20T07:38:28+09:00",
-          "description": "因数分解100題の解答。",
+          "description": "因数分解 100題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "因数分解",
             "解答"
@@ -1465,10 +1617,10 @@
           "type": "pdf",
           "url": "./materials/calc/01_%E6%95%B0%E5%AD%A6%E2%85%A0A%E8%A8%88%E7%AE%97/%E5%B1%95%E9%96%8B100_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 175174,
-          "sizeLabel": "171.1 KB",
+          "sizeBytes": 392670,
+          "sizeLabel": "383.5 KB",
           "updatedAt": "2026-12-20T07:38:28+09:00",
-          "description": "展開100題の解答。",
+          "description": "展開 100題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "展開",
             "解答"
@@ -1488,7 +1640,7 @@
           "isExternal": false,
           "sizeBytes": 466073,
           "sizeLabel": "455.1 KB",
-          "updatedAt": "2026-12-20T12:09:48+09:00",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
           "description": "センター試験・大学入試の必要条件・十分条件の問題34題（プリント「必要十分条件スペシャル」の書き起こし）。",
           "tags": [
             "必要条件",
@@ -1509,10 +1661,10 @@
           "type": "pdf",
           "url": "./materials/calc/01_%E6%95%B0%E5%AD%A6%E2%85%A0A%E8%A8%88%E7%AE%97/%E8%AB%96%E7%90%86_%E5%BF%85%E8%A6%81%E5%8D%81%E5%88%86%E6%9D%A1%E4%BB%B634_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 234824,
-          "sizeLabel": "229.3 KB",
-          "updatedAt": "2026-12-20T12:09:49+09:00",
-          "description": "必要条件・十分条件スペシャル 34題の解答。",
+          "sizeBytes": 476095,
+          "sizeLabel": "464.9 KB",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
+          "description": "必要条件・十分条件スペシャル 34題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "必要条件",
             "十分条件",
@@ -1535,7 +1687,7 @@
           "isExternal": false,
           "sizeBytes": 232018,
           "sizeLabel": "226.6 KB",
-          "updatedAt": "2026-12-20T12:09:49+09:00",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
           "description": "等差・階差・1次型・指数型・逆数型・対数型・3項間・連立の漸化式24題（入試出典付き）。",
           "tags": [
             "漸化式",
@@ -1555,10 +1707,10 @@
           "type": "pdf",
           "url": "./materials/calc/02_%E6%95%B0%E5%AD%A6%E2%85%A1BC%E8%A8%88%E7%AE%97/%E6%BC%B8%E5%8C%96%E5%BC%8F24_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 191375,
-          "sizeLabel": "186.9 KB",
-          "updatedAt": "2026-12-20T12:09:50+09:00",
-          "description": "漸化式のまとめ 24題の解答。",
+          "sizeBytes": 303653,
+          "sizeLabel": "296.5 KB",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
+          "description": "漸化式のまとめ 24題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "漸化式",
             "数列",
@@ -1580,7 +1732,7 @@
           "isExternal": false,
           "sizeBytes": 825398,
           "sizeLabel": "806.1 KB",
-          "updatedAt": "2026-12-20T12:09:51+09:00",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
           "description": "確率漸化式の入試問題。レベル1（34題）・レベル2（23題）、2項間・3項間・連立の型別。",
           "tags": [
             "確率",
@@ -1600,10 +1752,10 @@
           "type": "pdf",
           "url": "./materials/calc/02_%E6%95%B0%E5%AD%A6%E2%85%A1BC%E8%A8%88%E7%AE%97/%E7%A2%BA%E7%8E%87%E6%BC%B8%E5%8C%96%E5%BC%8F57_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 428068,
-          "sizeLabel": "418.0 KB",
-          "updatedAt": "2026-12-20T12:09:51+09:00",
-          "description": "確率と漸化式 57題の解答。",
+          "sizeBytes": 814453,
+          "sizeLabel": "795.4 KB",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
+          "description": "確率と漸化式 57題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "確率",
             "漸化式",
@@ -1625,7 +1777,7 @@
           "isExternal": false,
           "sizeBytes": 201681,
           "sizeLabel": "197.0 KB",
-          "updatedAt": "2026-12-20T12:09:52+09:00",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
           "description": "「微分50！」の書き起こし。積・商・合成関数、対数微分、媒介変数、陰関数、極限。",
           "tags": [
             "微分",
@@ -1645,10 +1797,10 @@
           "type": "pdf",
           "url": "./materials/calc/03_%E6%95%B0%E5%AD%A6%E2%85%A2%E8%A8%88%E7%AE%97/%E5%BE%AE%E5%88%8650_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 165072,
-          "sizeLabel": "161.2 KB",
-          "updatedAt": "2026-12-20T12:09:52+09:00",
-          "description": "微分 50題の解答。",
+          "sizeBytes": 290792,
+          "sizeLabel": "284.0 KB",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
+          "description": "微分 50題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "微分",
             "数学Ⅲ",
@@ -1670,7 +1822,7 @@
           "isExternal": false,
           "sizeBytes": 156595,
           "sizeLabel": "152.9 KB",
-          "updatedAt": "2026-12-20T10:38:10+09:00",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
           "description": "不定積分50題・定積分50題（置換・部分積分・ウォリス・対称性の工夫など）。",
           "tags": [
             "積分",
@@ -1690,10 +1842,10 @@
           "type": "pdf",
           "url": "./materials/calc/03_%E6%95%B0%E5%AD%A6%E2%85%A2%E8%A8%88%E7%AE%97/%E7%A9%8D%E5%88%86100_%E8%A7%A3%E7%AD%94.pdf",
           "isExternal": false,
-          "sizeBytes": 162340,
-          "sizeLabel": "158.5 KB",
-          "updatedAt": "2026-12-20T10:38:10+09:00",
-          "description": "積分計算ドリル 100題の解答。",
+          "sizeBytes": 460037,
+          "sizeLabel": "449.3 KB",
+          "updatedAt": "2026-12-20T20:05:45+09:00",
+          "description": "積分計算ドリル 100題の解答。各問に途中式・考え方の解説付き。",
           "tags": [
             "積分",
             "数学Ⅲ",
@@ -1705,9 +1857,9 @@
     },
     "info-1": {
       "id": "info-1",
-      "materialCount": 23,
+      "materialCount": 30,
       "unitCount": 4,
-      "latestUpdatedAt": "2026-12-20T10:38:10+09:00",
+      "latestUpdatedAt": "2026-12-20T20:35:38+09:00",
       "units": [
         {
           "id": "01_情報社会の問題解決",
@@ -1719,19 +1871,19 @@
           "id": "02_コミュニケーションと情報デザイン",
           "code": "02",
           "name": "コミュニケーションと情報デザイン",
-          "count": 5
+          "count": 6
         },
         {
           "id": "03_コンピュータとプログラミング",
           "code": "03",
           "name": "コンピュータとプログラミング",
-          "count": 6
+          "count": 9
         },
         {
           "id": "04_情報通信ネットワークとデータの活用",
           "code": "04",
           "name": "情報通信ネットワークとデータの活用",
-          "count": 7
+          "count": 10
         }
       ],
       "items": [
@@ -1884,6 +2036,31 @@
           ]
         },
         {
+          "id": "info-1/02_コミュニケーションと情報デザイン/コンピュータの数の表し方_誤差とオーバーフロー.html",
+          "subjectId": "info-1",
+          "unitId": "02_コミュニケーションと情報デザイン",
+          "unitName": "コミュニケーションと情報デザイン",
+          "subfolder": "",
+          "title": "コンピュータの数の表し方（誤差・オーバーフロー・浮動小数点数）",
+          "fileName": "コンピュータの数の表し方_誤差とオーバーフロー.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/02_%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%A8%E6%83%85%E5%A0%B1%E3%83%87%E3%82%B6%E3%82%A4%E3%83%B3/%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%AE%E6%95%B0%E3%81%AE%E8%A1%A8%E3%81%97%E6%96%B9_%E8%AA%A4%E5%B7%AE%E3%81%A8%E3%82%AA%E3%83%BC%E3%83%90%E3%83%BC%E3%83%95%E3%83%AD%E3%83%BC.html",
+          "isExternal": false,
+          "sizeBytes": 23178,
+          "sizeLabel": "22.6 KB",
+          "updatedAt": "2026-12-20T20:35:37+09:00",
+          "description": "0.1 を2進数にすると終わらない小数になる様子を筆算で表示し、0.1 を10回足しても 1 にならない「丸め誤差」を体験。8ビット整数の 255 + 1 が 0 に戻るオーバーフロー、負の数の2の補数、浮動小数点数（符号・指数・仮数）のビット構成も確認できます。",
+          "tags": [
+            "2進数",
+            "浮動小数点数",
+            "誤差",
+            "オーバーフロー",
+            "2の補数",
+            "データの表現"
+          ]
+        },
+        {
           "id": "info-1/02_コミュニケーションと情報デザイン/文字コードとデータ圧縮.html",
           "subjectId": "info-1",
           "unitId": "02_コミュニケーションと情報デザイン",
@@ -1985,6 +2162,31 @@
           ]
         },
         {
+          "id": "info-1/03_コンピュータとプログラミング/CPUの動き_機械語シミュレータ.html",
+          "subjectId": "info-1",
+          "unitId": "03_コンピュータとプログラミング",
+          "unitName": "コンピュータとプログラミング",
+          "subfolder": "",
+          "title": "CPUの動き（命令の取り出し・解読・実行）",
+          "fileName": "CPUの動き_機械語シミュレータ.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/03_%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0/CPU%E3%81%AE%E5%8B%95%E3%81%8D_%E6%A9%9F%E6%A2%B0%E8%AA%9E%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF.html",
+          "isExternal": false,
+          "sizeBytes": 22753,
+          "sizeLabel": "22.2 KB",
+          "updatedAt": "2026-12-20T20:35:36+09:00",
+          "description": "メモリ16番地と、プログラムカウンタ（PC）・命令レジスタ（IR）・アキュムレータ（ACC）だけの小さなコンピュータ。LOAD・ADD・STORE・JUMP などの命令が、取り出し→解読→実行の順に1ステップずつ動く様子を見られます。2数の和、1〜10の合計、かけ算などのサンプル付きで、命令を書きかえることもできます。",
+          "tags": [
+            "CPU",
+            "機械語",
+            "プログラムカウンタ",
+            "レジスタ",
+            "メモリ",
+            "コンピュータの構成"
+          ]
+        },
+        {
           "id": "info-1/03_コンピュータとプログラミング/ソートアルゴリズムの可視化.html",
           "subjectId": "info-1",
           "unitId": "03_コンピュータとプログラミング",
@@ -2006,6 +2208,31 @@
             "計算量",
             "プログラミング",
             "可視化"
+          ]
+        },
+        {
+          "id": "info-1/03_コンピュータとプログラミング/プログラミング実行環境_DNCLとPython.html",
+          "subjectId": "info-1",
+          "unitId": "03_コンピュータとプログラミング",
+          "unitName": "コンピュータとプログラミング",
+          "subfolder": "",
+          "title": "プログラミング実行環境（DNCL・Python）",
+          "fileName": "プログラミング実行環境_DNCLとPython.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/03_%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0/%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83_DNCL%E3%81%A8Python.html",
+          "isExternal": false,
+          "sizeBytes": 39517,
+          "sizeLabel": "38.6 KB",
+          "updatedAt": "2026-12-20T20:35:38+09:00",
+          "description": "ブラウザだけでDNCL（共通テスト用プログラム表記）とPythonのプログラムを書いて実行できる環境。DNCLは対応するPythonのコードも並べて表示するので、2つの書き方を見比べられます。合計・最大値・探索・整列などのサンプル付き。インストール不要で、書いたプログラムはこの端末のブラウザにだけ保存されます。",
+          "tags": [
+            "プログラミング",
+            "DNCL",
+            "共通テスト用プログラム表記",
+            "Python",
+            "実行環境",
+            "アルゴリズム"
           ]
         },
         {
@@ -2080,6 +2307,31 @@
             "待ち行列",
             "乱数",
             "問題解決"
+          ]
+        },
+        {
+          "id": "info-1/03_コンピュータとプログラミング/状態遷移図_自動販売機と信号機.html",
+          "subjectId": "info-1",
+          "unitId": "03_コンピュータとプログラミング",
+          "unitName": "コンピュータとプログラミング",
+          "subfolder": "",
+          "title": "状態遷移図（自動販売機・信号機・改札）",
+          "fileName": "状態遷移図_自動販売機と信号機.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/03_%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0/%E7%8A%B6%E6%85%8B%E9%81%B7%E7%A7%BB%E5%9B%B3_%E8%87%AA%E5%8B%95%E8%B2%A9%E5%A3%B2%E6%A9%9F%E3%81%A8%E4%BF%A1%E5%8F%B7%E6%A9%9F.html",
+          "isExternal": false,
+          "sizeBytes": 21957,
+          "sizeLabel": "21.4 KB",
+          "updatedAt": "2026-12-20T20:35:36+09:00",
+          "description": "自動販売機（150円のジュース）、歩行者用押しボタン信号、駅の自動改札を、状態遷移図で表して実際に操作できます。ボタンやお金の投入などの入力で、いまの状態（丸）から矢印に沿って次の状態へ移る様子がハイライトされ、状態遷移表も同時に確認できます。",
+          "tags": [
+            "状態遷移図",
+            "状態遷移表",
+            "モデル化",
+            "自動販売機",
+            "情報デザイン",
+            "アルゴリズム"
           ]
         },
         {
@@ -2186,6 +2438,57 @@
           ]
         },
         {
+          "id": "info-1/04_情報通信ネットワークとデータの活用/データベースの操作_選択射影結合.html",
+          "subjectId": "info-1",
+          "unitId": "04_情報通信ネットワークとデータの活用",
+          "unitName": "情報通信ネットワークとデータの活用",
+          "subfolder": "",
+          "title": "データベースの操作（選択・射影・結合とSQL）",
+          "fileName": "データベースの操作_選択射影結合.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/04_%E6%83%85%E5%A0%B1%E9%80%9A%E4%BF%A1%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%B4%BB%E7%94%A8/%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%BC%E3%82%B9%E3%81%AE%E6%93%8D%E4%BD%9C_%E9%81%B8%E6%8A%9E%E5%B0%84%E5%BD%B1%E7%B5%90%E5%90%88.html",
+          "isExternal": false,
+          "sizeBytes": 20984,
+          "sizeLabel": "20.5 KB",
+          "updatedAt": "2026-12-20T20:35:37+09:00",
+          "description": "「生徒」「部活動」「成績」の3つの表を使って、条件に合う行を取り出す選択、必要な列だけを取り出す射影、共通の列で表をつなぐ結合を、ボタン操作で体験。操作に対応する SQL 文も自動で表示されるので、SQL の読み書きの入門にも使えます。",
+          "tags": [
+            "データベース",
+            "リレーショナルデータベース",
+            "SQL",
+            "選択",
+            "射影",
+            "結合",
+            "主キー"
+          ]
+        },
+        {
+          "id": "info-1/04_情報通信ネットワークとデータの活用/ハッシュ値で改ざんを見つける.html",
+          "subjectId": "info-1",
+          "unitId": "04_情報通信ネットワークとデータの活用",
+          "unitName": "情報通信ネットワークとデータの活用",
+          "subfolder": "",
+          "title": "ハッシュ値で改ざんを見つける（SHA-256）",
+          "fileName": "ハッシュ値で改ざんを見つける.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/04_%E6%83%85%E5%A0%B1%E9%80%9A%E4%BF%A1%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%B4%BB%E7%94%A8/%E3%83%8F%E3%83%83%E3%82%B7%E3%83%A5%E5%80%A4%E3%81%A7%E6%94%B9%E3%81%96%E3%82%93%E3%82%92%E8%A6%8B%E3%81%A4%E3%81%91%E3%82%8B.html",
+          "isExternal": false,
+          "sizeBytes": 23617,
+          "sizeLabel": "23.1 KB",
+          "updatedAt": "2026-12-20T20:35:37+09:00",
+          "description": "文章を入力すると SHA-256 のハッシュ値（16進数64けた）をその場で計算。1文字変えるだけでハッシュ値の約半分のビットが変わる様子（なだれ効果）を色で表示します。配布ファイルの改ざんチェック、パスワードをハッシュ値で保存する仕組みとソルトの役割も体験できます。",
+          "tags": [
+            "ハッシュ関数",
+            "SHA-256",
+            "改ざん検知",
+            "情報セキュリティ",
+            "パスワード",
+            "電子署名"
+          ]
+        },
+        {
           "id": "info-1/04_情報通信ネットワークとデータの活用/パケット通信とルーティング.html",
           "subjectId": "info-1",
           "unitId": "04_情報通信ネットワークとデータの活用",
@@ -2287,6 +2590,32 @@
           ]
         },
         {
+          "id": "info-1/04_情報通信ネットワークとデータの活用/通信速度とデータ量_転送時間の計算.html",
+          "subjectId": "info-1",
+          "unitId": "04_情報通信ネットワークとデータの活用",
+          "unitName": "情報通信ネットワークとデータの活用",
+          "subfolder": "",
+          "title": "通信速度とデータ量（転送時間を計算しよう）",
+          "fileName": "通信速度とデータ量_転送時間の計算.html",
+          "ext": "html",
+          "type": "simulation",
+          "url": "./materials/info-1/04_%E6%83%85%E5%A0%B1%E9%80%9A%E4%BF%A1%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%B4%BB%E7%94%A8/%E9%80%9A%E4%BF%A1%E9%80%9F%E5%BA%A6%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E9%87%8F_%E8%BB%A2%E9%80%81%E6%99%82%E9%96%93%E3%81%AE%E8%A8%88%E7%AE%97.html",
+          "isExternal": false,
+          "sizeBytes": 19316,
+          "sizeLabel": "18.9 KB",
+          "updatedAt": "2026-12-20T20:35:38+09:00",
+          "description": "写真・音楽・動画・アプリなどのデータ量と、回線の通信速度（bps）から転送時間を計算し、ダウンロードの進み具合を回線ごとに並べてアニメーション表示。ビットとバイトの換算（×8）や伝送効率、データ通信量の上限（ギガ）が動画何分ぶんかも確かめられます。",
+          "tags": [
+            "通信速度",
+            "bps",
+            "データ量",
+            "転送時間",
+            "ビット",
+            "バイト",
+            "単位換算"
+          ]
+        },
+        {
           "id": "info-1/04_情報通信ネットワークとデータの活用/鍵交換とハイブリッド暗号_共通鍵と公開鍵の動き.html",
           "subjectId": "info-1",
           "unitId": "04_情報通信ネットワークとデータの活用",
@@ -2318,280 +2647,307 @@
   },
   "recentItems": [
     {
-      "id": "calc/03_数学Ⅲ計算/微分50_問題.pdf",
-      "subjectId": "calc",
-      "unitId": "03_数学Ⅲ計算",
-      "unitName": "数学Ⅲ計算",
-      "subfolder": "",
-      "title": "微分 50題（問題）",
-      "fileName": "微分50_問題.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/03_%E6%95%B0%E5%AD%A6%E2%85%A2%E8%A8%88%E7%AE%97/%E5%BE%AE%E5%88%8650_%E5%95%8F%E9%A1%8C.pdf",
-      "isExternal": false,
-      "sizeBytes": 201681,
-      "sizeLabel": "197.0 KB",
-      "updatedAt": "2026-12-20T12:09:52+09:00",
-      "description": "「微分50！」の書き起こし。積・商・合成関数、対数微分、媒介変数、陰関数、極限。",
-      "tags": [
-        "微分",
-        "数学Ⅲ",
-        "計算ドリル"
-      ]
-    },
-    {
-      "id": "calc/03_数学Ⅲ計算/微分50_解答.pdf",
-      "subjectId": "calc",
-      "unitId": "03_数学Ⅲ計算",
-      "unitName": "数学Ⅲ計算",
-      "subfolder": "",
-      "title": "微分 50題（解答）",
-      "fileName": "微分50_解答.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/03_%E6%95%B0%E5%AD%A6%E2%85%A2%E8%A8%88%E7%AE%97/%E5%BE%AE%E5%88%8650_%E8%A7%A3%E7%AD%94.pdf",
-      "isExternal": false,
-      "sizeBytes": 165072,
-      "sizeLabel": "161.2 KB",
-      "updatedAt": "2026-12-20T12:09:52+09:00",
-      "description": "微分 50題の解答。",
-      "tags": [
-        "微分",
-        "数学Ⅲ",
-        "計算ドリル",
-        "解答"
-      ]
-    },
-    {
-      "id": "calc/02_数学ⅡBC計算/確率漸化式57_問題.pdf",
-      "subjectId": "calc",
-      "unitId": "02_数学ⅡBC計算",
-      "unitName": "数学ⅡBC計算",
-      "subfolder": "",
-      "title": "確率と漸化式 57題（問題）",
-      "fileName": "確率漸化式57_問題.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/02_%E6%95%B0%E5%AD%A6%E2%85%A1BC%E8%A8%88%E7%AE%97/%E7%A2%BA%E7%8E%87%E6%BC%B8%E5%8C%96%E5%BC%8F57_%E5%95%8F%E9%A1%8C.pdf",
-      "isExternal": false,
-      "sizeBytes": 825398,
-      "sizeLabel": "806.1 KB",
-      "updatedAt": "2026-12-20T12:09:51+09:00",
-      "description": "確率漸化式の入試問題。レベル1（34題）・レベル2（23題）、2項間・3項間・連立の型別。",
-      "tags": [
-        "確率",
-        "漸化式",
-        "入試"
-      ]
-    },
-    {
-      "id": "calc/02_数学ⅡBC計算/確率漸化式57_解答.pdf",
-      "subjectId": "calc",
-      "unitId": "02_数学ⅡBC計算",
-      "unitName": "数学ⅡBC計算",
-      "subfolder": "",
-      "title": "確率と漸化式 57題（解答）",
-      "fileName": "確率漸化式57_解答.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/02_%E6%95%B0%E5%AD%A6%E2%85%A1BC%E8%A8%88%E7%AE%97/%E7%A2%BA%E7%8E%87%E6%BC%B8%E5%8C%96%E5%BC%8F57_%E8%A7%A3%E7%AD%94.pdf",
-      "isExternal": false,
-      "sizeBytes": 428068,
-      "sizeLabel": "418.0 KB",
-      "updatedAt": "2026-12-20T12:09:51+09:00",
-      "description": "確率と漸化式 57題の解答。",
-      "tags": [
-        "確率",
-        "漸化式",
-        "入試",
-        "解答"
-      ]
-    },
-    {
-      "id": "calc/02_数学ⅡBC計算/漸化式24_解答.pdf",
-      "subjectId": "calc",
-      "unitId": "02_数学ⅡBC計算",
-      "unitName": "数学ⅡBC計算",
-      "subfolder": "",
-      "title": "漸化式のまとめ 24題（解答）",
-      "fileName": "漸化式24_解答.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/02_%E6%95%B0%E5%AD%A6%E2%85%A1BC%E8%A8%88%E7%AE%97/%E6%BC%B8%E5%8C%96%E5%BC%8F24_%E8%A7%A3%E7%AD%94.pdf",
-      "isExternal": false,
-      "sizeBytes": 191375,
-      "sizeLabel": "186.9 KB",
-      "updatedAt": "2026-12-20T12:09:50+09:00",
-      "description": "漸化式のまとめ 24題の解答。",
-      "tags": [
-        "漸化式",
-        "数列",
-        "入試",
-        "解答"
-      ]
-    },
-    {
-      "id": "calc/01_数学ⅠA計算/論理_必要十分条件34_解答.pdf",
-      "subjectId": "calc",
-      "unitId": "01_数学ⅠA計算",
-      "unitName": "数学ⅠA計算",
-      "subfolder": "",
-      "title": "必要条件・十分条件スペシャル 34題（解答）",
-      "fileName": "論理_必要十分条件34_解答.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/01_%E6%95%B0%E5%AD%A6%E2%85%A0A%E8%A8%88%E7%AE%97/%E8%AB%96%E7%90%86_%E5%BF%85%E8%A6%81%E5%8D%81%E5%88%86%E6%9D%A1%E4%BB%B634_%E8%A7%A3%E7%AD%94.pdf",
-      "isExternal": false,
-      "sizeBytes": 234824,
-      "sizeLabel": "229.3 KB",
-      "updatedAt": "2026-12-20T12:09:49+09:00",
-      "description": "必要条件・十分条件スペシャル 34題の解答。",
-      "tags": [
-        "必要条件",
-        "十分条件",
-        "命題",
-        "入試",
-        "解答"
-      ]
-    },
-    {
-      "id": "calc/02_数学ⅡBC計算/漸化式24_問題.pdf",
-      "subjectId": "calc",
-      "unitId": "02_数学ⅡBC計算",
-      "unitName": "数学ⅡBC計算",
-      "subfolder": "",
-      "title": "漸化式のまとめ 24題（問題）",
-      "fileName": "漸化式24_問題.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/02_%E6%95%B0%E5%AD%A6%E2%85%A1BC%E8%A8%88%E7%AE%97/%E6%BC%B8%E5%8C%96%E5%BC%8F24_%E5%95%8F%E9%A1%8C.pdf",
-      "isExternal": false,
-      "sizeBytes": 232018,
-      "sizeLabel": "226.6 KB",
-      "updatedAt": "2026-12-20T12:09:49+09:00",
-      "description": "等差・階差・1次型・指数型・逆数型・対数型・3項間・連立の漸化式24題（入試出典付き）。",
-      "tags": [
-        "漸化式",
-        "数列",
-        "入試"
-      ]
-    },
-    {
-      "id": "calc/01_数学ⅠA計算/論理_必要十分条件34_問題.pdf",
-      "subjectId": "calc",
-      "unitId": "01_数学ⅠA計算",
-      "unitName": "数学ⅠA計算",
-      "subfolder": "",
-      "title": "必要条件・十分条件スペシャル 34題（問題）",
-      "fileName": "論理_必要十分条件34_問題.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/01_%E6%95%B0%E5%AD%A6%E2%85%A0A%E8%A8%88%E7%AE%97/%E8%AB%96%E7%90%86_%E5%BF%85%E8%A6%81%E5%8D%81%E5%88%86%E6%9D%A1%E4%BB%B634_%E5%95%8F%E9%A1%8C.pdf",
-      "isExternal": false,
-      "sizeBytes": 466073,
-      "sizeLabel": "455.1 KB",
-      "updatedAt": "2026-12-20T12:09:48+09:00",
-      "description": "センター試験・大学入試の必要条件・十分条件の問題34題（プリント「必要十分条件スペシャル」の書き起こし）。",
-      "tags": [
-        "必要条件",
-        "十分条件",
-        "命題",
-        "入試"
-      ]
-    },
-    {
-      "id": "calc/03_数学Ⅲ計算/積分100_問題.pdf",
-      "subjectId": "calc",
-      "unitId": "03_数学Ⅲ計算",
-      "unitName": "数学Ⅲ計算",
-      "subfolder": "",
-      "title": "積分計算ドリル 100題（問題）",
-      "fileName": "積分100_問題.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/03_%E6%95%B0%E5%AD%A6%E2%85%A2%E8%A8%88%E7%AE%97/%E7%A9%8D%E5%88%86100_%E5%95%8F%E9%A1%8C.pdf",
-      "isExternal": false,
-      "sizeBytes": 156595,
-      "sizeLabel": "152.9 KB",
-      "updatedAt": "2026-12-20T10:38:10+09:00",
-      "description": "不定積分50題・定積分50題（置換・部分積分・ウォリス・対称性の工夫など）。",
-      "tags": [
-        "積分",
-        "数学Ⅲ",
-        "計算ドリル"
-      ]
-    },
-    {
-      "id": "calc/03_数学Ⅲ計算/積分100_解答.pdf",
-      "subjectId": "calc",
-      "unitId": "03_数学Ⅲ計算",
-      "unitName": "数学Ⅲ計算",
-      "subfolder": "",
-      "title": "積分計算ドリル 100題（解答）",
-      "fileName": "積分100_解答.pdf",
-      "ext": "pdf",
-      "type": "pdf",
-      "url": "./materials/calc/03_%E6%95%B0%E5%AD%A6%E2%85%A2%E8%A8%88%E7%AE%97/%E7%A9%8D%E5%88%86100_%E8%A7%A3%E7%AD%94.pdf",
-      "isExternal": false,
-      "sizeBytes": 162340,
-      "sizeLabel": "158.5 KB",
-      "updatedAt": "2026-12-20T10:38:10+09:00",
-      "description": "積分計算ドリル 100題の解答。",
-      "tags": [
-        "積分",
-        "数学Ⅲ",
-        "計算ドリル",
-        "解答"
-      ]
-    },
-    {
-      "id": "info-1/01_情報社会の問題解決/SNSでデマが広がるしくみ.html",
+      "id": "info-1/03_コンピュータとプログラミング/プログラミング実行環境_DNCLとPython.html",
       "subjectId": "info-1",
-      "unitId": "01_情報社会の問題解決",
-      "unitName": "情報社会の問題解決",
+      "unitId": "03_コンピュータとプログラミング",
+      "unitName": "コンピュータとプログラミング",
       "subfolder": "",
-      "title": "SNSでデマが広がるしくみ（拡散シミュレーション）",
-      "fileName": "SNSでデマが広がるしくみ.html",
+      "title": "プログラミング実行環境（DNCL・Python）",
+      "fileName": "プログラミング実行環境_DNCLとPython.html",
       "ext": "html",
       "type": "simulation",
-      "url": "./materials/info-1/01_%E6%83%85%E5%A0%B1%E7%A4%BE%E4%BC%9A%E3%81%AE%E5%95%8F%E9%A1%8C%E8%A7%A3%E6%B1%BA/SNS%E3%81%A7%E3%83%87%E3%83%9E%E3%81%8C%E5%BA%83%E3%81%8C%E3%82%8B%E3%81%97%E3%81%8F%E3%81%BF.html",
+      "url": "./materials/info-1/03_%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0/%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0%E5%AE%9F%E8%A1%8C%E7%92%B0%E5%A2%83_DNCL%E3%81%A8Python.html",
       "isExternal": false,
-      "sizeBytes": 18516,
-      "sizeLabel": "18.1 KB",
-      "updatedAt": "2026-12-20T10:38:10+09:00",
-      "description": "100人のSNSのつながりの中で、1つの投稿（デマ）がリツイート・シェアで広がる様子をシミュレーション。「シェアする前に確かめる人」の割合を変えると拡散がどう変わるかを体験し、一人ひとりの行動の影響を考えます。",
+      "sizeBytes": 39517,
+      "sizeLabel": "38.6 KB",
+      "updatedAt": "2026-12-20T20:35:38+09:00",
+      "description": "ブラウザだけでDNCL（共通テスト用プログラム表記）とPythonのプログラムを書いて実行できる環境。DNCLは対応するPythonのコードも並べて表示するので、2つの書き方を見比べられます。合計・最大値・探索・整列などのサンプル付き。インストール不要で、書いたプログラムはこの端末のブラウザにだけ保存されます。",
       "tags": [
-        "情報モラル",
-        "SNS",
-        "デマ",
-        "ネットワーク",
-        "拡散",
-        "シミュレーション"
+        "プログラミング",
+        "DNCL",
+        "共通テスト用プログラム表記",
+        "Python",
+        "実行環境",
+        "アルゴリズム"
       ]
     },
     {
-      "id": "info-1/01_情報社会の問題解決/その投稿で特定される_デジタルタトゥー.html",
+      "id": "info-1/04_情報通信ネットワークとデータの活用/通信速度とデータ量_転送時間の計算.html",
       "subjectId": "info-1",
-      "unitId": "01_情報社会の問題解決",
-      "unitName": "情報社会の問題解決",
+      "unitId": "04_情報通信ネットワークとデータの活用",
+      "unitName": "情報通信ネットワークとデータの活用",
       "subfolder": "",
-      "title": "その投稿、大丈夫？（写真イラストから特定ポイントを探せ！）",
-      "fileName": "その投稿で特定される_デジタルタトゥー.html",
+      "title": "通信速度とデータ量（転送時間を計算しよう）",
+      "fileName": "通信速度とデータ量_転送時間の計算.html",
       "ext": "html",
       "type": "simulation",
-      "url": "./materials/info-1/01_%E6%83%85%E5%A0%B1%E7%A4%BE%E4%BC%9A%E3%81%AE%E5%95%8F%E9%A1%8C%E8%A7%A3%E6%B1%BA/%E3%81%9D%E3%81%AE%E6%8A%95%E7%A8%BF%E3%81%A7%E7%89%B9%E5%AE%9A%E3%81%95%E3%82%8C%E3%82%8B_%E3%83%87%E3%82%B8%E3%82%BF%E3%83%AB%E3%82%BF%E3%83%88%E3%82%A5%E3%83%BC.html",
+      "url": "./materials/info-1/04_%E6%83%85%E5%A0%B1%E9%80%9A%E4%BF%A1%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%B4%BB%E7%94%A8/%E9%80%9A%E4%BF%A1%E9%80%9F%E5%BA%A6%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E9%87%8F_%E8%BB%A2%E9%80%81%E6%99%82%E9%96%93%E3%81%AE%E8%A8%88%E7%AE%97.html",
       "isExternal": false,
-      "sizeBytes": 52764,
-      "sizeLabel": "51.5 KB",
-      "updatedAt": "2026-12-20T10:38:10+09:00",
-      "description": "駅前カフェ・自室の勉強机・部活帰りの公園の3つのSNS投稿イラスト写真から、駅名標・電柱の住所・学生証・レシート・宅配伝票・背景の鉄塔・路線バス・マンホール・位置情報など個人特定につながる箇所を直接クリックして発見。安全加工（ぼかし・スタンプ等）のビフォーアフターも比較できます。",
+      "sizeBytes": 19316,
+      "sizeLabel": "18.9 KB",
+      "updatedAt": "2026-12-20T20:35:38+09:00",
+      "description": "写真・音楽・動画・アプリなどのデータ量と、回線の通信速度（bps）から転送時間を計算し、ダウンロードの進み具合を回線ごとに並べてアニメーション表示。ビットとバイトの換算（×8）や伝送効率、データ通信量の上限（ギガ）が動画何分ぶんかも確かめられます。",
       "tags": [
-        "情報モラル",
-        "SNS",
-        "個人情報",
-        "デジタルタトゥー",
-        "プライバシー",
-        "イラスト探索"
+        "通信速度",
+        "bps",
+        "データ量",
+        "転送時間",
+        "ビット",
+        "バイト",
+        "単位換算"
+      ]
+    },
+    {
+      "id": "info-1/02_コミュニケーションと情報デザイン/コンピュータの数の表し方_誤差とオーバーフロー.html",
+      "subjectId": "info-1",
+      "unitId": "02_コミュニケーションと情報デザイン",
+      "unitName": "コミュニケーションと情報デザイン",
+      "subfolder": "",
+      "title": "コンピュータの数の表し方（誤差・オーバーフロー・浮動小数点数）",
+      "fileName": "コンピュータの数の表し方_誤差とオーバーフロー.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/info-1/02_%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%82%B1%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%A8%E6%83%85%E5%A0%B1%E3%83%87%E3%82%B6%E3%82%A4%E3%83%B3/%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%AE%E6%95%B0%E3%81%AE%E8%A1%A8%E3%81%97%E6%96%B9_%E8%AA%A4%E5%B7%AE%E3%81%A8%E3%82%AA%E3%83%BC%E3%83%90%E3%83%BC%E3%83%95%E3%83%AD%E3%83%BC.html",
+      "isExternal": false,
+      "sizeBytes": 23178,
+      "sizeLabel": "22.6 KB",
+      "updatedAt": "2026-12-20T20:35:37+09:00",
+      "description": "0.1 を2進数にすると終わらない小数になる様子を筆算で表示し、0.1 を10回足しても 1 にならない「丸め誤差」を体験。8ビット整数の 255 + 1 が 0 に戻るオーバーフロー、負の数の2の補数、浮動小数点数（符号・指数・仮数）のビット構成も確認できます。",
+      "tags": [
+        "2進数",
+        "浮動小数点数",
+        "誤差",
+        "オーバーフロー",
+        "2の補数",
+        "データの表現"
+      ]
+    },
+    {
+      "id": "info-1/04_情報通信ネットワークとデータの活用/データベースの操作_選択射影結合.html",
+      "subjectId": "info-1",
+      "unitId": "04_情報通信ネットワークとデータの活用",
+      "unitName": "情報通信ネットワークとデータの活用",
+      "subfolder": "",
+      "title": "データベースの操作（選択・射影・結合とSQL）",
+      "fileName": "データベースの操作_選択射影結合.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/info-1/04_%E6%83%85%E5%A0%B1%E9%80%9A%E4%BF%A1%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%B4%BB%E7%94%A8/%E3%83%87%E3%83%BC%E3%82%BF%E3%83%99%E3%83%BC%E3%82%B9%E3%81%AE%E6%93%8D%E4%BD%9C_%E9%81%B8%E6%8A%9E%E5%B0%84%E5%BD%B1%E7%B5%90%E5%90%88.html",
+      "isExternal": false,
+      "sizeBytes": 20984,
+      "sizeLabel": "20.5 KB",
+      "updatedAt": "2026-12-20T20:35:37+09:00",
+      "description": "「生徒」「部活動」「成績」の3つの表を使って、条件に合う行を取り出す選択、必要な列だけを取り出す射影、共通の列で表をつなぐ結合を、ボタン操作で体験。操作に対応する SQL 文も自動で表示されるので、SQL の読み書きの入門にも使えます。",
+      "tags": [
+        "データベース",
+        "リレーショナルデータベース",
+        "SQL",
+        "選択",
+        "射影",
+        "結合",
+        "主キー"
+      ]
+    },
+    {
+      "id": "info-1/04_情報通信ネットワークとデータの活用/ハッシュ値で改ざんを見つける.html",
+      "subjectId": "info-1",
+      "unitId": "04_情報通信ネットワークとデータの活用",
+      "unitName": "情報通信ネットワークとデータの活用",
+      "subfolder": "",
+      "title": "ハッシュ値で改ざんを見つける（SHA-256）",
+      "fileName": "ハッシュ値で改ざんを見つける.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/info-1/04_%E6%83%85%E5%A0%B1%E9%80%9A%E4%BF%A1%E3%83%8D%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF%E3%81%A8%E3%83%87%E3%83%BC%E3%82%BF%E3%81%AE%E6%B4%BB%E7%94%A8/%E3%83%8F%E3%83%83%E3%82%B7%E3%83%A5%E5%80%A4%E3%81%A7%E6%94%B9%E3%81%96%E3%82%93%E3%82%92%E8%A6%8B%E3%81%A4%E3%81%91%E3%82%8B.html",
+      "isExternal": false,
+      "sizeBytes": 23617,
+      "sizeLabel": "23.1 KB",
+      "updatedAt": "2026-12-20T20:35:37+09:00",
+      "description": "文章を入力すると SHA-256 のハッシュ値（16進数64けた）をその場で計算。1文字変えるだけでハッシュ値の約半分のビットが変わる様子（なだれ効果）を色で表示します。配布ファイルの改ざんチェック、パスワードをハッシュ値で保存する仕組みとソルトの役割も体験できます。",
+      "tags": [
+        "ハッシュ関数",
+        "SHA-256",
+        "改ざん検知",
+        "情報セキュリティ",
+        "パスワード",
+        "電子署名"
+      ]
+    },
+    {
+      "id": "info-1/03_コンピュータとプログラミング/CPUの動き_機械語シミュレータ.html",
+      "subjectId": "info-1",
+      "unitId": "03_コンピュータとプログラミング",
+      "unitName": "コンピュータとプログラミング",
+      "subfolder": "",
+      "title": "CPUの動き（命令の取り出し・解読・実行）",
+      "fileName": "CPUの動き_機械語シミュレータ.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/info-1/03_%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0/CPU%E3%81%AE%E5%8B%95%E3%81%8D_%E6%A9%9F%E6%A2%B0%E8%AA%9E%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%BF.html",
+      "isExternal": false,
+      "sizeBytes": 22753,
+      "sizeLabel": "22.2 KB",
+      "updatedAt": "2026-12-20T20:35:36+09:00",
+      "description": "メモリ16番地と、プログラムカウンタ（PC）・命令レジスタ（IR）・アキュムレータ（ACC）だけの小さなコンピュータ。LOAD・ADD・STORE・JUMP などの命令が、取り出し→解読→実行の順に1ステップずつ動く様子を見られます。2数の和、1〜10の合計、かけ算などのサンプル付きで、命令を書きかえることもできます。",
+      "tags": [
+        "CPU",
+        "機械語",
+        "プログラムカウンタ",
+        "レジスタ",
+        "メモリ",
+        "コンピュータの構成"
+      ]
+    },
+    {
+      "id": "info-1/03_コンピュータとプログラミング/状態遷移図_自動販売機と信号機.html",
+      "subjectId": "info-1",
+      "unitId": "03_コンピュータとプログラミング",
+      "unitName": "コンピュータとプログラミング",
+      "subfolder": "",
+      "title": "状態遷移図（自動販売機・信号機・改札）",
+      "fileName": "状態遷移図_自動販売機と信号機.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/info-1/03_%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%A8%E3%83%97%E3%83%AD%E3%82%B0%E3%83%A9%E3%83%9F%E3%83%B3%E3%82%B0/%E7%8A%B6%E6%85%8B%E9%81%B7%E7%A7%BB%E5%9B%B3_%E8%87%AA%E5%8B%95%E8%B2%A9%E5%A3%B2%E6%A9%9F%E3%81%A8%E4%BF%A1%E5%8F%B7%E6%A9%9F.html",
+      "isExternal": false,
+      "sizeBytes": 21957,
+      "sizeLabel": "21.4 KB",
+      "updatedAt": "2026-12-20T20:35:36+09:00",
+      "description": "自動販売機（150円のジュース）、歩行者用押しボタン信号、駅の自動改札を、状態遷移図で表して実際に操作できます。ボタンやお金の投入などの入力で、いまの状態（丸）から矢印に沿って次の状態へ移る様子がハイライトされ、状態遷移表も同時に確認できます。",
+      "tags": [
+        "状態遷移図",
+        "状態遷移表",
+        "モデル化",
+        "自動販売機",
+        "情報デザイン",
+        "アルゴリズム"
+      ]
+    },
+    {
+      "id": "math-b/02_統計的な推測/正規分布と標準化_確率を面積で見る.html",
+      "subjectId": "math-b",
+      "unitId": "02_統計的な推測",
+      "unitName": "統計的な推測",
+      "subfolder": "",
+      "title": "正規分布と標準化（確率を面積で見る）",
+      "fileName": "正規分布と標準化_確率を面積で見る.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/math-b/02_%E7%B5%B1%E8%A8%88%E7%9A%84%E3%81%AA%E6%8E%A8%E6%B8%AC/%E6%AD%A3%E8%A6%8F%E5%88%86%E5%B8%83%E3%81%A8%E6%A8%99%E6%BA%96%E5%8C%96_%E7%A2%BA%E7%8E%87%E3%82%92%E9%9D%A2%E7%A9%8D%E3%81%A7%E8%A6%8B%E3%82%8B.html",
+      "isExternal": false,
+      "sizeBytes": 18831,
+      "sizeLabel": "18.4 KB",
+      "updatedAt": "2026-12-20T20:35:35+09:00",
+      "description": "平均 m・標準偏差 σ の正規分布で、範囲を指定すると確率（曲線の下の面積）を色で表示。標準化 Z = (X − m)/σ で標準正規分布に直す様子と、正規分布表の値の対応を確認できます。二項分布 B(n, p) を重ねて、n が大きいと正規分布で近似できることも体験できます。",
+      "tags": [
+        "正規分布",
+        "標準化",
+        "標準正規分布",
+        "確率",
+        "二項分布",
+        "正規分布表",
+        "統計的な推測"
+      ]
+    },
+    {
+      "id": "math-c/01_ベクトル/内積と正射影_なす角で変わる符号.html",
+      "subjectId": "math-c",
+      "unitId": "01_ベクトル",
+      "unitName": "ベクトル",
+      "subfolder": "",
+      "title": "ベクトルの内積と正射影（なす角で変わる符号）",
+      "fileName": "内積と正射影_なす角で変わる符号.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/math-c/01_%E3%83%99%E3%82%AF%E3%83%88%E3%83%AB/%E5%86%85%E7%A9%8D%E3%81%A8%E6%AD%A3%E5%B0%84%E5%BD%B1_%E3%81%AA%E3%81%99%E8%A7%92%E3%81%A7%E5%A4%89%E3%82%8F%E3%82%8B%E7%AC%A6%E5%8F%B7.html",
+      "isExternal": false,
+      "sizeBytes": 16131,
+      "sizeLabel": "15.8 KB",
+      "updatedAt": "2026-12-20T20:35:35+09:00",
+      "description": "2つのベクトル a・b の先端をドラッグすると、内積 a·b = |a||b|cosθ と成分計算 a₁b₁ + a₂b₂ が一致する様子をリアルタイム表示。b を a の上に下ろした正射影（影）の長さ×|a| が内積になることを図で確認でき、θ が鋭角・直角・鈍角で内積の符号が変わることがわかります。",
+      "tags": [
+        "ベクトル",
+        "内積",
+        "なす角",
+        "正射影",
+        "垂直条件",
+        "数学C"
+      ]
+    },
+    {
+      "id": "math-1/04_図形と計量/正弦定理と余弦定理_三角形を動かして確かめる.html",
+      "subjectId": "math-1",
+      "unitId": "04_図形と計量",
+      "unitName": "図形と計量",
+      "subfolder": "",
+      "title": "正弦定理と余弦定理（三角形を動かして確かめる）",
+      "fileName": "正弦定理と余弦定理_三角形を動かして確かめる.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/math-1/04_%E5%9B%B3%E5%BD%A2%E3%81%A8%E8%A8%88%E9%87%8F/%E6%AD%A3%E5%BC%A6%E5%AE%9A%E7%90%86%E3%81%A8%E4%BD%99%E5%BC%A6%E5%AE%9A%E7%90%86_%E4%B8%89%E8%A7%92%E5%BD%A2%E3%82%92%E5%8B%95%E3%81%8B%E3%81%97%E3%81%A6%E7%A2%BA%E3%81%8B%E3%82%81%E3%82%8B.html",
+      "isExternal": false,
+      "sizeBytes": 17689,
+      "sizeLabel": "17.3 KB",
+      "updatedAt": "2026-12-20T20:35:34+09:00",
+      "description": "頂点をドラッグして三角形の形を変えると、辺の長さ・角の大きさ・外接円がリアルタイムに変化。a/sinA = b/sinB = c/sinC = 2R（正弦定理）と、a² = b² + c² − 2bc cosA（余弦定理）が常に成り立つことを数値で確かめられます。",
+      "tags": [
+        "正弦定理",
+        "余弦定理",
+        "外接円",
+        "三角比",
+        "図形と計量"
+      ]
+    },
+    {
+      "id": "math-2/05_微分法と積分法/三次関数のグラフと増減表.html",
+      "subjectId": "math-2",
+      "unitId": "05_微分法と積分法",
+      "unitName": "微分法と積分法",
+      "subfolder": "",
+      "title": "三次関数のグラフと増減表",
+      "fileName": "三次関数のグラフと増減表.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/math-2/05_%E5%BE%AE%E5%88%86%E6%B3%95%E3%81%A8%E7%A9%8D%E5%88%86%E6%B3%95/%E4%B8%89%E6%AC%A1%E9%96%A2%E6%95%B0%E3%81%AE%E3%82%B0%E3%83%A9%E3%83%95%E3%81%A8%E5%A2%97%E6%B8%9B%E8%A1%A8.html",
+      "isExternal": false,
+      "sizeBytes": 18018,
+      "sizeLabel": "17.6 KB",
+      "updatedAt": "2026-12-20T20:35:34+09:00",
+      "description": "y = ax³ + bx² + cx + d の係数をスライダーで変えると、グラフ・導関数 y′ のグラフ・増減表が自動で更新されます。極大・極小の位置や、極値をもたない場合（判別式 D ≦ 0）との違い、定義域を決めたときの最大・最小も確認できます。",
+      "tags": [
+        "微分",
+        "三次関数",
+        "増減表",
+        "極大",
+        "極小",
+        "最大最小",
+        "導関数"
+      ]
+    },
+    {
+      "id": "math-j1/06_空間図形/回転体_図形を回転させてできる立体.html",
+      "subjectId": "math-j1",
+      "unitId": "06_空間図形",
+      "unitName": "空間図形",
+      "subfolder": "",
+      "title": "回転体（平面図形を1回転させてできる立体）",
+      "fileName": "回転体_図形を回転させてできる立体.html",
+      "ext": "html",
+      "type": "simulation",
+      "url": "./materials/math-j1/06_%E7%A9%BA%E9%96%93%E5%9B%B3%E5%BD%A2/%E5%9B%9E%E8%BB%A2%E4%BD%93_%E5%9B%B3%E5%BD%A2%E3%82%92%E5%9B%9E%E8%BB%A2%E3%81%95%E3%81%9B%E3%81%A6%E3%81%A7%E3%81%8D%E3%82%8B%E7%AB%8B%E4%BD%93.html",
+      "isExternal": false,
+      "sizeBytes": 20279,
+      "sizeLabel": "19.8 KB",
+      "updatedAt": "2026-12-20T20:35:33+09:00",
+      "description": "長方形・直角三角形・半円・台形・L字形などを、直線（回転の軸）のまわりに回転させると、どんな立体ができるかを3Dで表示。回転の角度を少しずつ増やして立体ができていく様子を見たり、ドラッグで向きを変えたりできます。体積と表面積も計算します。",
+      "tags": [
+        "空間図形",
+        "回転体",
+        "円柱",
+        "円錐",
+        "球",
+        "体積",
+        "表面積"
       ]
     }
   ]

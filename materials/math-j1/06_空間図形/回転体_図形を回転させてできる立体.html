@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回転体（平面図形を1回転させてできる立体）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">中1数学・空間図形</span><h1>回転体（平面図形を1回転させてできる立体）</h1></div>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div><canvas class="stage" id="cv" style="cursor:grab"></canvas><p class="muted">ドラッグで向きを変えられます。左の小さな図は回転させる平面図形（赤い線が回転の軸）。</p></div>
+  <div class="card">
+    <div class="ctl"><label>回転させる図形</label><select id="sh"><option value="rect">長方形 → ？</option><option value="tri">直角三角形 → ？</option><option value="semi">半円 → ？</option><option value="trap">台形 → ？</option><option value="L">L字形 → ？</option><option value="gap">軸から離れた長方形 → ？</option></select></div>
+    <div class="ctl"><label>半径の方向の長さ r <output id="r_v"></output> cm</label><input type="range" id="r" min="1" max="5" step="0.5" value="3"></div>
+    <div class="ctl"><label>高さ h <output id="h_v"></output> cm</label><input type="range" id="h" min="1" max="6" step="0.5" value="4"></div>
+    <div class="ctl"><label>回転の角度 <output id="ang_v"></output>°</label><input type="range" id="ang" min="0" max="360" step="5" value="360"></div>
+    <button id="play">▶ 回転</button><label style="margin-left:8px"><input type="checkbox" id="ans"> 立体の名前を表示</label>
+    <div class="result" id="res"></div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+// 図形は (半径方向 x ≥ 0, 高さ y) の多角形。y 軸が回転の軸
+function prof() { const r = +$("r").value, h = +$("h").value, s = $("sh").value;
+  if (s === "rect") return { pts: [[0, 0], [r, 0], [r, h], [0, h]], name: "円柱", V: Math.PI * r * r * h, S: 2 * Math.PI * r * r + 2 * Math.PI * r * h, fV: "πr²h", fS: "2πr² + 2πrh" };
+  if (s === "tri") { const l = Math.hypot(r, h); return { pts: [[0, 0], [r, 0], [0, h]], name: "円錐", V: Math.PI * r * r * h / 3, S: Math.PI * r * r + Math.PI * r * l, fV: "⅓πr²h", fS: `πr² + πr×母線(${fmt(l)})` }; }
+  if (s === "semi") { const p = []; for (let i = 0; i <= 24; i++) { const t = -Math.PI / 2 + Math.PI * i / 24; p.push([r * Math.cos(t), r + r * Math.sin(t)]); } return { pts: p, name: "球（高さは使いません）", V: 4 / 3 * Math.PI * r ** 3, S: 4 * Math.PI * r * r, fV: "4/3 πr³", fS: "4πr²" }; }
+  if (s === "trap") { const a = r / 2, l = Math.hypot(r - a, h); return { pts: [[0, 0], [r, 0], [a, h], [0, h]], name: "円錐台（円錐の先を切り取った形）", V: Math.PI * h * (r * r + r * a + a * a) / 3, S: Math.PI * (r * r + a * a) + Math.PI * (r + a) * l, fV: "⅓πh(R² + Rr + r²)", fS: "底面 + 上面 + 側面" }; }
+  if (s === "L") { const a = r / 2, b = h / 2; return { pts: [[0, 0], [r, 0], [r, b], [a, b], [a, h], [0, h]], name: "2つの円柱を重ねた立体", V: Math.PI * r * r * b + Math.PI * a * a * (h - b), S: Math.PI * r * r + 2 * Math.PI * r * b + Math.PI * (r * r - a * a) + 2 * Math.PI * a * (h - b) + Math.PI * a * a, fV: "大きい円柱 + 小さい円柱", fS: "各面の和" }; }
+  const g = 1; return { pts: [[g, 0], [g + r, 0], [g + r, h], [g, h]], name: "中が空いた円柱（パイプ）", V: Math.PI * ((g + r) ** 2 - g * g) * h, S: 2 * Math.PI * ((g + r) ** 2 - g * g) + 2 * Math.PI * (g + r) * h + 2 * Math.PI * g * h, fV: "π(外の半径² − 内の半径²)h", fS: "上下のドーナツ形 + 外側 + 内側" }; }
+let yaw = .6, pitch = .35;
+const st = makeCanvas($("cv"), .78, (c, w, h) => { const P = prof(), A = +$("ang").value * Math.PI / 180, H = +$("h").value, R = Math.max(...P.pts.map(p => p[0])), Y0 = Math.max(...P.pts.map(p => p[1]));
+  const sc = Math.min(w, h) / (2.6 * Math.max(R, Y0 / 1.4, 3)), cx = w * .55, cy = h * .58;
+  const proj = (x, y, z) => { const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw); const y1 = (y - Y0 / 2) * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = (y - Y0 / 2) * Math.sin(pitch) + z1 * Math.cos(pitch); return [cx + x1 * sc, cy - y1 * sc, z2]; };
+  const n = Math.max(2, Math.round(48 * A / (2 * Math.PI))), quads = [], pts = P.pts;
+  for (let i = 0; i < n; i++) { const t0 = A * i / n, t1 = A * (i + 1) / n;
+    for (let k = 0; k < pts.length; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[(k + 1) % pts.length]; if (x0 === 0 && x1 === 0) continue;
+      const q = [[x0 * Math.cos(t0), y0, x0 * Math.sin(t0)], [x1 * Math.cos(t0), y1, x1 * Math.sin(t0)], [x1 * Math.cos(t1), y1, x1 * Math.sin(t1)], [x0 * Math.cos(t1), y0, x0 * Math.sin(t1)]].map(v => proj(...v));
+      const nx = (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]);
+      quads.push({ q, z: q.reduce((s, v) => s + v[2], 0) / 4, shade: .55 + .45 * Math.abs(Math.cos(t0 + yaw)) }); } }
+  // 回転途中の断面（平面図形）を両端に描く
+  const face = t => pts.map(([x, y]) => proj(x * Math.cos(t), y, x * Math.sin(t)));
+  quads.sort((a, b) => b.z - a.z); c.lineWidth = .6;
+  for (const { q, shade } of quads) { c.fillStyle = `rgba(${Math.round(59 * shade + 60)},${Math.round(130 * shade + 40)},${Math.round(246 * shade)},.82)`; c.strokeStyle = "rgba(30,64,175,.35)"; c.beginPath(); q.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); c.stroke(); }
+  if (A < 2 * Math.PI - 1e-6) for (const t of [0, A]) { const f = face(t); c.fillStyle = "rgba(251,191,36,.75)"; c.strokeStyle = "#b45309"; c.lineWidth = 1.5; c.beginPath(); f.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.fill(); c.stroke(); }
+  const a0 = proj(0, -.8, 0), a1 = proj(0, Y0 + .8, 0); c.strokeStyle = "#e11d48"; c.lineWidth = 2; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke(); c.setLineDash([]);
+  // 平面図形のミニ図
+  const ms = 14, mx = 16, my = h - 16; c.fillStyle = "#fff"; c.fillRect(6, h - 16 - (Y0 + 1) * ms - 10, (R + 2) * ms + 20, (Y0 + 1) * ms + 20); c.fillStyle = "rgba(251,191,36,.8)"; c.strokeStyle = "#b45309"; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(mx + x * ms, my - y * ms) : c.moveTo(mx + x * ms, my - y * ms)); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = "#e11d48"; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(mx, my + 6); c.lineTo(mx, my - Y0 * ms - 8); c.stroke(); c.setLineDash([]);
+  const deg = +$("ang").value; $("res").innerHTML = (deg < 360 ? `回転 ${deg}° のところ。360° まわすと立体が完成します。<br>` : "") + ($("ans").checked || deg >= 360 && $("ans").checked ? `<b>できる立体：${P.name}</b><br>` : "") + `体積 ${P.fV} = <span class="big">${fmt(P.V, 1)}</span> cm³<br>表面積 ${P.fS} = <b>${fmt(P.S, 1)}</b> cm²<div class="muted">（π = 3.14… として計算。体積 = ${fmt(P.V / Math.PI, 2)}π cm³）</div>`; });
+bindRange("r", () => st.redraw(), 1); bindRange("h", () => st.redraw(), 1); bindRange("ang", () => st.redraw(), 0); $("sh").onchange = $("ans").onchange = () => st.redraw();
+let anim = null; $("play").onclick = () => { cancelAnimationFrame(anim); let a = 0; const step = () => { a = Math.min(360, a + 3); $("ang").value = a; $("ang").dispatchEvent(new Event("input")); if (a < 360) anim = requestAnimationFrame(step); }; step(); };
+let drag = null; const cv = $("cv"); cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, yaw, pitch]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => { if (!drag) return; yaw = drag[2] + (e.clientX - drag[0]) * .01; pitch = Math.max(-1.2, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * .01)); st.redraw(); }); cv.addEventListener("pointerup", () => drag = null);
+</script>
+</body>
+</html>

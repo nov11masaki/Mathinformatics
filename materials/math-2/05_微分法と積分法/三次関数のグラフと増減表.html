@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三次関数のグラフと増減表</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">数学Ⅱ・微分法と積分法</span><h1>三次関数のグラフと増減表</h1></div>
+</header>
+<main class="sim-main">
+<div class="row">
+  <div><canvas class="stage" id="cv"></canvas><div class="card" style="margin-top:8px;overflow-x:auto"><b>増減表</b><table class="t mono" id="tbl" style="margin-top:6px"></table></div></div>
+  <div class="card">
+    <div class="ctl"><label>a <output id="a_v"></output></label><input type="range" id="a" min="-2" max="2" step="0.1" value="1"></div>
+    <div class="ctl"><label>b <output id="b_v"></output></label><input type="range" id="b" min="-6" max="6" step="0.1" value="0"></div>
+    <div class="ctl"><label>c <output id="c_v"></output></label><input type="range" id="c" min="-9" max="9" step="0.1" value="-3"></div>
+    <div class="ctl"><label>d <output id="d_v"></output></label><input type="range" id="d" min="-5" max="5" step="0.1" value="0"></div>
+    <label><input type="checkbox" id="der" checked> 導関数 y′ のグラフ</label><br>
+    <label><input type="checkbox" id="dom"> 定義域を指定</label>
+    <div id="domBox" style="display:none"><div class="ctl"><label>p ≦ x ≦ q　p = <output id="p_v"></output></label><input type="range" id="p" min="-4" max="4" step="0.1" value="-2"></div><div class="ctl"><label>q = <output id="q_v"></output></label><input type="range" id="q" min="-4" max="4" step="0.1" value="2.5"></div></div>
+    <div class="result" id="res"></div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+const K = () => ["a", "b", "c", "d"].map(k => +$(k).value);
+const f = x => { const [a, b, c, d] = K(); return a * x ** 3 + b * x * x + c * x + d; }, df = x => { const [a, b, c] = K(); return 3 * a * x * x + 2 * b * x + c; };
+function crit() { const [a, b, c] = K(); const A = 3 * a, B = 2 * b, C = c; if (Math.abs(A) < 1e-9) return { D: null, xs: Math.abs(B) > 1e-9 ? [-C / B] : [] }; const D = B * B - 4 * A * C; if (D <= 1e-9) return { D, xs: D > -1e-9 ? [-B / (2 * A)] : [] }; const s = Math.sqrt(D); return { D, xs: [(-B - s) / (2 * A), (-B + s) / (2 * A)].sort((u, v) => u - v) }; }
+const P = new Plane($("cv"), { xmin: -5, xmax: 5, ymin: -8, ymax: 8, aspect: .85, grid: 1, label: 1, labelY: 2 }, p => { const dom = $("dom").checked, lo = +$("p").value, hi = +$("q").value, { xs } = crit();
+  if ($("der").checked) { p.fn(df, "#10b981", 1.8); const c = p.ctx; c.save(); c.globalAlpha = .07; c.fillStyle = "#10b981"; for (let px = 0; px < p.w; px += 2) if (df(p.ix(px)) > 0) c.fillRect(px, 0, 2, p.h); c.restore(); }
+  if (dom) { p.fn(f, "#cbd5e1", 2); p.fn(f, "#2563eb", 3.5, Math.min(lo, hi), Math.max(lo, hi)); [lo, hi].forEach(v => p.line(v, p.y0, v, p.y1, "#f59e0b", 1, [4, 4])); } else p.fn(f, "#2563eb", 3);
+  xs.forEach(x => { p.line(x, 0, x, f(x), "#94a3b8", 1, [3, 3]); p.dot(x, f(x), "#e11d48", 6); p.dot(x, 0, "#10b981", 4); });
+  if (dom) { const [M, m] = ext(); p.dot(M[0], M[1], "#dc2626", 8, "最大"); p.dot(m[0], m[1], "#2563eb", 8, "最小"); } });
+function ext() { const lo = Math.min(+$("p").value, +$("q").value), hi = Math.max(+$("p").value, +$("q").value); const cand = [lo, hi, ...crit().xs.filter(x => x > lo && x < hi)].map(x => [x, f(x)]); cand.sort((u, v) => v[1] - u[1]); return [cand[0], cand[cand.length - 1]]; }
+function upd() { const [a, b, c, d] = K(), { D, xs } = crit(), F = x => fmt(x, 2);
+  const cols = [], sgn = x => { const v = df(x); return Math.abs(v) < 1e-9 ? "0" : v > 0 ? "＋" : "−"; };
+  const pts = xs.length ? xs : []; const edges = [-Infinity, ...pts, Infinity];
+  for (let i = 0; i < edges.length - 1; i++) { const l = edges[i], r = edges[i + 1], mid = isFinite(l) && isFinite(r) ? (l + r) / 2 : isFinite(l) ? l + 1 : isFinite(r) ? r - 1 : 0; const s = sgn(mid); cols.push(["…", s, s === "＋" ? "↗" : s === "−" ? "↘" : "→"]);
+    if (i < pts.length) { const x = pts[i], l2 = sgn(x - 1e-4), r2 = sgn(x + 1e-4); cols.push([F(x), "0", `${F(f(x))}<br><small>${l2 === "＋" && r2 === "−" ? "極大" : l2 === "−" && r2 === "＋" ? "極小" : ""}</small>`]); } }
+  $("tbl").innerHTML = `<tr><th>x</th>${cols.map(c => `<td>${c[0]}</td>`).join("")}</tr><tr><th>y′</th>${cols.map(c => `<td>${c[1]}</td>`).join("")}</tr><tr><th>y</th>${cols.map(c => `<td style="font-size:1.1rem">${c[2]}</td>`).join("")}</tr>`;
+  const t = (k, s, first) => k === 0 ? "" : `${k < 0 ? (first ? "−" : " − ") : first ? "" : " + "}${Math.abs(k) === 1 && s ? "" : fmt(Math.abs(k), 2)}${s}`;
+  let eq = t(a, "x³", true); eq += t(b, "x²", !eq); eq += t(c, "x", !eq); eq += t(d, "", !eq); let deq = t(3 * a, "x²", true); deq += t(2 * b, "x", !deq); deq += t(c, "", !deq);
+  let html = `y = ${eq || "0"}<br>y′ = ${deq || "0"}<br>`;
+  if (Math.abs(a) < 1e-9) html += `<span class="muted">a = 0 なので三次関数ではありません。</span>`;
+  else html += `y′ = 0 の判別式 D/4 = b² − 3ac = <b>${F(b * b - 3 * a * c)}</b>　${b * b - 3 * a * c > 1e-9 ? "> 0 → 極大・極小をもつ" : '≦ 0 → <span class="ng">極値をもたない</span>（つねに' + (a > 0 ? "増加" : "減少") + "）"}`;
+  if ($("dom").checked) { const [M, m] = ext(); html += `<br><b>最大値</b> ${F(M[1])}（x = ${F(M[0])}）　<b>最小値</b> ${F(m[1])}（x = ${F(m[0])}）`; }
+  $("res").innerHTML = html; $("domBox").style.display = $("dom").checked ? "" : "none"; P.redraw(); }
+["a", "b", "c", "d", "p", "q"].forEach(k => bindRange(k, upd, 1)); $("der").onchange = $("dom").onchange = upd; upd();
+</script>
+</body>
+</html>

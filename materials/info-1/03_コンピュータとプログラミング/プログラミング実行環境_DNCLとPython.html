@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プログラミング実行環境（DNCL・Python）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コンピュータとプログラミング</span><h1>プログラミング実行環境（DNCL・Python）</h1></div>
+</header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="DNCL">DNCL</button><button class="term-chip" data-term="Python">Python</button><button class="term-chip" data-term="変数・配列">変数・配列</button><button class="term-chip" data-term="順次・分岐・反復">順次・分岐・反復</button><button class="term-chip" data-term="アルゴリズム">アルゴリズム</button></nav>
+<main class="sim-main">
+<style>
+.ed-wrap{display:flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}
+.ed-gut{background:#f1f5f9;color:#94a3b8;text-align:right;padding:10px 6px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;user-select:none;white-space:pre;overflow:hidden;min-width:2.6em}
+.ed-ta{flex:1;border:0;outline:0;resize:vertical;min-height:380px;padding:10px;font:14px/1.6 ui-monospace,Menlo,Consolas,"Hiragino Kaku Gothic ProN",monospace;white-space:pre;overflow:auto;tab-size:4;border-radius:0}
+.out{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;min-height:180px;max-height:420px;overflow:auto;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+.out .e{color:#fca5a5}.out .s{color:#94a3b8}.out .i{color:#fde68a;font-weight:700}
+.pyview{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;max-height:300px;color:#334155}
+.st{font-size:.85rem;color:var(--sub)}
+.ins button{padding:3px 10px;font-size:.85rem}
+.ref{font-size:.88rem}.ref td{text-align:left!important}.ref code{font-family:ui-monospace,Menlo,monospace;background:#f1f5f9;padding:0 4px;border-radius:4px}
+</style>
+<div class="tabs" id="langTabs"><button class="on" data-l="dncl">DNCL（共通テスト用プログラム表記）</button><button data-l="py">Python</button></div>
+<div class="row">
+  <div>
+    <div class="card">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <select id="sample" style="width:auto;flex:1;min-width:220px"></select>
+        <button class="sec" id="load">サンプルを読み込む</button>
+      </div>
+      <div class="ins" id="ins" style="margin-bottom:6px"><span class="st">記号の入力：</span><button class="sec" data-ins="｜ ">｜（ブロックの途中）</button><button class="sec" data-ins="⎿ ">⎿（ブロックの最後）</button><button class="sec" data-ins="【外部からの入力】">【外部からの入力】</button><button class="sec" data-ins="÷">÷</button><button class="sec" data-ins="≠">≠</button><button class="sec" data-ins="≦">≦</button><button class="sec" data-ins="≧">≧</button></div>
+      <div class="ed-wrap"><div class="ed-gut" id="gut">1</div><textarea class="ed-ta" id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></div>
+      <div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button id="run">▶ 実行</button><button class="danger" id="stop" disabled>■ 停止</button><button class="sec" id="clear">出力を消す</button><span class="st" id="status">準備中…</span></div>
+    </div>
+    <div class="card" id="pyCard"><b>対応するPythonのコード</b> <span class="st">（DNCLをこのように読みかえて実行しています。_fa や _bin は共通テスト表記に合わせるための補助関数です）</span><div class="pyview" id="pyview"></div></div>
+  </div>
+  <div>
+    <div class="card"><b>実行結果</b><div class="out" id="out"></div></div>
+    <div class="card"><b>外部からの入力</b> <span class="st">（1行に1つ。【外部からの入力】や input() が上から順に読み込みます）</span><textarea id="stdin" style="min-height:70px;font-family:ui-monospace,monospace" placeholder="例：&#10;5&#10;3"></textarea></div>
+    <div class="card" id="refD"><b>DNCLの書き方（主なもの）</b>
+      <table class="t ref"><tr><th>書き方</th><th>意味</th></tr>
+      <tr><td><code>x = 3</code>　<code>Data = [3, 5, 8]</code></td><td>代入（配列の添字は 0 から）</td></tr>
+      <tr><td><code>表示する(x, "円")</code></td><td>値を続けて表示</td></tr>
+      <tr><td><code>もし x &gt;= 10 ならば:</code><br><code>そうでなくもし x &gt;= 5 ならば:</code><br><code>そうでなければ:</code></td><td>条件分岐</td></tr>
+      <tr><td><code>i を 1 から 10 まで 1 ずつ増やしながら繰り返す:</code></td><td>回数のわかる繰り返し（減らしながら も可）</td></tr>
+      <tr><td><code>x &lt; 100 の間繰り返す:</code></td><td>条件が成り立つ間の繰り返し</td></tr>
+      <tr><td><code>繰り返し:</code> … <code>を, x &gt;= 10 になるまで実行する</code></td><td>後判定の繰り返し</td></tr>
+      <tr><td><code>Tokuten のすべての値を 0 にする</code></td><td>配列の全要素を同じ値に</td></tr>
+      <tr><td><code>÷</code>（商）<code>%</code>（余り）<code>/</code>（割り算）<code>**</code>（べき）</td><td>演算子。<code>and</code> <code>or</code> <code>not</code> も使えます</td></tr>
+      <tr><td><code>要素数(Data)</code> <code>整数(x)</code> <code>乱数()</code> <code>二進(x)</code></td><td>関数（乱数() は 0 以上 1 未満）</td></tr>
+      </table>
+      <p class="st" style="margin:6px 0 0">ブロックの中は「｜」「⎿」や空白で字下げします。字下げの深さはそろえてください。</p></div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {"DNCL": ["大学入学共通テストなどで使われる、日本語で書くプログラムの表記方法です（共通テスト用プログラム表記）。", "「もし x < 3 ならば:」「i を 1 から 10 まで 1 ずつ増やしながら繰り返す:」のように書きます。特定のプログラミング言語に依存せず、アルゴリズムの考え方を表すための表記です。"], "Python": ["世界中で広く使われているプログラミング言語です。読みやすい文法で、データ分析やAI、Webなど幅広い分野で使われています。", "インデント（行頭の字下げ）でブロック（if や for の中身）を表すのが特徴です。この実行環境では、ブラウザの中でPythonが動きます。"], "変数・配列": ["変数は値を入れておく名前つきの箱、配列は複数の値を番号（添字）つきで並べて入れておく箱です。", "共通テスト用プログラム表記もPythonも、配列の添字は 0 から始まります。例：Data = [5, 8, 2] のとき Data[0] は 5、要素数(Data) は 3。"], "順次・分岐・反復": ["プログラムの基本となる3つの構造です。", "順次：上から順に1つずつ実行する。分岐：条件によって実行する内容を変える（もし〜なら）。反復：同じ処理をくり返す。どんなプログラムもこの3つの組み合わせで作れます。"], "アルゴリズム": ["問題を解くための手順を、誰がやっても同じ結果になるように明確に並べたものです。", "同じ問題でも、アルゴリズムによって計算にかかる手間（回数）が大きく違うことがあります。"]};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+const BASE = new URL("../../../assets/pyodide/", location.href).href;
+const SAMPLES = {
+  dncl: [
+    ["合計を求める（配列と繰り返し）", `Data = [3, 18, 29, 33, 48, 52, 62, 77, 89, 97]
+goukei = 0
+i を 0 から 要素数(Data) - 1 まで 1 ずつ増やしながら繰り返す:
+⎿ goukei = goukei + Data[i]
+表示する("合計は ", goukei, " です")`],
+    ["最大値を求める", `Tokuten = [72, 85, 64, 91, 58, 88]
+saidai = Tokuten[0]
+i を 1 から 要素数(Tokuten) - 1 まで 1 ずつ増やしながら繰り返す:
+｜ もし Tokuten[i] > saidai ならば:
+⎿ ⎿ saidai = Tokuten[i]
+表示する("最高点は ", saidai)`],
+    ["FizzBuzz（条件分岐）", `n を 1 から 20 まで 1 ずつ増やしながら繰り返す:
+｜ もし n % 15 == 0 ならば:
+｜ ｜ 表示する("FizzBuzz")
+｜ そうでなくもし n % 3 == 0 ならば:
+｜ ｜ 表示する("Fizz")
+｜ そうでなくもし n % 5 == 0 ならば:
+｜ ｜ 表示する("Buzz")
+｜ そうでなければ:
+⎿ ⎿ 表示する(n)`],
+    ["素数の判定（〜の間繰り返す）", `kazu = 91
+waru = 2
+sosuu = 1
+waru * waru <= kazu の間繰り返す:
+｜ もし kazu % waru == 0 ならば:
+｜ ｜ sosuu = 0
+｜ ⎿ 表示する(kazu, " は ", waru, " で割り切れます")
+⎿ waru = waru + 1
+もし sosuu == 1 ならば:
+｜ 表示する(kazu, " は素数です")
+そうでなければ:
+⎿ 表示する(kazu, " は素数ではありません")`],
+    ["二分探索", `Data = [3, 8, 12, 19, 25, 31, 40, 47, 56, 68, 72, 85]
+atai = 47
+hidari = 0, migi = 要素数(Data) - 1
+kaisu = 0, owari = 0
+hidari <= migi and owari == 0 の間繰り返す:
+｜ aida = (hidari + migi) ÷ 2
+｜ kaisu = kaisu + 1
+｜ 表示する(kaisu, "回目：Data[", aida, "] = ", Data[aida], " と比べる")
+｜ もし Data[aida] == atai ならば:
+｜ ｜ 表示する(atai, " は ", aida, " 番目にありました")
+｜ ｜ owari = 1
+｜ そうでなくもし Data[aida] < atai ならば:
+｜ ｜ hidari = aida + 1
+｜ そうでなければ:
+⎿ ⎿ migi = aida - 1`],
+    ["バブルソート（入れ子の繰り返し）", `Data = [64, 25, 12, 22, 11, 90, 38]
+n = 要素数(Data)
+i を 0 から n - 2 まで 1 ずつ増やしながら繰り返す:
+｜ j を 0 から n - 2 - i まで 1 ずつ増やしながら繰り返す:
+｜ ｜ もし Data[j] > Data[j + 1] ならば:
+｜ ｜ ｜ tmp = Data[j]
+｜ ｜ ｜ Data[j] = Data[j + 1]
+⎿ ⎿ ⎿ Data[j + 1] = tmp
+｜ 表示する(i + 1, "回目：", Data)
+表示する("整列後：", Data)`],
+    ["サイコロの目を集計（すべての値を 0 にする・乱数）", `Kaisu のすべての値を 0 にする
+k を 1 から 600 まで 1 ずつ増やしながら繰り返す:
+｜ me = 整数(乱数() * 6) + 1
+⎿ Kaisu[me] = Kaisu[me] + 1
+me を 1 から 6 まで 1 ずつ増やしながら繰り返す:
+⎿ 表示する(me, " の目：", Kaisu[me], " 回")`],
+    ["外部からの入力で合計（入力欄に数を書いて実行）", `n = 【外部からの入力】
+goukei = 0
+i を 1 から n まで 1 ずつ増やしながら繰り返す:
+｜ x = 【外部からの入力】
+⎿ goukei = goukei + x
+表示する(n, " 個の合計は ", goukei)`],
+    ["10進数を2進数に（〜になるまで実行する）", `x = 45
+kekka = ""
+繰り返し:
+｜ kekka = 文字列(x % 2) + kekka
+⎿ x = x ÷ 2
+を, x == 0 になるまで実行する
+表示する("2進数で ", kekka, "（確認：", 二進(45), "）")`]
+  ],
+  py: [
+    ["Hello と計算", `print("Hello, Python!")
+a = 7
+b = 3
+print("a + b =", a + b)
+print("a ÷ b の商 =", a // b, " 余り =", a % b)
+print("a / b =", a / b)`],
+    ["合計（for と range）", `data = [3, 18, 29, 33, 48, 52, 62, 77, 89, 97]
+total = 0
+for x in data:
+    total = total + x
+print("合計は", total)
+print("平均は", total / len(data))`],
+    ["九九の表（二重ループ）", `for i in range(1, 10):
+    line = ""
+    for j in range(1, 10):
+        line = line + str(i * j).rjust(3)
+    print(line)`],
+    ["素数を列挙する", `def is_prime(n):
+    if n < 2:
+        return False
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d = d + 1
+    return True
+
+primes = [n for n in range(2, 100) if is_prime(n)]
+print(primes)
+print(len(primes), "個")`],
+    ["バブルソート", `data = [64, 25, 12, 22, 11, 90, 38]
+n = len(data)
+for i in range(n - 1):
+    for j in range(n - 1 - i):
+        if data[j] > data[j + 1]:
+            data[j], data[j + 1] = data[j + 1], data[j]
+    print(i + 1, "回目:", data)`],
+    ["input で入力（入力欄に名前と数を書いて実行）", `name = input("名前は？ ")
+n = int(input("何回あいさつする？ "))
+for i in range(n):
+    print(i + 1, ":", "こんにちは、" + name + "さん")`],
+    ["モンテカルロ法で円周率", `import random
+n = 100000
+inside = 0
+for i in range(n):
+    x = random.random()
+    y = random.random()
+    if x * x + y * y <= 1:
+        inside += 1
+print("推定した円周率:", 4 * inside / n)`],
+    ["辞書で単語を数える", `text = "すもも も もも も もも の うち"
+count = {}
+for w in text.split():
+    count[w] = count.get(w, 0) + 1
+for w, c in sorted(count.items(), key=lambda t: -t[1]):
+    print(w, c)`]
+  ]
+};
+// ---------- DNCL → Python 変換 ----------
+const PRE = `import random, math
+class _Arr(list):
+    def __init__(self, items=(), fill=None):
+        super().__init__(_Arr(x) if isinstance(x, list) and not isinstance(x, _Arr) else x for x in items)
+        self.fill = fill
+    def _grow(self, k):
+        while len(self) <= k:
+            self.append(self.fill)
+    def __getitem__(self, k):
+        if isinstance(k, tuple):
+            v = self
+            for i in k:
+                if not isinstance(v, list):
+                    return self.fill
+                v = v[i]
+            return v
+        if isinstance(k, int) and k >= len(self) and self.fill is not None:
+            return self.fill
+        return list.__getitem__(self, k)
+    def __setitem__(self, k, v):
+        if isinstance(k, tuple):
+            t = self
+            for i in k[:-1]:
+                if isinstance(i, int) and i >= len(t) and t.fill is not None:
+                    t._grow(i)
+                if not isinstance(list.__getitem__(t, i), list):
+                    list.__setitem__(t, i, _Arr(fill=t.fill))
+                t = list.__getitem__(t, i)
+            t[k[-1]] = v
+            return
+        if isinstance(k, int) and k >= len(self) and self.fill is not None:
+            self._grow(k)
+        list.__setitem__(self, k, v)
+def _L(x):
+    return _Arr(x)
+def _fa(old, v):
+    if isinstance(old, list):
+        return _Arr([v] * len(old), fill=v)
+    return _Arr(fill=v)
+def _input():
+    s = input()
+    try:
+        return int(s)
+    except ValueError:
+        try:
+            return float(s)
+        except ValueError:
+            return s
+def _bin(x):
+    return format(int(x), "b")
+`;
+function splitStr(s) { const parts = []; const re = /("[^"]*"|「[^」]*」|“[^”]*”|'[^']*')/g; let last = 0, m; while ((m = re.exec(s))) { if (m.index > last) parts.push([0, s.slice(last, m.index)]); parts.push([1, m[0]]); last = re.lastIndex; } if (last < s.length) parts.push([0, s.slice(last)]); return parts; }
+function normCode(seg) {
+  seg = seg.replace(/【外部からの入力】/g, "_input()");
+  seg = seg.replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, " ");
+  seg = seg.replace(/÷/g, "//").replace(/×/g, "*").replace(/≠/g, "!=").replace(/[≦≤]/g, "<=").replace(/[≧≥]/g, ">=").replace(/−/g, "-").replace(/←/g, "=");
+  seg = seg.replace(/\s*かつ\s*/g, " and ").replace(/\s*または\s*/g, " or ");
+  seg = seg.replace(/要素数\(/g, "len(").replace(/整数\(/g, "int(").replace(/乱数\(\)/g, "random.random()").replace(/二進\(/g, "_bin(").replace(/文字列\(/g, "str(").replace(/切り捨て\(/g, "math.floor(").replace(/平方根\(/g, "math.sqrt(").replace(/絶対値\(/g, "abs(");
+  return seg;
+}
+function normLine(s) { return splitStr(s).map(([isStr, t]) => isStr ? (t[0] === "「" || t[0] === "“" ? '"' + t.slice(1, -1) + '"' : t) : normCode(t)).join(""); }
+function wrapLists(s) { // 配列リテラル [..] を _L([..]) に
+  let out = "", i = 0, q = null;
+  while (i < s.length) { const c = s[i];
+    if (q) { out += c; if (c === q) q = null; i++; continue; }
+    if (c === '"' || c === "'") { q = c; out += c; i++; continue; }
+    if (c === "[") { const prev = out.replace(/\s+$/, ""); const pc = prev.slice(-1);
+      if (prev === "" || "=(,:".includes(pc) || /\breturn$/.test(prev)) { let d = 0, j = i, qq = null; for (; j < s.length; j++) { const cj = s[j]; if (qq) { if (cj === qq) qq = null; continue; } if (cj === '"' || cj === "'") { qq = cj; continue; } if (cj === "[") d++; else if (cj === "]") { d--; if (d === 0) break; } }
+        if (j < s.length) { out += "_L(" + s.slice(i, j + 1) + ")"; i = j + 1; continue; } } }
+    out += c; i++; }
+  return out; }
+function topSplit(s, ch) { const r = []; let d = 0, q = null, cur = ""; for (const c of s) { if (q) { cur += c; if (c === q) q = null; continue; } if (c === '"' || c === "'") { q = c; cur += c; continue; } if ("([{".includes(c)) d++; if (")]}".includes(c)) d--; if (c === ch && d === 0) { r.push(cur); cur = ""; continue; } cur += c; } r.push(cur); return r; }
+function dncl2py(src) {
+  const lines = src.replace(/\r/g, "").split("\n"), out = [], rep = []; let lastBodyIndent = "";
+  lines.forEach((raw, ln) => {
+    const m = raw.match(/^[\s　｜|⎿└]*/)[0]; let ind = ""; for (const c of m) ind += c === "\t" ? "    " : c === "　" ? "  " : " ";
+    let b = raw.slice(m.length).trim();
+    if (!b || b[0] === "#") { out.push(ind + b); return; }
+    let c = b.replace(/^(.*?)\s*#.*$/, (a, x) => (splitStr(a).length === 1 ? x : a)); // 行末コメント（文字列を含まない行のみ）
+    let r;
+    const N = s => normLine(s.trim());
+    if ((r = c.match(/^もし\s*(.+?)\s*ならば\s*[:：]?$/))) b = `if ${N(r[1])}:`;
+    else if ((r = c.match(/^そうでなくもし\s*(.+?)\s*ならば\s*[:：]?$/))) b = `elif ${N(r[1])}:`;
+    else if (/^(を実行し[,，、]?\s*)?そうでなければ\s*[:：]?$/.test(c)) b = "else:";
+    else if ((r = c.match(/^(\S+)\s*を\s*(.+?)\s*から\s*(.+?)\s*まで\s*(.+?)\s*ずつ(増やし|減らし)ながら(繰り返す)?\s*[:：,，、]?$/))) {
+      const v = N(r[1]), a = N(r[2]), e = N(r[3]), st = N(r[4]); b = r[5] === "増やし" ? `for ${v} in range(${a}, (${e}) + 1, ${st}):` : `for ${v} in range(${a}, (${e}) - 1, -(${st})):`; }
+    else if ((r = c.match(/^(.+?)\s*の間(繰り返す)?\s*[:：,，、]?$/))) b = `while ${N(r[1])}:`;
+    else if (/^繰り返し\s*[:：,，、]?$/.test(c)) { b = "while True:"; rep.push(ind); }
+    else if ((r = c.match(/^を\s*[,，、]?\s*(.+?)\s*になるまで(実行する|繰り返す)$/))) { rep.pop(); out.push(lastBodyIndent + `if ${N(r[1])}: break`); return; }
+    else if (/^を(実行する|繰り返す)$/.test(c)) b = "# （ブロックの終わり）";
+    else if ((r = c.match(/^表示する\s*\((.*)\)$/))) b = `print(${wrapLists(N(r[1]))}, sep="")`;
+    else if ((r = c.match(/^(.+?)\s*を表示する$/))) b = `print(${topSplit(r[1], "と").map(x => N(x)).join(", ")}, sep="")`;
+    else if ((r = c.match(/^(\S+)\s*の\s*すべての(値|要素)\s*(を|に)\s*(.+?)\s*(にする|を代入する)$/))) { const v = N(r[1]); b = `${v} = _fa(globals().get("${v}"), ${N(r[4])})`; }
+    else if ((r = c.match(/^(\S+)\s*を\s*(.+?)\s*(増やす|減らす)$/))) b = `${N(r[1])} ${r[3] === "増やす" ? "+=" : "-="} ${N(r[2])}`;
+    else if ((r = c.match(/^関数\s*(.+\))\s*(を定義する|の定義)?\s*[:：]?$/))) b = `def ${N(r[1])}:`;
+    else if ((r = c.match(/^値を返す\s*\((.*)\)$/)) || (r = c.match(/^(.+?)\s*を返す$/))) b = `return ${wrapLists(N(r[1]))}`;
+    else { const parts = topSplit(N(c), ","); b = parts.length > 1 && parts.every(p => /^\s*[A-Za-z_\u3040-\u9fff][\w\u3040-\u9fff]*(\[.*\])?\s*=(?!=)/.test(p)) ? parts.map(p => wrapLists(p.trim())).join("; ") : wrapLists(N(c)); }
+    out.push(ind + b); if (!/:$/.test(b)) lastBodyIndent = ind; else lastBodyIndent = ind + "    ";
+  });
+  return out.join("\n"); }
+function pyShow(code) { // 表示用：補助関数 _L(...) を外して読みやすく
+  let r = "", i = 0; while (i < code.length) { if (code.startsWith("_L(", i)) { let d = 0, j = i + 2; for (; j < code.length; j++) { if (code[j] === "(") d++; else if (code[j] === ")") { d--; if (d === 0) break; } } r += code.slice(i + 3, j); i = j + 1; } else r += code[i++]; }
+  return r.replace(/_input\(\)/g, "input()  # 外部からの入力"); }
+// ---------- Python 実行（Web Worker 上の Pyodide） ----------
+const WORKER_SRC = `let py = null;
+const ready = (async () => { const { loadPyodide } = await import(${JSON.stringify(BASE + "pyodide.mjs")});
+  py = await loadPyodide({ indexURL: ${JSON.stringify(BASE)} });
+  const dec = new TextDecoder(); py.setStdout({ write: b => { postMessage({ t: "w", s: dec.decode(b, { stream: true }) }); return b.length; } });
+  py.setStderr({ write: b => { postMessage({ t: "we", s: dec.decode(b) }); return b.length; } });
+  postMessage({ t: "ready" }); })().catch(e => postMessage({ t: "fail", s: String(e) }));
+onmessage = async e => { await ready; if (!py) return; const { pre, code, stdin } = e.data; const L = stdin.replace(/\\r/g, "").split("\\n"); let k = 0;
+  py.setStdin({ stdin: () => { if (k < L.length && !(k === L.length - 1 && L[k] === "")) { const v = L[k++]; postMessage({ t: "in", s: v }); return v; } return undefined; } });
+  const g = py.globals.get("dict")();
+  try { if (pre) py.runPython(pre, { globals: g }); await py.runPythonAsync(code, { globals: g, filename: "<program>" }); postMessage({ t: "done" }); }
+  catch (err) { postMessage({ t: "error", s: String(err.message || err) }); } finally { g.destroy(); } };`;
+let worker = null, wReady = false, running = false, t0 = 0, timer = null, lang = "dncl";
+const out = $("out");
+function put(s, cls) { if (out.lastChild && !/\n$/.test(out.lastChild.textContent)) write("\n"); const span = document.createElement("span"); if (cls) span.className = cls; span.textContent = s + "\n"; out.appendChild(span); out.scrollTop = out.scrollHeight; }
+function write(s, cls) { const span = document.createElement("span"); if (cls) span.className = cls; span.textContent = s; out.appendChild(span); if (out.childNodes.length > 4000) out.removeChild(out.firstChild); out.scrollTop = out.scrollHeight; }
+function status(s) { $("status").textContent = s; }
+function mkWorker() { if (worker) worker.terminate(); wReady = false; status("Pythonを準備中…（初回は数秒〜数十秒かかります）");
+  const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })); worker = new Worker(url, { type: "module" });
+  worker.onmessage = e => { const m = e.data;
+    if (m.t === "ready") { wReady = true; status("準備完了"); if (pending) { const p = pending; pending = null; send(p); } }
+    else if (m.t === "fail") { status("Pythonを読み込めませんでした"); put("Pythonの読み込みに失敗しました：" + m.s, "e"); }
+    else if (m.t === "w") write(m.s);
+    else if (m.t === "we") write(m.s, "e");
+    else if (m.t === "in") write(m.s + "\n", "i");
+    else if (m.t === "done" || m.t === "error") { if (m.t === "error") put(friendly(m.s), "e"); finish(m.t === "done" ? "実行が終わりました" : "エラーで止まりました"); } };
+  worker.onerror = e => { put("実行環境のエラー：" + (e.message || e), "e"); finish("エラー"); }; }
+function friendly(s) { const lines = s.trim().split("\n"); let ln = null; for (const l of lines) { const m = l.match(/File "<program>", line (\d+)/); if (m) ln = +m[1]; }
+  const last = lines[lines.length - 1]; const ja = { SyntaxError: "文法の誤り", IndentationError: "字下げ（インデント）の誤り", NameError: "まだ値の入っていない変数や、名前の書き間違い", IndexError: "配列の範囲外の添字", ZeroDivisionError: "0 で割り算", TypeError: "値の種類（数と文字列など）の組み合わせの誤り", ValueError: "値の誤り", EOFError: "外部からの入力が足りません（入力欄に値を書いてください）" };
+  const k = Object.keys(ja).find(x => last.startsWith(x)); return `⚠ ${ln ? ln + " 行目で " : ""}エラー${k ? "：" + ja[k] : ""}\n${last}`; }
+let pending = null;
+function send(p) { worker.postMessage(p); }
+function finish(msg) { running = false; clearInterval(timer); $("run").disabled = false; $("stop").disabled = true; status(`${msg}（${((performance.now() - t0) / 1000).toFixed(2)} 秒）`); }
+function run() { if (running) return; const src = $("code").value; let code = src, pre = "";
+  if (lang === "dncl") { code = dncl2py(src); pre = PRE; $("pyview").textContent = pyShow(code); }
+  out.innerHTML = ""; put(`▶ ${lang === "dncl" ? "DNCL" : "Python"} を実行`, "s"); running = true; t0 = performance.now(); $("run").disabled = true; $("stop").disabled = false;
+  timer = setInterval(() => status(`実行中…（${((performance.now() - t0) / 1000).toFixed(1)} 秒）止まらないときは「停止」`), 200);
+  const p = { pre, code, stdin: $("stdin").value }; if (wReady) send(p); else { pending = p; if (!worker) mkWorker(); } }
+$("run").onclick = run; $("stop").onclick = () => { if (!running) return; put("■ 停止しました", "e"); finish("停止しました"); mkWorker(); };
+$("clear").onclick = () => out.innerHTML = "";
+// ---------- エディタ ----------
+const ta = $("code"), gut = $("gut");
+function gutter() { const n = ta.value.split("\n").length; gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); gut.scrollTop = ta.scrollTop; }
+ta.addEventListener("input", () => { gutter(); save(); if (lang === "dncl") $("pyview").textContent = pyShow(dncl2py(ta.value)); }); ta.addEventListener("scroll", () => gut.scrollTop = ta.scrollTop);
+function insert(t) { const s = ta.selectionStart, e = ta.selectionEnd; ta.setRangeText(t, s, e, "end"); ta.focus(); ta.dispatchEvent(new Event("input")); }
+ta.addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); insert("    "); } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); } });
+document.querySelectorAll("[data-ins]").forEach(b => b.onclick = () => insert(b.dataset.ins));
+const KEY = l => "axiom-runtime-" + l;
+function save() { try { localStorage.setItem(KEY(lang), ta.value); } catch (e) { } }
+function setLang(l) { lang = l; document.querySelectorAll("#langTabs button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  $("sample").innerHTML = SAMPLES[l].map((s, i) => `<option value="${i}">${s[0]}</option>`).join("");
+  let v = null; try { v = localStorage.getItem(KEY(l)); } catch (e) { } ta.value = v || SAMPLES[l][0][1];
+  $("pyCard").style.display = $("refD").style.display = $("ins").style.display = l === "dncl" ? "" : "none"; if (l === "dncl") $("pyview").textContent = pyShow(dncl2py(ta.value)); gutter(); }
+document.querySelectorAll("#langTabs button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+$("load").onclick = () => { ta.value = SAMPLES[lang][+$("sample").value][1]; ta.dispatchEvent(new Event("input")); };
+setLang("dncl"); mkWorker();
+</script>
+</body>
+</html>

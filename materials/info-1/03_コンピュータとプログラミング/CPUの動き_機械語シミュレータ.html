@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPUの動き（命令の取り出し・解読・実行）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コンピュータとプログラミング</span><h1>CPUの動き（命令の取り出し・解読・実行）</h1></div>
+</header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="CPU・機械語">CPU・機械語</button><button class="term-chip" data-term="レジスタ・プログラムカウンタ">レジスタ・プログラムカウンタ</button><button class="term-chip" data-term="2進数">2進数</button></nav>
+<main class="sim-main">
+<div class="row">
+  <div>
+    <canvas class="stage" id="cv"></canvas>
+    <div class="card" style="margin-top:8px"><button id="step">1ステップ</button><button class="sec" id="run">▶ 連続実行</button><button class="danger" id="reset">リセット</button>
+      <div class="ctl" style="margin-top:6px"><label>速さ</label><input type="range" id="spd" min="1" max="10" value="4"></div>
+      <div class="result" id="log" style="min-height:4.5em"></div>
+      <table class="t" style="margin-top:8px;font-size:.85rem"><tr><th>命令</th><th>意味</th></tr><tr><td>LOAD n</td><td>n番地の値を ACC に読み込む</td></tr><tr><td>ADD n / SUB n</td><td>ACC に n番地の値を足す／引く</td></tr><tr><td>STORE n</td><td>ACC の値を n番地に書き込む</td></tr><tr><td>JUMP n</td><td>次に n番地の命令を実行（PC = n）</td></tr><tr><td>JZERO n</td><td>ACC が 0 なら n番地へジャンプ</td></tr><tr><td>OUT</td><td>ACC の値を出力</td></tr><tr><td>HALT</td><td>停止</td></tr></table></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="smp" style="width:auto"></select><button class="sec" id="ld">読み込む</button></div>
+    <table class="t mono" id="mem" style="margin-top:8px"></table>
+    <p class="muted">命令（0〜11番地）は選択して書きかえられます。データ（12〜15番地）は数を直接入力できます。</p>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {"CPU・機械語": ["CPU（中央処理装置）はプログラムの命令を1つずつ読み出して実行する装置です。機械語は、CPUが直接実行できる0と1で表された命令です。", "CPUは「命令を取り出す → 解読する → 実行する」をくり返します。次に実行する命令の番地はプログラムカウンタ（PC）が覚えています。"], "レジスタ・プログラムカウンタ": ["レジスタはCPUの中にある、とても速い小さな記憶場所です。プログラムカウンタ（PC）は、次に実行する命令がメモリの何番地にあるかを覚えているレジスタです。", "計算の途中の値はアキュムレータ（ACC）などのレジスタに置き、結果をメモリに書き戻します。"], "2進数": ["0と1の2種類の数字だけで数を表す方法です。", "右から 1, 2, 4, 8, 16… の位があり、例えば 1011(2) = 8 + 2 + 1 = 11 です。コンピュータの中のデータはすべて2進数で表されます。"]};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+const OPS = ["HALT", "LOAD", "ADD", "SUB", "STORE", "JUMP", "JZERO", "OUT"];
+const SMP = [["2つの数の和（12番地＋13番地 → 14番地）", [["LOAD", 12], ["ADD", 13], ["STORE", 14], ["OUT", 0], ["HALT", 0]], { 12: 25, 13: 17 }],
+  ["1 から 10 までの合計（繰り返し）", [["LOAD", 14], ["ADD", 12], ["STORE", 14], ["LOAD", 12], ["SUB", 13], ["STORE", 12], ["JZERO", 8], ["JUMP", 0], ["LOAD", 14], ["OUT", 0], ["HALT", 0]], { 12: 10, 13: 1, 14: 0 }],
+  ["かけ算 6 × 4（足し算のくり返し）", [["LOAD", 12], ["JZERO", 9], ["SUB", 13], ["STORE", 12], ["LOAD", 14], ["ADD", 15], ["STORE", 14], ["JUMP", 0], ["HALT", 0], ["LOAD", 14], ["OUT", 0], ["HALT", 0]], { 12: 4, 13: 1, 14: 0, 15: 6 }],
+  ["カウントダウン（5, 4, 3, 2, 1 を出力）", [["LOAD", 12], ["JZERO", 6], ["OUT", 0], ["SUB", 13], ["STORE", 12], ["JUMP", 0], ["HALT", 0]], { 12: 5, 13: 1 }]];
+let M, pc, ir, acc, phase, outs, halted, timer = null, hl = {};
+function load(i) { const [, prog, data] = SMP[i]; M = Array.from({ length: 16 }, (_, k) => k < 12 ? ["HALT", 0] : 0); prog.forEach((c, k) => M[k] = c.slice()); for (const k in data) M[k] = data[k]; reset(); }
+function reset() { stop(); pc = 0; ir = null; acc = 0; phase = 0; outs = []; halted = false; hl = {}; $("log").innerHTML = "「1ステップ」で、PC が指す 0 番地から命令を取り出します。"; draw(); }
+function code(c) { return OPS.indexOf(c[0]).toString(2).padStart(4, "0") + " " + (+c[1]).toString(2).padStart(4, "0"); }
+function draw() { $("mem").innerHTML = `<tr><th>番地</th><th>内容</th><th>機械語（2進数）</th></tr>` + M.map((c, k) => { const isI = k < 12, cls = k === pc && !halted ? "background:#fef3c7" : hl[k] ? "background:#dbeafe" : "";
+    return `<tr style="${cls}"><td>${k}${k === pc && !halted ? " ◀PC" : ""}</td><td>${isI ? `<select data-k="${k}" data-f="op" style="width:auto;padding:2px">${OPS.map(o => `<option${o === c[0] ? " selected" : ""}>${o}</option>`).join("")}</select> <input data-k="${k}" data-f="arg" type="number" min="0" max="15" value="${c[1]}" style="width:56px;padding:2px">` : `<input data-k="${k}" data-f="val" type="number" value="${c}" style="width:80px;padding:2px">`}</td><td style="font-size:.8rem">${isI ? code(c) : (c >= 0 && c < 256 ? (+c).toString(2).padStart(8, "0") : "")}</td></tr>`; }).join("");
+  document.querySelectorAll("#mem [data-k]").forEach(el => el.onchange = () => { const k = +el.dataset.k; if (el.dataset.f === "op") M[k][0] = el.value; else if (el.dataset.f === "arg") M[k][1] = Math.max(0, Math.min(15, +el.value)); else M[k] = +el.value; draw(); });
+  C.redraw(); }
+const C = makeCanvas($("cv"), .36, (c, w, h) => { if (!outs) return; const box = (x, y, bw, bh, t, v, on) => { c.fillStyle = on ? "#fde68a" : "#f8fafc"; c.strokeStyle = "#334155"; c.lineWidth = 1.5; c.fillRect(x, y, bw, bh); c.strokeRect(x, y, bw, bh); c.fillStyle = "#64748b"; c.font = "12px sans-serif"; c.fillText(t, x + 6, y + 16); c.fillStyle = "#0f172a"; c.font = "bold 18px ui-monospace,monospace"; c.fillText(v, x + 6, y + bh - 10); };
+  c.fillStyle = "#eff6ff"; c.fillRect(8, 8, w * .62, h - 16); c.fillStyle = "#1e40af"; c.font = "bold 14px sans-serif"; c.fillText("CPU", 16, 28);
+  const bw = (w * .62 - 40) / 3; box(16, 40, bw, 54, "PC（次の番地）", String(pc), phase === 1); box(24 + bw, 40, bw, 54, "IR（命令）", ir ? `${ir[0]} ${ir[0] === "HALT" || ir[0] === "OUT" ? "" : ir[1]}` : "—", phase === 2); box(32 + 2 * bw, 40, bw, 54, "ACC（計算）", String(acc), phase === 0 && hl.acc);
+  const ph = ["① 取り出し（フェッチ）", "② 解読（デコード）", "③ 実行"]; ph.forEach((t, i) => { c.fillStyle = (phase + 2) % 3 === i && ir ? "#2563eb" : "#cbd5e1"; c.fillRect(16 + i * (bw + 8), 106, bw, 26); c.fillStyle = "#fff"; c.font = "bold 12px sans-serif"; c.fillText(t, 22 + i * (bw + 8), 124); });
+  c.fillStyle = "#f0fdf4"; c.fillRect(w * .66, 8, w * .34 - 8, h - 16); c.fillStyle = "#166534"; c.font = "bold 14px sans-serif"; c.fillText("出力", w * .66 + 8, 28); c.font = "bold 20px ui-monospace,monospace"; outs.slice(-5).forEach((v, i) => c.fillText(String(v), w * .66 + 12, 56 + i * 24));
+  if (halted) { c.fillStyle = "#e11d48"; c.font = "bold 16px sans-serif"; c.fillText("■ 停止（HALT）", 16, h - 18); } });
+function step() { if (halted) return; hl = {};
+  if (phase === 0) { if (pc > 11 || !Array.isArray(M[pc])) { halted = true; stop(); $("log").innerHTML = `<span class="ng">PC が ${pc} 番地（データの場所）を指しました。命令ではないので停止します。</span>`; draw(); return; } ir = M[pc].slice(); $("log").innerHTML = `<b>① 取り出し</b>：PC が指す <b>${pc} 番地</b> の命令「${ir[0]} ${ir[1]}」（${code(ir)}）を IR に読み込み、PC を ${pc + 1} にする。`; hl[pc] = 1; pc = pc + 1; phase = 1; }
+  else if (phase === 1) { const d = { HALT: "停止する", LOAD: `${ir[1]} 番地の値を ACC に読み込む`, ADD: `ACC に ${ir[1]} 番地の値を足す`, SUB: `ACC から ${ir[1]} 番地の値を引く`, STORE: `ACC の値を ${ir[1]} 番地に書き込む`, JUMP: `次の命令を ${ir[1]} 番地にする`, JZERO: `ACC が 0 なら次の命令を ${ir[1]} 番地にする`, OUT: "ACC の値を出力する" }[ir[0]];
+    $("log").innerHTML = `<b>② 解読</b>：命令コード ${code(ir).slice(0, 4)} は <b>${ir[0]}</b>。「${d}」という意味。`; phase = 2; }
+  else { const [op, n] = ir; let msg = "";
+    if (op === "HALT") { halted = true; msg = "プログラムを終了します。"; stop(); }
+    else if (op === "LOAD") { acc = +M[n]; hl[n] = 1; hl.acc = 1; msg = `ACC ← ${n}番地の値 ${acc}`; }
+    else if (op === "ADD") { const v = +M[n]; hl[n] = 1; hl.acc = 1; msg = `ACC ← ${acc} + ${v} = ${acc + v}`; acc += v; }
+    else if (op === "SUB") { const v = +M[n]; hl[n] = 1; hl.acc = 1; msg = `ACC ← ${acc} − ${v} = ${acc - v}`; acc -= v; }
+    else if (op === "STORE") { M[n] = acc; hl[n] = 1; msg = `${n}番地 ← ACC の値 ${acc}`; }
+    else if (op === "JUMP") { pc = n; msg = `PC ← ${n}（${n}番地にジャンプ）`; }
+    else if (op === "JZERO") { if (acc === 0) { pc = n; msg = `ACC が 0 なので PC ← ${n}（ジャンプ）`; } else msg = `ACC = ${acc} は 0 でないのでジャンプしない（PC は ${pc} のまま）`; }
+    else if (op === "OUT") { outs.push(acc); msg = `${acc} を出力`; }
+    $("log").innerHTML = `<b>③ 実行</b>：${msg}`; phase = 0; if (pc > 15) { halted = true; stop(); } }
+  draw(); }
+function stop() { clearInterval(timer); timer = null; $("run").textContent = "▶ 連続実行"; }
+$("step").onclick = step; $("reset").onclick = () => load(+$("smp").value);
+$("run").onclick = () => { if (timer) return stop(); if (halted) load(+$("smp").value); $("run").textContent = "■ 一時停止"; let n = 0; timer = setInterval(() => { step(); if (++n > 3000) stop(); }, 1100 / +$("spd").value); };
+$("smp").innerHTML = SMP.map((s, i) => `<option value="${i}">${s[0]}</option>`).join(""); $("ld").onclick = () => load(+$("smp").value);
+load(0);
+</script>
+</body>
+</html>
