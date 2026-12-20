@@ -47,6 +47,17 @@ table.t th{background:#f8fafc}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
 .q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
 
 </style>
 </head>
@@ -54,15 +65,17 @@ table.t th{background:#f8fafc}
 <header class="sim-head">
   <div><span class="sim-badge">情報Ⅰ・コミュニケーションと情報デザイン</span><h1>文字コードとデータ圧縮（ランレングス・ハフマン）</h1></div>
 </header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="文字コード">文字コード</button><button class="term-chip" data-term="UTF-8">UTF-8</button><button class="term-chip" data-term="文字化け">文字化け</button><button class="term-chip" data-term="ランレングス圧縮">ランレングス圧縮</button><button class="term-chip" data-term="ハフマン符号化">ハフマン符号化</button><button class="term-chip" data-term="可逆圧縮・非可逆圧縮">可逆圧縮・非可逆圧縮</button><button class="term-chip" data-term="圧縮率">圧縮率</button></nav>
 <main class="sim-main">
 <div class="tabs"><button class="on" data-t="1">① 文字コード</button><button data-t="2">② ランレングス圧縮</button><button data-t="3">③ ハフマン符号</button></div>
-<div id="p1" class="card"><div class="ctl"><label>文字を入力</label><input type="text" id="tx" value="Aあ情報"></div><div id="codes" class="mono" style="font-size:.9rem"></div>
-  <div class="result" id="ttl"></div><div class="result"><b>文字化け体験</b>：UTF-8 のバイト列を、別の文字コード（Latin-1）だと思って読むと…<div class="big" id="moji" style="font-size:1.2rem;word-break:break-all"></div></div></div>
-<div id="p2" class="row" style="display:none"><div class="card"><p class="muted">マスをクリックして白黒を切り替え（8×8）</p><div id="grid" style="display:grid;grid-template-columns:repeat(8,34px);gap:2px"></div></div><div class="card"><div class="mono" id="rl" style="font-size:.9rem"></div><div class="result" id="rlr"></div></div></div>
-<div id="p3" class="row" style="display:none"><div class="card"><div class="ctl"><label>文章（ひらがな・英字など）</label><input type="text" id="hs" value="ABRACADABRA"></div><canvas class="stage" id="tree"></canvas></div><div class="card"><table class="t mono" id="ht"></table><div class="result" id="hr"></div></div></div>
+<div id="p1" class="card"><h3 style="margin:0 0 8px;font-size:1.05rem"><span data-term="文字コード">文字コード</span>（<span data-term="UTF-8">UTF-8</span>）</h3><div class="ctl"><label>文字を入力</label><input type="text" id="tx" value="Aあ情報"></div><div id="codes" class="mono" style="font-size:.9rem"></div>
+  <div class="result" id="ttl"></div><div class="result"><b data-term="文字化け">文字化け体験</b>：UTF-8 のバイト列を、別の文字コード（Latin-1）だと思って読むと…<div class="big" id="moji" style="font-size:1.2rem;word-break:break-all"></div></div></div>
+<div id="p2" class="row" style="display:none"><div class="card"><h3 style="margin:0 0 8px;font-size:1.05rem"><span data-term="ランレングス圧縮">ランレングス圧縮</span></h3><p class="muted">マスをクリックして白黒を切り替え（8×8）</p><div id="grid" style="display:grid;grid-template-columns:repeat(8,34px);gap:2px"></div></div><div class="card"><div class="mono" id="rl" style="font-size:.9rem"></div><div class="result" id="rlr"></div></div></div>
+<div id="p3" class="row" style="display:none"><div class="card"><h3 style="margin:0 0 8px;font-size:1.05rem"><span data-term="ハフマン符号化">ハフマン符号化</span></h3><div class="ctl"><label>文章（ひらがな・英字など）</label><input type="text" id="hs" value="ABRACADABRA"></div><canvas class="stage" id="tree"></canvas></div><div class="card"><table class="t mono" id="ht"></table><div class="result" id="hr"></div></div></div>
 </main>
 <footer class="sim-foot">Axiom 授業用シミュレーション</footer>
 <script>
+const GLOSS = {"文字コード": ["文字1つ1つに割り当てた番号（コード）と、その番号を2進数で表す決まりのことです。", "コンピュータは文字をそのまま扱えないので、「A は 65」のように番号にして記録します。ASCII、Shift_JIS、UTF-8 などの種類があります。"], "UTF-8": ["世界中の文字を1つの表（Unicode）で番号づけし、それを1〜4バイトで表す文字コードです。", "英数字は1バイト、ひらがなや漢字はふつう3バイトになります。現在のWebページの大半がUTF-8で書かれています。"], "文字化け": ["データを書いたときと違う文字コードで読んでしまい、意味のない文字が表示される現象です。", "例：UTF-8 で保存した文書を Shift_JIS だと思って開くと、バイトの区切りや番号の対応がずれて「縺ゅ≠」のように表示されます。"], "ランレングス圧縮": ["同じデータが続く部分を「何が・何個続くか」の組にまとめて短くする圧縮方法です（ランレングス＝連続する長さ）。", "例：白白白白黒黒白 → 白4 黒2 白1。白黒の画像やFAXのように同じ色が続くデータで効果が大きく、色がバラバラだと逆にデータが増えることもあります。元にきちんと戻せる「可逆圧縮」です。"], "ハフマン符号化": ["よく出てくる文字には短い符号、めったに出ない文字には長い符号を割り当てて、全体のビット数を減らす圧縮方法です。", "出現回数の少ない2つを組にしていく木（ハフマン木）を作り、左を0・右を1として符号を決めます。どの符号も他の符号の先頭部分にならないので、区切り記号なしで元に戻せます（可逆圧縮）。ZIPやJPEG、MP3の内部でも使われています。"], "可逆圧縮・非可逆圧縮": ["可逆圧縮は、圧縮したデータを完全に元どおりに戻せる方法（ZIP、PNGなど）。非可逆圧縮は、人が気づきにくい情報を捨てて元には完全に戻せないかわりに、大きく小さくできる方法（JPEG、MP3など）です。", "文書やプログラムは1ビットでも変わると困るので可逆圧縮、写真や音楽は少し変わっても気づきにくいので非可逆圧縮がよく使われます。"], "圧縮率": ["圧縮後のデータ量が、元のデータ量の何％になったかを表す値です。", "圧縮率 = 圧縮後のデータ量 ÷ 元のデータ量 × 100（％）。値が小さいほどよく圧縮できたことになります。"]};
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -136,6 +149,25 @@ class Plane {
     cv.addEventListener("pointerup", () => cur = null);
   }
 }
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
 
 </script>
 <script>

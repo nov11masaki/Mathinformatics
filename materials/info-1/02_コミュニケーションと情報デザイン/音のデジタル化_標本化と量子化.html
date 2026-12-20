@@ -38,12 +38,24 @@ button:disabled{opacity:.45;cursor:default}
 .preset-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .preset-btn{padding:4px 9px;font-size:.78rem;border-radius:99px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;margin:0}
 .preset-btn:hover{border-color:var(--acc);color:var(--acc);background:#eff6ff}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
 </style>
 </head>
 <body>
 <header class="sim-head">
   <div><span class="sim-badge">情報Ⅰ・コミュニケーションと情報デザイン</span><h1>音のデジタル化（標本化・量子化・符号化）</h1></div>
 </header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="標本化">標本化</button><button class="term-chip" data-term="量子化">量子化</button><button class="term-chip" data-term="符号化">符号化</button><button class="term-chip" data-term="標本化定理">標本化定理</button></nav>
 <main class="sim-main">
 <div class="row">
   <div>
@@ -63,9 +75,6 @@ button:disabled{opacity:.45;cursor:default}
       <select id="wave">
         <option value="famima" selected>🏪 ファミマ入店音（メロディチャイム）</option>
         <option value="canon">🎵 パッヘルベルのカノン（メロディ＋伴奏）</option>
-        <option value="chord">🎹 和音（ドミソ）</option>
-        <option value="c4">🔔 ド（純音 262Hz）</option>
-        <option value="a4">🎻 ラ（440Hz）＋倍音</option>
       </select>
     </div>
     <div class="ctl">
@@ -389,6 +398,27 @@ document.querySelectorAll(".preset-btn").forEach((btn) => {
     st.redraw();
   };
 });
+</script>
+<script>
+const GLOSS = {"標本化": ["連続して変化する音の波の高さを、一定の時間ごとに測って取り出すことです（サンプリング）。", "1秒間に測る回数を標本化周波数といいます。CDは1秒に44,100回です。回数が多いほど元の波に近くなりますが、データ量は増えます。"], "量子化": ["標本化で測った値を、決められた段階の整数に丸めることです。", "段階の数は量子化ビット数で決まり、3ビットなら 2³ = 8 段階、CDの16ビットなら 65,536 段階です。段階が少ないと波形が階段状になり、音が粗くなります。"], "符号化": ["量子化で得た整数を、0と1の並び（2進数）に置きかえることです。", "例：3ビットで量子化した値 5 → 101。こうしてできた0と1の列が、音のデジタルデータになります。"], "標本化定理": ["元の波を正しく記録するには、含まれている一番高い周波数の2倍より多い回数で標本化する必要がある、という定理です。", "人の耳に聞こえるのは約20,000Hzまでなので、CDはその2倍より少し多い44,100Hzで標本化しています。"]};
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
 </script>
 </body>
 </html>

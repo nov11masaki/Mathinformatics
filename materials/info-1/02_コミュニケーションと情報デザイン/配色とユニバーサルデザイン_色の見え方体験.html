@@ -47,6 +47,17 @@ table.t th{background:#f8fafc}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
 .q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
 
 </style>
 </head>
@@ -54,6 +65,7 @@ table.t th{background:#f8fafc}
 <header class="sim-head">
   <div><span class="sim-badge">情報Ⅰ・コミュニケーションと情報デザイン</span><h1>配色とユニバーサルデザイン（色の見え方・コントラスト体験）</h1></div>
 </header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="ユニバーサルデザイン">ユニバーサルデザイン</button><button class="term-chip" data-term="コントラスト比">コントラスト比</button></nav>
 <main class="sim-main">
 <div class="row">
   <div><div class="cols2"><div><div class="muted">元の色</div><canvas class="stage" id="c0"></canvas></div><div><div class="muted" id="ml">シミュレーション</div><canvas class="stage" id="c1"></canvas></div></div>
@@ -68,6 +80,7 @@ table.t th{background:#f8fafc}
 </main>
 <footer class="sim-foot">Axiom 授業用シミュレーション</footer>
 <script>
+const GLOSS = {"ユニバーサルデザイン": ["年齢や障害、国籍などにかかわらず、できるだけ多くの人が使いやすいように考えたデザインです。", "色だけで区別せず形や文字を添える、文字と背景の明るさの差（コントラスト）を十分にとる、などがあります。"], "コントラスト比": ["文字色と背景色の明るさの比です。1:1（同じ明るさ）〜21:1（白と黒）の値になります。", "Webのガイドラインでは、通常の文字は4.5:1以上が目安とされています。"]};
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -141,6 +154,25 @@ class Plane {
     cv.addEventListener("pointerup", () => cur = null);
   }
 }
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
 
 </script>
 <script>

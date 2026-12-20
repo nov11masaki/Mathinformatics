@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>パスワードの強さと総当たり攻撃</title>
+<title>パスワードは何秒で破られる？（総当たり攻撃・辞書攻撃の実演）</title>
 <style>
 :root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
 --r:12px;font-size:16px}
@@ -47,37 +47,49 @@ table.t th{background:#f8fafc}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
 .q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
 
 </style>
 </head>
 <body>
 <header class="sim-head">
-  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>パスワードの強さと総当たり攻撃</h1></div>
+  <div><span class="sim-badge">情報Ⅰ・情報社会の問題解決</span><h1>パスワードは何秒で破られる？（総当たり攻撃・辞書攻撃の実演）</h1></div>
 </header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="総当たり攻撃">総当たり攻撃</button><button class="term-chip" data-term="辞書攻撃">辞書攻撃</button><button class="term-chip" data-term="組み合わせの数">組み合わせの数</button><button class="term-chip" data-term="二要素認証">二要素認証</button></nav>
 <main class="sim-main">
 <div class="row">
   <div>
-    <div class="card"><h3>パスワードを試す（練習用の文字列を入れてください）</h3>
-      <input type="text" id="pw" value="sakura2009" autocomplete="off" spellcheck="false" style="font-size:1.3rem;font-family:ui-monospace,monospace">
+    <div class="card"><h3>パスワードを入れて解析してみよう（練習用の文字列で）</h3>
+      <input type="text" id="pw" value="sakura2009" autocomplete="off" spellcheck="false" maxlength="24" style="font-size:1.3rem;font-family:ui-monospace,monospace">
       <div style="margin-top:8px" id="kinds"></div>
-      <div style="height:14px;background:#e2e8f0;border-radius:7px;margin:10px 0;overflow:hidden"><div id="bar" style="height:100%;width:0;transition:.3s"></div></div>
-      <div class="result"><div>組み合わせの総数 <span class="big" id="comb"></span></div><div class="muted" id="calc"></div><div>総当たりで破られるまで（最大） <span class="big" id="time"></span></div><div id="warn"></div></div>
-      <div class="ctl"><label>攻撃者のコンピュータの速さ（回/秒）</label><select id="sp"><option value="1e4">1万回/秒（ネット越しのログイン試行）</option><option value="1e10" selected>100億回/秒（高性能GPU）</option><option value="1e13">10兆回/秒（大規模な計算機群）</option></select></div>
+      <div style="margin-top:8px"><button id="go">▶ 解析スタート</button><button class="sec" id="stop">■ 停止</button><button class="danger" id="est">⏩ 結果を見る（試算）</button></div>
+      <div class="ctl" style="margin-top:8px"><label>解析の速さ</label><select id="mode"><option value="0" selected>全力（このパソコンの最高速度）</option><option value="300000">1秒に30万回</option><option value="3000">1秒に3000回</option><option value="20">ゆっくり（1秒に20回・1つずつ見える）</option></select></div><div id="phase" class="muted" style="margin-top:6px">まだ解析していません</div>
+      <div class="mono" id="cand" style="font-size:2.2rem;text-align:center;margin:10px 0;padding:10px;background:#0f172a;color:#4ade80;border-radius:10px;letter-spacing:.06em;min-height:1.4em;word-break:break-all">????????</div>
+      <table class="t" id="stat"></table>
+      <div style="margin-top:10px"><div class="muted" id="proglbl">全体のうち試し終えた割合</div><div style="height:14px;background:#e2e8f0;border-radius:7px;overflow:hidden"><div id="prog" style="height:100%;width:0;background:#2563eb"></div></div></div>
+      <div class="result" id="res">「解析スタート」を押すと、このパソコンが実際に候補を作って1つずつ照合します。</div>
     </div>
-    <div class="card"><h3>長さ・文字の種類と強さの関係（100億回/秒の場合）</h3><table class="t" id="tbl"></table></div>
   </div>
-  <div class="card">
-    <h3>体験：4桁の暗証番号を総当たり</h3>
-    <div class="ctl"><label>暗証番号（4桁）</label><input type="text" id="pin" value="7392" maxlength="4"></div>
-    <button id="crack">総当たり開始</button>
-    <div class="big" id="try" style="text-align:center;font-size:2.4rem;margin:10px 0">0000</div>
-    <div class="result" id="cres">0000 から 9999 まで順番に試します。</div>
-    <p class="muted">多くのサービスは「何回か間違えるとロック」することで総当たりを防いでいます。パスワードは<b>長く・使い回さず</b>、<b>二段階認証</b>を使いましょう。</p>
+  <div>
+    <div class="card"><h3>試算：突破までの最大時間</h3><div class="ctl"><label>攻撃者のコンピュータの速さ</label><select id="sp"><option value="pc">このパソコン（実測）</option><option value="1e4">1万回/秒（ネット越しのログイン試行）</option><option value="1e10" selected>100億回/秒（高性能GPU）</option><option value="1e13">10兆回/秒（大規模な計算機群）</option></select></div>
+      <table class="t" id="tbl"></table><p class="muted">赤：1時間以内　黄：100年以内　緑：100年以上</p></div>
+    <div class="card"><p class="muted" style="margin:0">多くのサービスは「何回か間違えるとロック」してネット越しの総当たりを防いでいます。でも、パスワードの一覧が漏れると、攻撃者は自分のコンピュータで高速に試せます。<b>長く・単語をそのまま使わず・使い回さない</b>こと、<b>二要素認証</b>を使うことが大切です。</p></div>
   </div>
 </div>
 </main>
 <footer class="sim-foot">Axiom 授業用シミュレーション</footer>
 <script>
+const GLOSS = {"総当たり攻撃": ["考えられるパスワードを「aaaa, aaab, aaac…」のように片っぱしから全部試して当てる攻撃です（ブルートフォース攻撃）。", "必ずいつかは当たりますが、文字の種類が多く、長いパスワードほど組み合わせの数が爆発的に増え、現実的な時間では当てられなくなります。"], "辞書攻撃": ["「password」「123456」「qwerty」や人名・単語など、よく使われるパスワードの一覧（辞書）を順に試す攻撃です。", "辞書にある言葉は、長くても一瞬で破られます。単語をそのまま使わないことが大切です。"], "組み合わせの数": ["パスワードとして考えられるすべての文字の並びの数です。", "使う文字の種類が n 種類、長さが L 文字なら n^L 通り。例：数字だけの4桁は 10⁴ = 1万通り、英大小＋数字の8文字は 62⁸ ≒ 218兆通りです。"], "二要素認証": ["パスワード（知っているもの）に加えて、スマホに届く確認コードや指紋（持っているもの・本人の体）など、別の種類の確認を組み合わせる仕組みです。", "パスワードが漏れても、もう一方がなければログインできないので、安全性が大きく上がります。"]};
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -117,14 +129,14 @@ class Plane {
     const g = o.grid;
     if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
       for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
-      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
       c.stroke(); }
     c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
     if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
       c.textAlign = "center"; c.textBaseline = "top";
       for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
       c.textAlign = "right"; c.textBaseline = "middle";
-      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
       c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
     c.restore();
   }
@@ -152,23 +164,83 @@ class Plane {
   }
 }
 
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
 </script>
 <script>
-const COMMON = ["123456", "password", "12345678", "qwerty", "123456789", "111111", "1234567", "abc123", "password1", "iloveyou", "sakura", "doraemon", "pokemon", "000000", "asdfgh", "1qaz2wsx", "admin", "letmein", "welcome", "monkey"];
-function kinds(s) { return [[/[a-z]/, 26, "英小文字"], [/[A-Z]/, 26, "英大文字"], [/[0-9]/, 10, "数字"], [/[^a-zA-Z0-9]/, 32, "記号"]].map(([re, n, l]) => [re.test(s), n, l]); }
-function dur(sec) { if (sec < 1) return "一瞬（1秒未満）"; const U = [[31536e3 * 1e8, "億年"], [31536e3 * 1e4, "万年"], [31536e3, "年"], [86400, "日"], [3600, "時間"], [60, "分"], [1, "秒"]];
-  for (const [u, l] of U) if (sec >= u) { const v = sec / u; return (v >= 1e4 ? v.toExponential(1) : v.toLocaleString(undefined, { maximumFractionDigits: 1 })) + " " + l; } }
-function big(n) { return n < 1e6 ? Math.round(n).toLocaleString() : n.toExponential(2).replace("e+", " × 10^"); }
-function upd() { const s = $("pw").value, k = kinds(s), C = k.reduce((a, [h, n]) => a + (h ? n : 0), 0), L = s.length, comb = C ** L, sp = +$("sp").value, t = comb / sp;
-  $("kinds").innerHTML = k.map(([h, n, l]) => `<span class="pill" style="${h ? "" : "opacity:.35"}">${h ? "✔" : "−"} ${l}(${n})</span>`).join("") + ` <span class="pill">長さ ${L}</span>`;
-  const isCommon = COMMON.some(c => s.toLowerCase().replace(/\d+$/, "") === c || s.toLowerCase() === c);
-  $("comb").textContent = L ? big(comb) : "—"; $("calc").textContent = L ? `${C} 種類の文字 を ${L} 文字 並べる → ${C}^${L}` : ""; $("time").textContent = L ? (isCommon ? "一瞬" : dur(t)) : "—";
-  const score = isCommon ? 5 : Math.min(100, Math.log10(Math.max(1, t)) * 7); $("bar").style.width = score + "%"; $("bar").style.background = score < 35 ? "#e11d48" : score < 65 ? "#d97706" : "#059669";
-  $("warn").innerHTML = isCommon ? '<span class="ng">よく使われる単語・パスワードが含まれています。攻撃者は「よく使われるパスワード一覧」から先に試す（辞書攻撃）ので一瞬で破られます。</span>' : /^(.)\1+$/.test(s) ? '<span class="ng">同じ文字のくり返しは危険です。</span>' : /(19|20)\d\d|\d{8}/.test(s) ? '<span class="ng">誕生日・年号らしき数字は推測されやすいです。</span>' : "";
-  const rows = [[10, "数字のみ"], [26, "英小文字"], [62, "英大小＋数字"], [94, "英大小＋数字＋記号"]]; $("tbl").innerHTML = `<tr><th>長さ</th>${rows.map(r => `<th>${r[1]}</th>`).join("")}</tr>` + [4, 6, 8, 10, 12, 16].map(l => `<tr><th>${l}</th>${rows.map(([c]) => `<td style="background:${c ** l / 1e10 < 3600 ? "#fee2e2" : c ** l / 1e10 < 31536e3 * 100 ? "#fef3c7" : "#dcfce7"}">${dur(c ** l / 1e10)}</td>`).join("")}</tr>`).join(""); }
-$("pw").oninput = upd; $("sp").onchange = upd; upd();
-let ct = null; $("crack").onclick = () => { clearInterval(ct); const pin = $("pin").value.padStart(4, "0").slice(0, 4); let n = 0, t0 = performance.now();
-  ct = setInterval(() => { for (let k = 0; k < 37; k++) { const s = String(n).padStart(4, "0"); $("try").textContent = s; if (s === pin) { clearInterval(ct); $("try").style.color = "#e11d48"; $("cres").innerHTML = `<b class="ng">${n + 1} 回目で突破！</b>（${((performance.now() - t0) / 1000).toFixed(1)} 秒）<br>4桁の数字は 10⁴ = 10000 通りしかありません。`; return; } n++; } $("try").style.color = ""; $("cres").textContent = `${n} 回試行中…`; }, 16); };
+const WORDS = ["password", "123456", "qwerty", "abc123", "iloveyou", "admin", "letmein", "welcome", "monkey", "dragon", "sakura", "doraemon", "pokemon", "pikachu", "naruto", "tokyo", "osaka", "nihon", "japan", "taro", "hanako", "yuki", "hana", "baseball", "soccer", "tennis", "love", "happy", "sunny", "star", "school", "student", "hello", "test", "pass", "asdfgh", "1qaz2wsx", "abcd", "aaaa", "asdf"];
+const SETS = [["0123456789", "数字"], ["abcdefghijklmnopqrstuvwxyz", "英小文字"], ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "英大文字"], ["!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", "記号"]];
+const VAR = 2 * 11111; // 単語ごとの変化：そのまま/先頭大文字 × （数字なし＋1〜4桁の数字）
+const DICT = WORDS.length * VAR;
+function dictWord(i) { const w = WORDS[Math.floor(i / VAR)]; let r = i % VAR; const cap = r >= 11111; r %= 11111; const base = cap ? w[0].toUpperCase() + w.slice(1) : w;
+  if (r === 0) return base; r -= 1; for (let d = 1; d <= 4; d++) { const n = 10 ** d; if (r < n) return base + String(r).padStart(d, "0"); r -= n; } }
+function info(s) { const used = SETS.filter(([cs]) => [...s].some(ch => cs.includes(ch))); let cs = used.map(u => u[0]).join("");
+  const other = [...new Set([...s].filter(ch => !cs.includes(ch)))].join(""); cs += other; return { cs, used, C: cs.length, L: s.length }; }
+function bfTotal(C, L) { let t = 0; for (let l = 1; l <= L; l++) t += C ** l; return t; }
+function bfRank(s, cs) { const C = cs.length; let r = 0; for (let l = 1; l < s.length; l++) r += C ** l; let v = 0; for (const ch of s) v = v * C + cs.indexOf(ch); return r + v + 1; }
+function dictRank(s) { for (let i = 0; i < DICT; i++) if (dictWord(i) === s) return i + 1; return 0; }
+function dur(sec) { if (!isFinite(sec)) return "—"; if (sec < 1) return "1秒未満"; const U = [[31536e3 * 1e12, "兆年"], [31536e3 * 1e8, "億年"], [31536e3 * 1e4, "万年"], [31536e3, "年"], [86400, "日"], [3600, "時間"], [60, "分"], [1, "秒"]];
+  for (const [u, l] of U) if (sec >= u) { const v = sec / u; return (v >= 1e4 ? v.toExponential(1).replace("e+", "×10^") : v.toLocaleString(undefined, { maximumFractionDigits: 1 })) + " " + l; } }
+function big(n) { if (n < 1e8) return Math.round(n).toLocaleString(); const e = Math.floor(Math.log10(n)), m = n / 10 ** e; return m.toFixed(2) + " × 10^" + e; }
+let PC = 0; // このパソコンの実測速度（回/秒）
+function bench() { const cs = "abcdefghijklmnopqrstuvwxyz", C = 26, L = 8, a = new Int32Array(L), t = new Int32Array(L).fill(25); let n = 0; const t0 = performance.now();
+  while (performance.now() - t0 < 150) { for (let k = 0; k < 20000; k++) { let i = L - 1; while (i >= 0 && ++a[i] === C) { a[i] = 0; i--; } let eq = true; for (let j = 0; j < L; j++) if (a[j] !== t[j]) { eq = false; break; } if (eq) n = -1e9; n++; } }
+  PC = n / ((performance.now() - t0) / 1000); }
+// ---- 解析の実行 ----
+let job = null;
+function showStat(j) { const el = (performance.now() - j.t0) / 1000, sp = j.n / Math.max(el, 1e-3);
+  $("stat").innerHTML = `<tr><th>試した回数</th><td class="mono">${j.n.toLocaleString()} 回</td></tr><tr><th>経過時間</th><td class="mono">${el.toFixed(1)} 秒</td></tr><tr><th>このパソコンの速さ</th><td class="mono">約 ${big(sp)} 回/秒</td></tr><tr><th>同じ時間で高性能GPUなら</th><td class="mono">約 ${big(el * 1e10)} 回</td></tr>`;
+  const tot = DICT + bfTotal(j.C, j.L), done = j.n / tot; $("prog").style.width = Math.max(done * 100, done > 0 ? .3 : 0) + "%"; $("proglbl").textContent = `全体（最大 ${big(tot)} 通り）のうち試し終えた割合：${done < 1e-4 ? done.toExponential(1) : (done * 100).toFixed(2) + "%"}`; }
+function start() { stop(); const s = $("pw").value; if (!s) return; const I = info(s); $("cand").style.color = "#4ade80";
+  job = { s, ...I, n: 0, t0: performance.now(), phase: 0, di: 0, l: 1, a: null, tgt: [...s].map(ch => I.cs.indexOf(ch)) };
+  const tot = DICT + bfTotal(I.C, I.L), rk = dictRank(s) || DICT + bfRank(s, I.cs), eta = rk / (PC || 3e7);
+  $("res").innerHTML = eta > 60 ? `このパソコンだと突破まで <b>約 ${dur(eta)}</b> かかりそうです。途中のようすを見たら「結果を見る（試算）」を押しましょう。` : "解析中…";
+  step(); }
+function stop() { if (job && job.raf) cancelAnimationFrame(job.raf); if (job) job.stopped = true; }
+function found(j, how) { $("cand").textContent = j.s; $("cand").style.color = "#f87171"; showStat(j); const el = (performance.now() - j.t0) / 1000;
+  $("phase").innerHTML = `<b class="ng">突破されました（${how}）</b>`; $("prog").style.background = "#e11d48";
+  $("res").innerHTML = `<b class="ng">${j.n.toLocaleString()} 回目で一致！ このパソコンで ${el.toFixed(1)} 秒でした。</b><br>` + (how === "辞書攻撃" ? "よく使われる単語＋数字は、長くても辞書攻撃で真っ先に試されます。" : `${j.C} 種類の文字で ${j.L} 文字なので、全部で ${big(bfTotal(j.C, j.L))} 通りしかありませんでした。`); }
+function step() { const j = job; if (!j || j.stopped) return; const tEnd = performance.now() + 14, rate = +$("mode").value; let shown = "";
+  if (rate) { j.acc = (j.acc || 0) + rate / 60; } let budget = rate ? Math.floor(j.acc) : Infinity; if (rate) j.acc -= budget;
+  if (j.phase === 0) { // 辞書攻撃
+    while (performance.now() < tEnd) { for (let k = 0; k < 4000 && j.di < DICT && budget > 0; k++, budget--) { const w = dictWord(j.di++); j.n++; if (w === j.s) { found(j, "辞書攻撃"); return; } shown = w; } if (j.di >= DICT || budget <= 0) break; }
+    $("phase").innerHTML = `① 辞書攻撃：よく使われる単語＋数字を試しています（${j.di.toLocaleString()} / ${DICT.toLocaleString()}）`;
+    if (j.di >= DICT) { j.phase = 1; j.a = new Int32Array(1).fill(0); j.l = 1; j.a[0] = -1; } }
+  else { // 総当たり攻撃
+    const C = j.C, cs = j.cs, t = j.tgt;
+    outer: while (performance.now() < tEnd) { for (let k = 0; k < 50000; k++) { if (budget <= 0) break outer; const a = j.a, L = j.l; let i = L - 1; while (i >= 0 && ++a[i] === C) { a[i] = 0; i--; }
+        if (i < 0) { if (L >= j.L) { break outer; } j.l = L + 1; j.a = new Int32Array(j.l); j.a[j.l - 1] = -1; continue; }
+        j.n++; budget--; if (L === t.length) { let eq = true; for (let q = 0; q < L; q++) if (a[q] !== t[q]) { eq = false; break; } if (eq) { found(j, "総当たり攻撃"); return; } } } }
+    shown = Array.from(j.a, x => cs[Math.max(0, x)]).join("");
+    $("phase").innerHTML = `② 総当たり攻撃：${j.C} 種類の文字で ${j.l} 文字の並びを全部試しています（${j.L} 文字まで）`; }
+  $("cand").textContent = shown || "…"; showStat(j); j.raf = requestAnimationFrame(step); }
+function estimate() { const s = $("pw").value; if (!s) return; if (!PC) bench(); const I = info(s), dr = dictRank(s), rk = dr || DICT + bfRank(s, I.cs), tot = DICT + bfTotal(I.C, I.L);
+  const rows = [["このパソコン（実測）", PC], ["ネット越しのログイン試行", 1e4], ["高性能GPU（1台）", 1e10], ["大規模な計算機群", 1e13]];
+  $("res").innerHTML = `<b>試算結果</b>（${dr ? "辞書攻撃で " + dr.toLocaleString() + " 回目に一致" : `${I.C} 種類 × ${I.L} 文字 → 総当たりで ${big(rk)} 回目に一致`}）<table class="t" style="margin-top:6px"><tr><th>攻撃者</th><th>速さ（回/秒）</th><th>突破までの時間</th></tr>` +
+    rows.map(([l, v]) => `<tr><td>${l}</td><td class="mono">${big(v)}</td><td class="mono" style="background:${rk / v < 3600 ? "#fee2e2" : rk / v < 31536e3 * 100 ? "#fef3c7" : "#dcfce7"}">${dur(rk / v)}</td></tr>`).join("") + `</table><div class="muted">組み合わせの総数（辞書＋${I.L}文字までの総当たり）：${big(tot)} 通り</div>`; }
+function upd() { const s = $("pw").value, I = info(s);
+  $("kinds").innerHTML = SETS.map(([cs, l]) => { const h = I.used.some(u => u[1] === l); return `<span class="pill" style="${h ? "" : "opacity:.35"}">${h ? "✔" : "−"} ${l}(${cs.length})</span>`; }).join("") + ` <span class="pill">長さ ${I.L}</span> <span class="pill">${I.C}^${I.L} ≒ ${big(I.C ** I.L)} 通り</span>`;
+  const v = $("sp").value === "pc" ? (PC || 3e7) : +$("sp").value, rows = [[10, "数字のみ"], [26, "英小文字"], [62, "英大小＋数字"], [94, "英大小＋数字＋記号"]];
+  $("tbl").innerHTML = `<tr><th>長さ</th>${rows.map(r => `<th>${r[1]}</th>`).join("")}</tr>` + [4, 6, 8, 10, 12, 16].map(l => `<tr><th>${l}</th>${rows.map(([c]) => { const t = c ** l / v; return `<td style="background:${t < 3600 ? "#fee2e2" : t < 31536e3 * 100 ? "#fef3c7" : "#dcfce7"}">${dur(t)}</td>`; }).join("")}</tr>`).join(""); }
+$("pw").oninput = () => { stop(); upd(); }; $("sp").onchange = upd; $("go").onclick = () => { if (!PC) bench(); start(); }; $("stop").onclick = () => { stop(); $("phase").textContent = "停止しました"; }; $("est").onclick = () => { stop(); estimate(); };
+setTimeout(() => { bench(); upd(); }, 50); upd();
 </script>
 </body>
 </html>

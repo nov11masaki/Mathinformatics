@@ -47,6 +47,17 @@ table.t th{background:#f8fafc}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
 .q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
 
 </style>
 </head>
@@ -54,6 +65,7 @@ table.t th{background:#f8fafc}
 <header class="sim-head">
   <div><span class="sim-badge">情報Ⅰ・情報通信ネットワークとデータの活用</span><h1>パケット通信とルーティング（回線が切れても届く？）</h1></div>
 </header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="パケット">パケット</button><button class="term-chip" data-term="ルーティング">ルーティング</button></nav>
 <main class="sim-main">
 <div class="row">
   <div><canvas class="stage" id="cv"></canvas><div class="card" style="margin-top:10px"><b>受信側（サーバ）のバッファ</b><div id="buf" class="mono" style="min-height:2em;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px"></div><div id="asm" class="result"></div></div></div>
@@ -69,6 +81,7 @@ table.t th{background:#f8fafc}
 </main>
 <footer class="sim-foot">Axiom 授業用シミュレーション</footer>
 <script>
+const GLOSS = {"パケット": ["データを送るときに、小さく分割したひとかたまりのことです（小包）。", "それぞれに宛先や順番の番号がついているので、別々の経路を通っても、受け取った側で正しい順に並べ直せます。届かなかったパケットだけを送り直せるのも利点です。"], "ルーティング": ["パケットを宛先まで届けるために、どの経路を通すかを決めることです。", "ルータが宛先を見て、次にどのルータへ渡すかを判断します。途中の回線が切れても別の経路で届けられます。"]};
 const $ = (id) => document.getElementById(id);
 const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -108,14 +121,14 @@ class Plane {
     const g = o.grid;
     if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
       for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
-      for (let y = Math.ceil(this.y0 / g) * g; y <= this.y1; y += g) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
       c.stroke(); }
     c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
     if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
       c.textAlign = "center"; c.textBaseline = "top";
       for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
       c.textAlign = "right"; c.textBaseline = "middle";
-      for (let y = Math.ceil(this.y0 / L) * L; y <= this.y1; y += L) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
       c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
     c.restore();
   }
@@ -142,6 +155,25 @@ class Plane {
     cv.addEventListener("pointerup", () => cur = null);
   }
 }
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
 
 </script>
 <script>

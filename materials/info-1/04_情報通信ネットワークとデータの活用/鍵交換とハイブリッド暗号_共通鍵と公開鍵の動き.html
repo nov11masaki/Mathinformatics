@@ -126,6 +126,17 @@ table.t th{background:#f8fafc}
 .quiz-opt.wrong{background:#fff1f2;border-color:#e11d48;color:#9f1239}
 .quiz-exp{margin-top:8px;padding:9px 11px;border-radius:8px;background:#f8fafc;font-size:.88rem;display:none}
 .quiz-exp.show{display:block}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
 </style>
 </head>
 <body>
@@ -135,6 +146,7 @@ table.t th{background:#f8fafc}
     <h1>鍵交換とハイブリッド暗号（共通鍵・公開鍵・秘密鍵の動き）</h1>
   </div>
 </header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="ハイブリッド暗号">ハイブリッド暗号</button><button class="term-chip" data-term="共通鍵暗号">共通鍵暗号</button><button class="term-chip" data-term="公開鍵・秘密鍵">公開鍵・秘密鍵</button><button class="term-chip" data-term="HTTP・HTTPS">HTTP・HTTPS</button></nav>
 
 <main class="sim-main">
   <div class="tabs" role="tablist">
@@ -892,6 +904,27 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
 
 renderAll(false);
 renderQuizzes();
+</script>
+<script>
+const GLOSS = {"ハイブリッド暗号": ["共通鍵暗号と公開鍵暗号を組み合わせた方式です。", "最初に、相手の公開鍵で「共通鍵」を暗号化して安全に渡し、そのあとの本文は処理の速い共通鍵暗号でやりとりします。HTTPS（TLS）もこのしくみを使っています。"], "共通鍵暗号": ["暗号化と復号に同じ鍵を使う暗号方式です（秘密鍵暗号）。", "処理が速い一方、鍵を相手に安全に渡す方法が問題になります（鍵配送問題）。相手ごとに別の鍵が必要なので、人数が増えると鍵の数も増えます。"], "公開鍵・秘密鍵": ["公開鍵暗号で使うペアの鍵です。公開鍵は誰に配ってもよく、秘密鍵は本人だけが持ちます。", "公開鍵で暗号化したものは、ペアの秘密鍵でしか復号できません。逆に秘密鍵で作った署名は公開鍵で確かめられます（電子署名）。"], "HTTP・HTTPS": ["HTTPは、ブラウザとWebサーバがWebページをやりとりするときの約束ごと（プロトコル）です。HTTPSは、その通信を暗号化したものです。", "HTTPでは途中の通信を盗み見られると中身がそのまま読めますが、HTTPSなら暗号化されているので読めません。URLが https:// で始まり、鍵のマークが表示されます。"]};
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
 </script>
 </body>
 </html>
