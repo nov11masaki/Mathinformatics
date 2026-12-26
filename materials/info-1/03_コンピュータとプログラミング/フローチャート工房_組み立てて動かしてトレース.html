@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>フローチャート工房（組み立てて動かしてトレース）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--acc2:#e11d48;--ok:#059669;--warn:#d97706;
+--r:12px;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.6}
+.sim-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;padding:14px 20px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+.sim-head h1{margin:2px 0 0;font-size:1.45rem}
+.sim-badge{font-size:.78rem;color:var(--acc);background:rgba(37,99,235,.1);padding:2px 10px;border-radius:99px;font-weight:600}
+.sim-main{padding:16px 20px;max-width:1280px;margin:0 auto}
+.sim-foot{text-align:center;color:#94a3b8;font-size:.75rem;padding:8px 0 16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:860px){.row{grid-template-columns:1fr}}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card+.card{margin-top:12px}
+.card h2,.card h3{margin:0 0 8px;font-size:1.05rem}
+canvas.stage,svg.stage{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:var(--r);touch-action:none}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.92rem;font-weight:600}
+.ctl label output,.ctl label .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;width:100%;background:#fff}
+textarea{min-height:70px}
+button{font:inherit;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;margin:3px 4px 3px 0}
+button.sec{background:#fff;color:var(--acc)}
+button.danger{background:var(--acc2);border-color:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.big{font-size:1.6rem;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.muted{color:var(--sub);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}.ng{color:var(--acc2);font-weight:700}
+.result{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.pill{display:inline-block;padding:1px 10px;border-radius:99px;background:#eef2ff;color:#3730a3;font-size:.85rem;margin:2px}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+table.t th,table.t td{border:1px solid var(--line);padding:4px 8px;text-align:center}
+table.t th{background:#f8fafc}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:.88rem}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:#fff;color:var(--acc)}.tabs button.on{background:var(--acc);color:#fff}
+.q{font-size:.95rem}
+.termbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:1280px;margin:0 auto;padding:10px 20px 0}
+.termbar .tb-h{font-size:.85rem;color:var(--sub);margin-right:2px}
+.term-chip{background:#fff;color:#3730a3;border:1px solid #c7d2fe;border-radius:99px;padding:3px 12px;font-size:.85rem;margin:0}
+.term-chip::after{content:" ？";font-weight:700}
+.term-chip:hover{background:#eef2ff}
+.qbtn{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;padding:0;margin:0 0 0 4px;border-radius:50%;font-size:.8rem;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;vertical-align:middle}
+.term-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.term-box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.term-box h2{margin:0 0 10px;font-size:1.25rem;color:#3730a3}
+.term-box p{margin:0 0 10px;line-height:1.75}
+.term-box .ex{background:#f8fafc;border-left:4px solid #c7d2fe;padding:8px 12px;border-radius:6px;color:#334155;font-size:.95rem}
+
+</style>
+</head>
+<body>
+<header class="sim-head">
+  <div><span class="sim-badge">情報Ⅰ・コンピュータとプログラミング</span><h1>フローチャート工房（組み立てて動かしてトレース）</h1></div>
+</header>
+<nav class="termbar"><span class="tb-h">📖 用語の説明</span><button class="term-chip" data-term="アルゴリズム">アルゴリズム</button><button class="term-chip" data-term="フローチャート">フローチャート</button><button class="term-chip" data-term="順次・分岐・反復">順次・分岐・反復</button><button class="term-chip" data-term="変数・配列">変数・配列</button><button class="term-chip" data-term="トレース">トレース</button><button class="term-chip" data-term="DNCL">DNCL</button></nav>
+<main class="sim-main">
+<style>
+.sim-main{max-width:1560px;padding:12px 16px}
+.termbar{max-width:1560px;padding:8px 16px 0}
+.ws{display:grid;grid-template-columns:208px minmax(0,1fr) minmax(380px,34%);gap:12px;align-items:start}
+.ws .card{padding:10px 12px}.ws .card+.card{margin-top:10px}
+.side{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+.ws h2{font-size:.95rem!important;margin:0 0 6px!important}
+.ws h3{font-size:.8rem!important;color:var(--sub);margin:8px 0 3px!important}
+@media (max-width:1020px){.ws{grid-template-columns:minmax(0,1fr) 320px}.pal{grid-column:1/-1;position:static;max-height:none}#palBlocks,#palChips{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.pal .chip,.pal .pb{margin:0}.pal h3{margin:0 0 0 6px!important}.pal .pgrid{display:contents}.pal .pb{width:auto}}
+@media (max-width:720px){.ws{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none}}
+.pb{display:flex;align-items:center;gap:7px;width:100%;text-align:left;margin:0 0 4px;padding:2px 7px;border:1px solid #cbd5e1;border-radius:7px;font-size:.84rem;line-height:1.3;color:var(--ink);background:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pb svg{flex:none;width:38px;height:24px;overflow:visible}
+.pgrid{gap:4px}
+.pb:hover{background:#f1f5f9}
+.c-var{--c:#2563eb;--f:#eff6ff}.c-arr{--c:#15803d;--f:#f0fdf4}.c-io{--c:#0f766e;--f:#f0fdfa}.c-if{--c:#b45309;--f:#fffbeb}.c-loop{--c:#7c3aed;--f:#f5f3ff}.c-end{--c:#334155;--f:#f1f5f9}
+.shp{fill:var(--f);stroke:var(--c);stroke-width:2}
+.chip{display:inline-block;margin:0 4px 5px 0;padding:2px 9px;border-radius:99px;border:1px solid #cbd5e1;background:#fff;color:var(--ink);font-size:.84rem;font-weight:600;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.chip.v{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.bar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.bar button{margin:0;padding:5px 10px;font-size:.86rem}
+.bar .sp{flex:1}
+.vlist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vdef{display:inline-flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid #fdba74;background:#fff7ed;border-radius:9px;max-width:100%}
+.vdef .grip{cursor:grab;touch-action:none;color:#c2410c;padding:2px 4px;user-select:none;-webkit-user-select:none}
+.vdef input,.hd input,.hd select{width:auto;padding:2px 7px;border-radius:6px;font:14px/1.5 ui-monospace,Menlo,Consolas,"Hiragino Kaku Gothic ProN",monospace;min-width:0;max-width:100%}
+.vdef input{border-color:#fed7aa}
+.vdef button,.hd button{margin:0;padding:0 6px;font-size:.85rem;background:transparent;border:0;color:inherit;line-height:1.6;border-radius:5px}
+.vdef button{color:#9a3412}
+.vdef button:hover,.hd button:hover{background:rgba(0,0,0,.14)}
+.canvas{min-height:460px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;overflow:auto;position:relative}
+#sizer{position:relative;margin:0 auto;overflow:hidden}
+#fc{position:absolute;left:0;top:0;transform-origin:0 0}
+#lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#lines .ln{fill:none;stroke:#334155;stroke-width:2}
+#lines text{font:700 13px "Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;fill:#b45309}
+#lines .sel{stroke-width:3.5}
+#lines .now{fill:#fef08a;stroke:#ca8a04;stroke-width:4}
+#lines .bad{fill:#ffe4e6;stroke:#e11d48;stroke-width:4}
+#lines .dim{opacity:.3}
+.hd{position:absolute;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:600;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline-offset:3px}
+.hd .in{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;width:max-content}
+.hd input{border:1px solid #94a3b8;color:#0f172a;touch-action:manipulation}
+.hd select{border:1px solid #94a3b8;touch-action:manipulation}
+.hd.dim{opacity:.3}.hd.end{cursor:default;touch-action:auto}
+.hd .tl{position:absolute;right:0;top:-13px;display:none;gap:3px;z-index:3}
+.hd.sel .tl,.hd:hover .tl,.hd:focus .tl{display:inline-flex}
+.hd .tl button{background:#334155;color:#fff;padding:0 7px}.hd .tl button:hover{background:#0f172a}
+.gap{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;padding:0;border-radius:50%;border:1.5px solid #94a3b8;background:#fff;color:#475569;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;opacity:.55;z-index:2}
+.gap:hover,.gap:focus{opacity:1;border-color:#2563eb;color:#2563eb}
+.gap.ins{opacity:1;background:#2563eb;border-color:#2563eb;color:#fff}
+.dragging .gap{opacity:1;background:#fef9c3;border-color:#ca8a04}
+.dragging .gap.hit{background:#facc15;border-color:#854d0e;color:#422006;transform:scale(1.7)}
+.dragging .gap.off{display:none}
+.slot.err{background:#ffe4e6!important;border-color:#e11d48!important;box-shadow:0 0 0 2px #fb7185}
+.slot.over{background:#fef9c3!important;box-shadow:0 0 0 3px #facc15}
+.ghost{position:fixed!important;z-index:999;pointer-events:none;opacity:.92;box-shadow:0 8px 24px rgba(15,23,42,.3)}
+.ghost.node{background:#fff;border:2px solid #334155;border-radius:8px;padding:6px 10px}
+.caret{position:fixed;width:3px;background:#e11d48;z-index:1000;pointer-events:none}
+.pal.trash{outline:3px dashed #e11d48;outline-offset:-3px;background:#fff1f2}
+.pal.trash .card{opacity:.45}
+.trashmsg{display:none;position:sticky;top:0;z-index:2;text-align:center;color:#be123c;font-weight:700;background:#ffe4e6;border-radius:8px;padding:6px;margin-bottom:6px}
+.pal.trash .trashmsg{display:block}
+.play button{padding:6px 10px}
+.say{min-height:3.4em;background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:6px 10px;font-size:.95rem;overflow-wrap:anywhere}
+.say.bad{background:#fff1f2;border-color:#fb7185;color:#9f1239}
+.say b{font-family:ui-monospace,Menlo,Consolas,"Hiragino Kaku Gothic ProN",monospace}
+.vals{display:flex;flex-wrap:wrap;gap:8px}
+.vb{border:2px solid #cbd5e1;border-radius:9px;min-width:62px;text-align:center;background:#fff;overflow:hidden;max-width:100%}
+.vb .n{background:#f1f5f9;font-size:.82rem;font-weight:700;padding:0 8px}
+.vb .x{font:700 1.15rem/1.5 ui-monospace,Menlo,Consolas,monospace;padding:1px 8px;overflow-wrap:anywhere}
+.vb .o{font-size:.72rem;color:var(--sub);min-height:1.5em;padding:0 6px}
+.vb.ch{border-color:#f59e0b}.vb.ch .n{background:#fde68a}
+.vb.ar{flex:1 1 100%;text-align:left}
+.cells{display:flex;flex-wrap:wrap;gap:3px;padding:5px 6px}
+.cell{text-align:center;min-width:34px}
+.cell i{display:block;font:normal .7rem/1.3 ui-monospace,monospace;color:#64748b}
+.cell b{display:block;border:1px solid #94a3b8;border-radius:5px;padding:1px 5px;font:700 .98rem/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fff}
+.cell.ch b{background:#fde68a;border-color:#f59e0b}
+.cell u{display:block;text-decoration:none;font:700 .74rem/1.3 ui-monospace,monospace;color:#7c3aed;min-height:1.3em}
+.outb{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:6px 10px;min-height:44px;max-height:130px;overflow:auto;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.ttw{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px}
+.tt{border-collapse:separate;border-spacing:0;font-size:.84rem;min-width:100%}
+.tt th,.tt td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 7px;text-align:center;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,"Hiragino Kaku Gothic ProN",monospace;color:#64748b;background:#fff}
+.tt th{position:sticky;top:0;background:#f1f5f9;color:var(--ink);z-index:1}
+.tt td.p{text-align:left;color:var(--ink)}
+.tt td.c{background:#fef3c7;color:#92400e;font-weight:700}
+ .tt td.y{color:#b45309}
+.tt tr{cursor:pointer}.tt tr.cur td{border-bottom:2px solid #eab308;border-top:2px solid #eab308}
+.code{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:6px 0;font:13.5px/1.65 ui-monospace,Menlo,Consolas,"Hiragino Kaku Gothic ProN",monospace;white-space:pre;overflow:auto;max-height:340px}
+.code div{padding:0 10px;min-width:max-content}.code div.now{background:#fef08a}
+.code .no{display:inline-block;width:2.2em;color:#64748b;user-select:none;-webkit-user-select:none}
+.ws .tabs{gap:4px;margin-bottom:6px}.ws .tabs button{margin:0;padding:4px 10px;font-size:.85rem}
+.big-on{position:fixed;inset:10px;z-index:900;overflow:auto;margin:0!important;box-shadow:0 0 0 100vmax rgba(15,23,42,.45)}
+.big-on .ttw,.big-on .code{max-height:calc(100vh - 130px);font-size:1.15rem}.big-on .tt{font-size:1.1rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 16px;border-radius:8px;z-index:1001;font-size:.92rem}
+</style>
+<div class="ws">
+  <div class="side pal" id="pal">
+    <div class="trashmsg">ここで放すと削除</div>
+    <div class="card"><h2>記号</h2><div id="palBlocks"></div></div>
+    <div class="card"><h2>式の部品</h2><div id="palChips"></div></div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="bar"><h2 style="margin:0!important">変数（はじめの値）</h2><span class="sp"></span><button class="sec" id="addV">＋ 変数</button><button class="sec" id="addA">＋ 配列</button></div>
+      <div class="vlist" id="vlist"></div>
+      <div id="autoV" class="muted" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <div class="bar"><h2 style="margin:0!important">フローチャート</h2><span class="sp"></span>
+        <button class="sec" id="undo" title="元に戻す (Ctrl+Z)">↶ 戻す</button><button class="sec" id="redo" title="やり直す (Ctrl+Shift+Z)">↷ やり直す</button>
+        <button class="sec" id="save">保存</button><button class="sec" id="open">開く</button><button class="sec" id="clear">全部消す</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+      <div class="canvas" id="canvas"><div id="sizer"><div id="fc"></div></div></div>
+      <div class="bar" style="margin:6px 0 0"><span class="muted" id="hint"></span><span class="sp"></span><button class="sec" id="zo" title="小さく表示">−</button><span class="mono" id="zv" style="font-size:.85rem;min-width:3.2em;text-align:center"></span><button class="sec" id="zi" title="大きく表示">＋</button><button class="sec" id="zf" title="横はばに合わせる">幅に合わせる</button></div>
+    </div>
+  </div>
+  <div class="side" id="right">
+    <div class="card">
+      <div class="bar play"><button id="play">▶ 実行</button><button class="sec" id="first" title="はじめに戻る">⏮</button><button class="sec" id="prev">◀ 戻る</button><button class="sec" id="next">1つ進む ▶</button><button class="sec" id="last" title="最後まで進む">⏭</button><span class="sp"></span><span class="mono" id="cnt" style="font-size:.85rem"></span></div>
+      <input type="range" id="seek" min="0" max="0" value="0" aria-label="ステップの位置" disabled>
+      <label style="display:flex;gap:8px;align-items:center;font-size:.82rem;color:var(--sub);margin-bottom:6px;white-space:nowrap">おそい<input type="range" id="speed" min="0" max="10" value="4" aria-label="実行の速さ">はやい</label>
+      <div class="say" id="say"></div>
+    </div>
+    <div class="card" id="inCard" hidden><h2>外部からの入力 <span class="muted" style="font-weight:400">（1行に1つ。上から順に読みます）</span></h2><textarea id="stdin" style="min-height:58px;font-family:ui-monospace,monospace"></textarea></div>
+    <div class="card"><h2>変数の中身</h2><div class="vals" id="vals"></div><h3>表示された結果</h3><div class="outb" id="outb"></div></div>
+    <div class="card" id="tabCard">
+      <div class="tabs" id="tabs"><button class="on" data-t="tr">トレース表</button><button data-t="dncl">DNCL</button><button data-t="py">Python</button><span style="flex:1"></span><button id="exp" title="CSVファイルに保存">CSV</button><button id="bigB">拡大</button></div>
+      <div id="tabBody"></div><div class="muted" id="tabNote"></div>
+    </div>
+  </div>
+</div>
+</main>
+<footer class="sim-foot">Axiom 授業用シミュレーション</footer>
+<script>
+const GLOSS = {"アルゴリズム": ["問題を解くための手順を、誰がやっても同じ結果になるように明確に並べたものです。", "同じ問題でも、アルゴリズムによって計算にかかる手間（回数）が大きく違うことがあります。"], "フローチャート": ["処理の流れを、記号と矢印で表した図です（流れ図）。上から下へ矢印にそって読みます。", "角の丸い記号は開始・終了、長方形は処理、ひし形は判断（はい・いいえで分かれる）、角を切った2つの記号ではさんだ部分は繰り返し（ループ端）、平行四辺形はデータの入出力を表します。"], "順次・分岐・反復": ["プログラムの基本となる3つの構造です。", "順次：上から順に1つずつ実行する。分岐：条件によって実行する内容を変える（もし〜なら）。反復：同じ処理をくり返す。どんなプログラムもこの3つの組み合わせで作れます。"], "変数・配列": ["変数は値を入れておく名前つきの箱、配列は複数の値を番号（添字）つきで並べて入れておく箱です。", "共通テスト用プログラム表記もPythonも、配列の添字は 0 から始まります。例：Data = [5, 8, 2] のとき Data[0] は 5、要素数(Data) は 3。"], "トレース": ["プログラムを1行ずつ順番に追いかけて、変数の値がどう変わるかを確かめることです（トレース＝たどる）。", "例：x = 3、x = x + 2 と進むと x は 3 → 5。値の変化を表にまとめたものを「トレース表」といい、思ったとおりに動かない原因（バグ）を見つけるのに役立ちます。"], "DNCL": ["大学入学共通テストなどで使われる、日本語で書くプログラムの表記方法です（共通テスト用プログラム表記）。", "「もし x < 3 ならば:」「i を 1 から 10 まで 1 ずつ増やしながら繰り返す:」のように書きます。特定のプログラミング言語に依存せず、アルゴリズムの考え方を表すための表記です。"]};
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 2) => { if (!isFinite(x)) return "—"; let s = (+x).toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); return s === "-0" ? "0" : s; };
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+/** スライダー: <input type=range id=X> と <output id=X_v> を結び付ける */
+function bindRange(id, cb, d = 2) {
+  const el = $(id), out = $(id + "_v");
+  const f = () => { if (out) out.textContent = fmt(+el.value, d); cb && cb(+el.value); };
+  el.addEventListener("input", f); f(); return el;
+}
+/** 高DPI対応キャンバス。draw(ctx,w,h) をリサイズ時にも呼ぶ */
+function makeCanvas(canvas, aspect, draw) {
+  const ctx = canvas.getContext("2d");
+  const st = { ctx, w: 0, h: 0, redraw() {} };
+  function resize() {
+    const w = canvas.clientWidth || 600, h = Math.round(w * aspect), dpr = window.devicePixelRatio || 1;
+    canvas.style.height = h + "px"; canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); st.w = w; st.h = h; st.redraw();
+  }
+  st.redraw = () => { ctx.clearRect(0, 0, st.w, st.h); draw(ctx, st.w, st.h); };
+  window.addEventListener("resize", resize); setTimeout(resize, 0); resize();
+  return st;
+}
+/** 座標平面 */
+class Plane {
+  constructor(canvas, opt, draw) {
+    this.o = Object.assign({ xmin: -10, xmax: 10, ymin: -10, ymax: 10, aspect: 0.75, grid: 1, label: 1, equal: false }, opt);
+    this.drawFn = draw; this.canvas = canvas;
+    this.st = makeCanvas(canvas, this.o.aspect, (ctx, w, h) => { this.ctx = ctx; this.w = w; this.h = h; this.fit(); this.axes(); draw && draw(this); });
+  }
+  fit() { const o = this.o; if (o.equal) { const cx = (o.xmin + o.xmax) / 2, cy = (o.ymin + o.ymax) / 2; const s = Math.min(this.w / (o.xmax - o.xmin), this.h / (o.ymax - o.ymin)); this.sx = this.sy = s; this.cx0 = this.w / 2 - cx * s; this.cy0 = this.h / 2 + cy * s; } else { this.sx = this.w / (o.xmax - o.xmin); this.sy = this.h / (o.ymax - o.ymin); this.cx0 = -o.xmin * this.sx; this.cy0 = o.ymax * this.sy; } }
+  X(x) { return this.cx0 + x * this.sx; } Y(y) { return this.cy0 - y * this.sy; }
+  ix(px) { return (px - this.cx0) / this.sx; } iy(py) { return (this.cy0 - py) / this.sy; }
+  get x0() { return this.ix(0); } get x1() { return this.ix(this.w); } get y0() { return this.iy(this.h); } get y1() { return this.iy(0); }
+  redraw() { this.st.redraw(); }
+  axes() {
+    const c = this.ctx, o = this.o; if (o.noaxes) return; c.save(); c.lineWidth = 1;
+    const g = o.grid;
+    if (g) { c.strokeStyle = "#eef2f7"; c.beginPath();
+      for (let x = Math.ceil(this.x0 / g) * g; x <= this.x1; x += g) { c.moveTo(this.X(x), 0); c.lineTo(this.X(x), this.h); }
+      const gy = o.gridY || g; for (let y = Math.ceil(this.y0 / gy) * gy; y <= this.y1; y += gy) { c.moveTo(0, this.Y(y)); c.lineTo(this.w, this.Y(y)); }
+      c.stroke(); }
+    c.strokeStyle = "#94a3b8"; c.beginPath(); c.moveTo(0, this.Y(0)); c.lineTo(this.w, this.Y(0)); c.moveTo(this.X(0), 0); c.lineTo(this.X(0), this.h); c.stroke();
+    if (o.label) { c.fillStyle = "#94a3b8"; c.font = "11px sans-serif"; const L = o.label === true ? g : o.label;
+      c.textAlign = "center"; c.textBaseline = "top";
+      for (let x = Math.ceil(this.x0 / L) * L; x <= this.x1; x += L) if (Math.abs(x) > 1e-9) c.fillText(fmt(x), this.X(x), this.Y(0) + 3);
+      c.textAlign = "right"; c.textBaseline = "middle";
+      const Ly = o.labelY || L; for (let y = Math.ceil(this.y0 / Ly) * Ly; y <= this.y1; y += Ly) if (Math.abs(y) > 1e-9) c.fillText(fmt(y), this.X(0) - 4, this.Y(y));
+      c.fillText("O", this.X(0) - 4, this.Y(0) + 8); }
+    c.restore();
+  }
+  fn(f, color = "#2563eb", lw = 2.5, a, b) {
+    const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; c.beginPath(); let pen = false;
+    const xa = a ?? this.x0, xb = b ?? this.x1, n = 600;
+    for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, y = f(x);
+      if (!isFinite(y) || Math.abs(this.Y(y)) > 1e5) { pen = false; continue; }
+      pen ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y)); pen = true; }
+    c.stroke(); c.restore();
+  }
+  line(x1, y1, x2, y2, color = "#334155", lw = 1.5, dash) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = lw; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(this.X(x1), this.Y(y1)); c.lineTo(this.X(x2), this.Y(y2)); c.stroke(); c.restore(); }
+  dot(x, y, color = "#e11d48", r = 5, label) { const c = this.ctx; c.save(); c.fillStyle = color; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); if (label) { c.font = "bold 13px sans-serif"; c.fillText(label, this.X(x) + 7, this.Y(y) - 7); } c.restore(); }
+  text(s, x, y, color = "#1f2937", font = "13px sans-serif", align = "left") { const c = this.ctx; c.save(); c.fillStyle = color; c.font = font; c.textAlign = align; c.fillText(s, this.X(x), this.Y(y)); c.restore(); }
+  arrow(x1, y1, x2, y2, color = "#2563eb", lw = 2.5) { const c = this.ctx, X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2), a = Math.atan2(Y2 - Y1, X2 - X1), L = 11;
+    c.save(); c.strokeStyle = c.fillStyle = color; c.lineWidth = lw; c.beginPath(); c.moveTo(X1, Y1); c.lineTo(X2, Y2); c.stroke();
+    if (Math.hypot(X2 - X1, Y2 - Y1) > 3) { c.beginPath(); c.moveTo(X2, Y2); c.lineTo(X2 - L * Math.cos(a - .4), Y2 - L * Math.sin(a - .4)); c.lineTo(X2 - L * Math.cos(a + .4), Y2 - L * Math.sin(a + .4)); c.fill(); } c.restore(); }
+  /** ドラッグ可能な点: pts = [{x,y,...}], onMove(p) */
+  draggable(pts, onMove, rad = 14) {
+    let cur = null; const cv = this.canvas;
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener("pointerdown", (e) => { const [px, py] = pos(e); cur = pts.find(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) || null; if (cur) cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { const [px, py] = pos(e); if (!cur) { cv.style.cursor = pts.some(p => !p.fixed && Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < rad) ? "grab" : "default"; return; } cur.x = this.ix(px); cur.y = this.iy(py); onMove && onMove(cur); this.redraw(); });
+    cv.addEventListener("pointerup", () => cur = null);
+  }
+}
+
+// ---- 用語の説明ボタン ----
+function showTerm(t) {
+  const g = (typeof GLOSS !== "undefined" && GLOSS[t]) || ["説明が見つかりません。", ""];
+  const ov = document.createElement("div"); ov.className = "term-ov";
+  ov.innerHTML = `<div class="term-box" role="dialog" aria-label="${t}"><h2>📖 ${t}</h2><p>${g[0]}</p>${g[1] ? `<div class="ex">${g[1]}</div>` : ""}<div style="text-align:right;margin-top:12px"><button class="sec" data-close>閉じる</button></div></div>`;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+  const esc = e => { if (e.key === "Escape") close(); };
+  ov.onclick = e => { if (e.target === ov || e.target.hasAttribute("data-close")) close(); };
+  document.addEventListener("keydown", esc); document.body.appendChild(ov);
+}
+function initTerms(root = document) {
+  root.querySelectorAll(".term-chip[data-term]").forEach(b => b.onclick = () => showTerm(b.dataset.term));
+  root.querySelectorAll("[data-term]:not(.term-chip):not([data-term-done])").forEach(el => {
+    el.setAttribute("data-term-done", "1"); const b = document.createElement("button"); b.className = "qbtn"; b.type = "button"; b.textContent = "?"; b.title = el.dataset.term + " の説明";
+    b.onclick = e => { e.stopPropagation(); e.preventDefault(); showTerm(el.dataset.term); }; el.after(b);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => initTerms());
+
+</script>
+<script>
+"use strict";
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+class AErr extends Error {}
+const fail = m => { throw new AErr(m); };
+// ================= 式の読み取り =================
+const FN = { 要素数: [1, 1, "len"], 整数: [1, 1, "int"], 切り捨て: [1, 1, "math.floor"], 乱数: [0, 2, "random.random"], 絶対値: [1, 1, "abs"], 平方根: [1, 1, "math.sqrt"], 文字列: [1, 1, "str"], 二進: [1, 1, "bin"] };
+const FALIAS = { len: "要素数", int: "整数", abs: "絶対値", str: "文字列" };
+const KW = { かつ: "and", または: "or", and: "and", or: "or", not: "not", でない: "not" };
+const PYKW = "False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print input len int abs str range format math random".split(" ");
+const ID = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+const nameErr = n => !ID.test(n) ? "変数名は、文字で始めて文字・数字・_ だけで書きます" : (KW[n] || FN[n] || PYKW.includes(n)) ? `「${n}」は特別な意味の言葉なので変数名に使えません` : "";
+function lex(src) {
+  const T = []; let i = 0;
+  const N = c => c >= "！" && c <= "～" ? String.fromCharCode(c.charCodeAt(0) - 0xFEE0) : ({ "　": " ", "×": "*", "−": "-", "、": ",", "≤": "≦", "≥": "≧" }[c] || c);
+  while (i < src.length) {
+    const c = N(src[i]), s = i;
+    if (/\s/.test(c)) { i++; continue; }
+    const q = { '"': '"', "'": "'", "「": "」", "“": "”" }[c];
+    if (q) { let j = i + 1; while (j < src.length && src[j] !== q && !(q === '"' && N(src[j]) === '"')) j++; if (j >= src.length) fail("文字列の終わりの記号（" + q + "）がありません"); T.push({ t: "s", v: src.slice(i + 1, j), s, e: j + 1 }); i = j + 1; continue; }
+    if (/[0-9.]/.test(c)) { let j = i, b = ""; while (j < src.length && /[0-9.]/.test(N(src[j]))) b += N(src[j++]); if (!/^(\d+\.?\d*|\.\d+)$/.test(b)) fail(`数「${b}」の書き方が正しくありません`); T.push({ t: "n", v: +b, s, e: j }); i = j; continue; }
+    if (/[\p{L}_]/u.test(c)) { let j = i, b = ""; while (j < src.length && /[\p{L}\p{N}_]/u.test(N(src[j]))) b += N(src[j++]); T.push(KW[b] ? { t: "o", v: KW[b], s, e: j } : { t: "i", v: b, s, e: j }); i = j; continue; }
+    const two = c + (i + 1 < src.length ? N(src[i + 1]) : ""), M2 = { "==": "==", "!=": "!=", "<=": "<=", ">=": ">=", "**": "**", "//": "÷" };
+    if (M2[two]) { T.push({ t: "o", v: M2[two], s, e: i += 2 }); continue; }
+    const M1 = { "≠": "!=", "≦": "<=", "≧": ">=" }[c] || c;
+    if (M1 === "=") fail("「等しい」は == と書きます");
+    if (M1.length === 2 || "+-*/÷%<>()[],".includes(M1)) { T.push({ t: "o", v: M1, s, e: ++i }); continue; }
+    fail(`「${src[i]}」は式の中で使えません`);
+  }
+  return T;
+}
+const PR = { or: 1, and: 2, "==": 4, "!=": 4, "<": 4, ">": 4, "<=": 4, ">=": 4, "+": 5, "-": 5, "*": 6, "/": 6, "÷": 6, "%": 6, "**": 8 };
+function parser(src) {
+  const T = lex(src); let p = 0; const pk = () => T[p] && T[p].t === "o" ? T[p].v : null;
+  const need = v => { if (pk() !== v) fail(`「${v}」が足りません`); p++; };
+  function bin(min) {
+    let l;
+    if (pk() === "not") { p++; l = { k: "u", op: "not", x: bin(4) }; }
+    else if (pk() === "-" || pk() === "+") { const op = T[p++].v, x = bin(7); l = op === "-" ? { k: "u", op: "-", x } : x; }
+    else l = post();
+    for (;;) { const o = pk(), pr = PR[o]; if (!pr || pr < min) return l; p++;
+      const r = bin(o === "**" ? 7 : pr + 1); l = { k: "b", op: o, l, r };
+      if (pr === 4 && PR[pk()] === 4) fail("比べる記号は1つずつ使い、and（かつ）でつなぎます"); }
+  }
+  function args(end) { const a = []; if (pk() === end) { p++; return a; } for (;;) { a.push(bin(1)); if (pk() === ",") { p++; continue; } need(end); return a; } }
+  function post() {
+    const t = T[p++]; if (!t) fail("式が途中で終わっています"); let n;
+    if (t.t === "n") n = { k: "n", v: t.v }; else if (t.t === "s") n = { k: "s", v: t.v };
+    else if (t.t === "i") {
+      if (pk() === "(") { const f = FALIAS[t.v] || t.v, d = Object.hasOwn(FN, f) && FN[f]; if (!d) fail(`「${t.v}」という関数はありません`); p++; const a = args(")"); if (a.length < d[0] || a.length > d[1] || (f === "乱数" && a.length === 1)) fail(`${f}( ) の中に入れる値の個数が違います`); n = { k: "c", f, a }; }
+      else { const e = nameErr(t.v); if (e) fail(FN[t.v] ? `${t.v} の後ろに ( ) が必要です` : e); n = { k: "v", name: t.v }; } }
+    else if (t.v === "(") { n = bin(1); need(")"); } else if (t.v === "[") n = { k: "l", a: args("]") };
+    else fail(`「${t.v}」の前に値が必要です`);
+    while (pk() === "[") { p++; const a = args("]"); if (!a.length) fail("[ ] の中に番号（添字）を入れてください"); for (const x of a) n = { k: "x", o: n, i: x }; }
+    return n;
+  }
+  const end = () => { if (p < T.length) { const t = T[p]; fail(t.t === "o" ? `「${t.v}」の位置が正しくありません` : "値と値の間に + や == などの記号が必要です"); } };
+  return { one() { const r = bin(1); end(); return r; }, many() { const a = [bin(1)]; while (pk() === ",") { p++; a.push(bin(1)); } end(); return a; } };
+}
+function parseSlot(s, mode) {
+  if (mode === "text") return s;
+  if (!s.trim()) fail("空らんをうめてください");
+  if (mode === "args") return parser(s).many();
+  if (mode === "val") { const a = parser(s).many(); return a.length > 1 ? { k: "l", a } : a[0]; }
+  const a = parser(s).one();
+  if (mode === "name") { if (a.k !== "v") fail("ここには変数の名前だけを入れます"); }
+  if (mode === "lv") { let b = a; while (b.k === "x") b = b.o; if (b.k !== "v") fail("左側には変数の名前を入れます"); }
+  return a;
+}
+// ================= 計算 =================
+const isA = Array.isArray, num = v => typeof v === "number";
+const tname = v => isA(v) ? "配列" : typeof v === "string" ? "文字列" : typeof v === "boolean" ? "真偽" : "数";
+const show = (v, q) => isA(v) ? "[" + v.map(x => show(x, 1)).join(", ") + "]" : typeof v === "string" ? (q ? `"${v}"` : v) : typeof v === "boolean" ? (v ? "真" : "偽") : Number.isInteger(v) ? String(v) : String(+v.toPrecision(12));
+const truth = v => typeof v === "boolean" ? v : num(v) ? v !== 0 : isA(v) || typeof v === "string" ? v.length > 0 : !!v;
+const eq = (a, b) => isA(a) && isA(b) ? a.length === b.length && a.every((x, i) => eq(x, b[i])) : (typeof a === "boolean" ? +a : a) === (typeof b === "boolean" ? +b : b);
+const lim = v => (isA(v) || typeof v === "string") && v.length > 2000 ? fail("データが大きくなりすぎました（2000個まで）") : num(v) && !isFinite(v) ? fail("数が大きくなりすぎました") : v;
+function chkIx(o, i) { if (!isA(o) && typeof o !== "string") fail(`配列ではないもの（${show(o)}）に [ ] は使えません`); if (!Number.isInteger(i)) fail(`添字は整数にします（いまは ${show(i, 1)}）`); if (i < 0 || i >= o.length) fail(o.length ? `添字 ${i} は範囲の外です（使えるのは 0 〜 ${o.length - 1}）` : `配列が空なので、添字 ${i} の値はありません`); }
+function ev(a, E) {
+  switch (a.k) {
+    case "n": case "s": return a.v;
+    case "v": return E.has(a.name) ? E.get(a.name) : fail(`変数「${a.name}」にはまだ値が入っていません`);
+    case "l": return a.a.map(x => ev(x, E));
+    case "x": { const o = ev(a.o, E), i = ev(a.i, E); chkIx(o, i); return o[i]; }
+    case "u": { const x = ev(a.x, E); if (a.op === "not") return !truth(x); if (!num(x)) fail(`${tname(x)}にマイナスはつけられません`); return -x; }
+    case "c": { const v = a.a.map(x => ev(x, E)), x = v[0], n = () => num(x) ? x : fail(`${a.f}( ) には数を入れます`);
+      switch (a.f) {
+        case "要素数": return isA(x) || typeof x === "string" ? x.length : fail("要素数( ) には配列を入れます");
+        case "整数": { if (num(x)) return Math.trunc(x); if (typeof x === "string" && /^\s*[-+]?\d+\s*$/.test(x)) return +x; return fail(`${show(x, 1)} は整数にできません`); }
+        case "切り捨て": return Math.floor(n()); case "絶対値": return Math.abs(n()); case "平方根": return n() < 0 ? fail("負の数の平方根は計算できません") : Math.sqrt(x);
+        case "文字列": return show(x); case "二進": return Number.isInteger(x) ? x.toString(2) : fail("二進( ) には整数を入れます");
+        case "乱数": if (!v.length) return Math.random(); if (!v.every(Number.isInteger) || v[0] > v[1]) fail("乱数(a, b) は a ≦ b の整数にします"); return v[0] + Math.floor(Math.random() * (v[1] - v[0] + 1));
+      } }
+    case "b": { const o = a.op, l = ev(a.l, E);
+      if (o === "and") return truth(l) ? ev(a.r, E) : l; if (o === "or") return truth(l) ? l : ev(a.r, E);
+      const r = ev(a.r, E);
+      if (o === "==") return eq(l, r); if (o === "!=") return !eq(l, r);
+      const s2 = typeof l === "string" && typeof r === "string";
+      if (PR[o] === 4) { if (!(num(l) && num(r)) && !s2) fail(`${tname(l)}と${tname(r)}の大小は比べられません`); return o === "<" ? l < r : o === ">" ? l > r : o === "<=" ? l <= r : l >= r; }
+      if (o === "+" && (s2 || (isA(l) && isA(r)))) return lim(l.concat(r));
+      if (o === "*" && isA(l) && Number.isInteger(r)) { if (r * l.length > 2000) fail("データが大きくなりすぎました（2000個まで）"); return Array.from({ length: Math.max(0, r) }, () => l).flat(1); }
+      if (!num(l) || !num(r)) fail(`${tname(l)}と${tname(r)}で ${o} の計算はできません` + (o === "+" ? "（文字をつなぐときは 文字列( ) を使います）" : ""));
+      if ("/÷%".includes(o) && r === 0) fail("0 で割ることはできません");
+      return lim(o === "+" ? l + r : o === "-" ? l - r : o === "*" ? l * r : o === "/" ? l / r : o === "÷" ? Math.floor(l / r) : o === "%" ? ((l % r) + r) % r : Math.pow(l, r)); }
+  }
+}
+// ================= 式 → 文字（lang: d=DNCL, p=Python） =================
+const lit = a => a.k === "n" ? a.v : a.k === "u" && a.op === "-" && a.x.k === "n" ? -a.x.v : null;
+function pr(a, L, E, min = 0) {
+  const w = (s, p) => p < min ? `(${s})` : s, val = v => { const s = show(v, 1); return num(v) && v < 0 && min > 5 ? `(${s})` : s; };
+  switch (a.k) {
+    case "n": return String(a.v); case "s": return L === "p" ? JSON.stringify(a.v) : `"${a.v}"`;
+    case "v": if (E && E.has(a.name) && !isA(E.get(a.name))) return val(E.get(a.name)); return a.name;
+    case "l": return "[" + a.a.map(x => pr(x, L, E)).join(", ") + "]";
+    case "x": { if (E) { const v = ev(a, E); if (!isA(v)) return val(v); } if (L === "p") return pr(a.o, L, E, 9) + `[${pr(a.i, L, E)}]`; const ix = []; let b = a; while (b.k === "x") { ix.unshift(pr(b.i, L, E)); b = b.o; } return pr(b, L, E, 9) + `[${ix.join(", ")}]`; }
+    case "u": return a.op === "not" ? w("not " + pr(a.x, L, E, 4), 3) : w("-" + pr(a.x, L, E, 7), 7);
+    case "c": { const g = a.a.map(x => pr(x, L, E));
+      if (L !== "p") { if (a.f === "乱数" && g.length && !E) { const x = lit(a.a[0]), y = lit(a.a[1]), n = x != null && y != null ? String(y - x + 1) : `(${pr(a.a[1], L, E, 5)} - ${pr(a.a[0], L, E, 6)} + 1)`; return x === 0 ? `整数(乱数() * ${n})` : w(`整数(乱数() * ${n}) + ${pr(a.a[0], L, E, 6)}`, 5); } return `${a.f}(${g.join(", ")})`; }
+      if (a.f === "二進") return `format(${g[0]}, "b")`; if (a.f === "乱数" && g.length) return `random.randint(${g.join(", ")})`; return `${FN[a.f][2]}(${g.join(", ")})`; }
+    case "b": { const q = PR[a.op], pw = a.op === "**"; return w(`${pr(a.l, L, E, pw ? 9 : q)} ${L === "p" && a.op === "÷" ? "//" : a.op} ${pr(a.r, L, E, pw ? 7 : q + 1)}`, q); }
+  }
+}
+function walk(a, f) { if (!a || typeof a !== "object") return; if (isA(a)) return a.forEach(x => walk(x, f)); f(a); for (const k of ["l", "r", "x", "o", "i", "a"]) if (a[k] && typeof a[k] === "object") walk(a[k], f); }
+const hasRand = a => { let r = false; walk(a, n => { if (n.k === "c" && n.f === "乱数") r = true; }); return r; };
+/** 例: "x + 1" → "3 + 1 → 4" の途中式 */
+function process(a, E, v) { const s0 = pr(a, "d"), out = [s0]; if (!hasRand(a)) { try { const s1 = pr(a, "d", E); if (s1 !== s0) out.push(s1); } catch (e) { } } const s2 = show(v, 1); if (s2 !== out[out.length - 1]) out.push(s2); return out; }
+const flow = a => a.map(s => `<b>${esc(s)}</b>`).join(" → ");
+// ================= 記号の種類 =================
+// 部品: 文字列 / [欄の名前, 種類, 入力のめやす] / {sel}
+const DEF = {
+  set: { c: "var", sh: "box", p: "代入（処理）", h: [["a", "lv", "変数"], "＝", ["b", "val", "値や式"]] },
+  inc: { c: "var", sh: "box", p: "増やす・減らす", h: [["a", "lv", "変数"], "を", ["b", "expr", "値"], { sel: "d", o: ["増やす", "減らす"] }] },
+  aset: { c: "arr", sh: "box", p: "□番目に代入", h: [["a", "name", "配列"], "[", ["i", "expr", "番号"], "] ＝", ["b", "val", "値や式"]] },
+  push: { c: "arr", sh: "box", p: "最後に追加", h: [["a", "name", "配列"], "の最後に", ["b", "val", "値"], "を追加"] },
+  inp: { c: "io", sh: "para", p: "入力", h: [["a", "lv", "変数"], "を入力"] },
+  out: { c: "io", sh: "disp", p: "表示", h: [["b", "args", "変数, \"文字\""], "を表示"] },
+  if: { c: "if", sh: "dia", p: "判断（もし〜）", h: [["c", "expr", "条件"], "？"] },
+  for: { c: "loop", sh: "top", p: "回数で繰り返す", h: [["v", "name", "変数"], "を", ["b", "expr", "値"], "から", ["e", "expr", "値"], "まで", ["s", "expr", "1"], "ずつ", { sel: "d", o: ["増やし", "減らし"] }, "ながら"] },
+  while: { c: "loop", sh: "dia", p: "〜の間 繰り返す", h: [["c", "expr", "続ける条件"], "？"] },
+  until: { c: "loop", sh: "dia", p: "〜まで 繰り返す", h: [["c", "expr", "終わる条件"], "？"] },
+};
+const PAL = [["順次", ["set", "inc", "inp", "out"]], ["配列", ["aset", "push"]], ["分岐", ["if"]], ["反復", ["for", "while", "until"]]];
+/** 記号の輪郭（左上 x,y・幅 w・高さ h） */
+function shape(k, x, y, w, h) {
+  const P = a => "M" + a.map(([i, j]) => `${x + i} ${y + j}`).join("L") + "Z", c = Math.min(12, h / 3);
+  return k === "dia" ? P([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]) : k === "para" ? P([[c, 0], [w, 0], [w - c, h], [0, h]]) : k === "top" ? P([[c, 0], [w - c, 0], [w, c], [w, h], [0, h], [0, c]]) : k === "bot" ? P([[0, 0], [w, 0], [w, h - c], [w - c, h], [c, h], [0, h - c]])
+    : k === "disp" ? `M${x + c} ${y}H${x + w - c}A${c} ${h / 2} 0 0 1 ${x + w - c} ${y + h}H${x + c}L${x} ${y + h / 2}Z` : k === "end" ? `M${x + h / 2} ${y}H${x + w - h / 2}A${h / 2} ${h / 2} 0 0 1 ${x + w - h / 2} ${y + h}H${x + h / 2}A${h / 2} ${h / 2} 0 0 1 ${x + h / 2} ${y}Z` : P([[0, 0], [w, 0], [w, h], [0, h]]);
+}
+const CHIPS = [["計算", [["＋", " + "], ["−", " - "], ["×", " * "], ["／", " / "], ["÷ 商", " ÷ "], ["% 余り", " % "], ["** べき", " ** "], ["( )", "(|)"]]], ["くらべる・つなぐ", [["== 等しい", " == "], ["≠", " != "], ["＜", " < "], ["≦", " <= "], ["＞", " > "], ["≧", " >= "], ["and かつ", " and "], ["or または", " or "], ["not でない", " not "]]], ["値・関数", [["\"文字\"", "\"|\""], ["[ ] 番目", "[|]"], ["要素数", "要素数(|)"], ["乱数(1, 6)", "乱数(1, 6)"], ["整数", "整数(|)"], ["平方根", "平方根(|)"], ["絶対値", "絶対値(|)"], ["文字列", "文字列(|)"], ["二進", "二進(|)"]]]];
+// ================= データ =================
+let S = { vars: [], prog: [], stdin: "" }, uid = 1;
+const KEY = "axiom-flowchart-v1";
+function mk(t) {
+  const b = { id: uid++, t, f: {} };
+  for (const h of DEF[t].h) if (isA(h)) b.f[h[0]] = ""; else if (h.sel) b.f[h.sel] = h.o[0];
+  if (t === "for") b.f.s = "1"; if (t === "inc") b.f.b = "1"; if (t === "if") b.br = [[], []]; else if (DEF[t].c === "loop") b.br = [[]]; return b;
+}
+const bodies = b => b.br || [];
+function each(f, list = S.prog) { list.forEach((b, i) => { f(b, list, i); bodies(b).forEach(x => each(f, x)); }); }
+function find(id) { let r = null; each((b, list, i) => { if (b.id === id) r = { b, list, i }; }); return r; }
+function getBody(bid, br) { if (!bid) return S.prog; const r = find(+bid); return r && bodies(r.b)[+br]; }
+const slots = b => DEF[b.t].h.filter(isA).map(h => ({ b, key: h[0], mode: h[1], get: () => b.f[h[0]], set: v => b.f[h[0]] = v }));
+function clean(o) { // 保存データの読み込み（知っている項目だけを取り出す）
+  if (!o || typeof o !== "object" || !isA(o.prog) || !isA(o.vars)) throw 0; let n = 0; const str = v => typeof v === "string" ? v.slice(0, 5000) : "";
+  const cb = (x, dep) => { if (++n > 3000 || dep > 40 || !x || !Object.hasOwn(DEF, x.t)) throw 0; const b = mk(x.t); for (const k in b.f) b.f[k] = str(x.f && x.f[k]);
+    for (const h of DEF[x.t].h) if (h.sel && !h.o.includes(b.f[h.sel])) b.f[h.sel] = h.o[0];
+    if (b.br) b.br = b.br.map((_, i) => ((isA(x.br) && x.br[i]) || []).map(z => cb(z, dep + 1))); return b; };
+  const seen = new Set();
+  return { vars: o.vars.map(v => ({ name: str(v.name), init: str(v.init), arr: !!v.arr })).filter(v => !nameErr(v.name) && !seen.has(v.name) && seen.add(v.name)), prog: o.prog.map(x => cb(x, 0)), stdin: str(o.stdin) };
+}
+let hist = [], hp = -1;
+function commit() { const j = JSON.stringify(S); if (hist[hp] !== j) { hist = hist.slice(Math.max(0, hp - 150), hp + 1); hist.push(j); hp = hist.length - 1; } try { localStorage.setItem(KEY, j); } catch (e) { } histBtn(); }
+function histBtn() { $("undo").disabled = hp <= 0; $("redo").disabled = hp >= hist.length - 1; }
+function go(d) { if (hist[hp + d] === undefined) return; hp += d; S = clean(JSON.parse(hist[hp])); try { localStorage.setItem(KEY, hist[hp]); } catch (e) { } $("stdin").value = S.stdin; renderAll(); histBtn(); }
+let toastT; function toast(m) { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = m; document.body.appendChild(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), 2800); }
+// ================= 画面の組み立て =================
+const mctx = document.createElement("canvas").getContext("2d"); const FONT = '14px ui-monospace, Menlo, Consolas, "Hiragino Kaku Gothic ProN", monospace';
+const tw = s => { mctx.font = FONT; return mctx.measureText(s).width; };
+const fit = el => el.style.width = Math.min(560, Math.max(el.classList.contains("vi") ? 48 : 40, tw(el.value || el.placeholder) + 22)) + "px";
+let sel = null, lastSlot = null;
+function mkSlot(b, key, mode, ph, get, set) {
+  const el = document.createElement("input"); el.type = "text"; el.className = "slot"; el.value = get(); el.placeholder = ph; el.dataset.b = b.id; el.dataset.k = key; el.dataset.m = mode; el.autocomplete = "off"; el.autocapitalize = "off"; el.spellcheck = false; el.setAttribute("aria-label", ph);
+  el.oninput = () => { set(el.value); fit(el); mark(el); layout(); edited(); }; el.onchange = commit; el.onfocus = () => { lastSlot = el; select(b.id); }; fit(el); mark(el); return el;
+}
+function mark(el, strict) { let m = ""; if (el.value.trim() || strict) try { parseSlot(el.value, el.dataset.m); } catch (e) { m = e.message; } el.classList.toggle("err", !!m); el.title = m; return m; }
+const btn = (t, title, f) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = title; b.setAttribute("aria-label", title); b.onclick = e => { e.stopPropagation(); f(); }; return b; };
+let N = new Map(), ins = null, zoom = 1, GAPS = [];
+function mkNode(key, cls, id, p) { const h = document.createElement("div"); h.className = "hd " + cls; h.dataset.id = id; h.dataset.p = p; const i = document.createElement("span"); i.className = "in"; h.appendChild(i); N.set(key, h); $("fc").appendChild(h); h.in = i; return h; }
+function mkBlock(b) {
+  const d = DEF[b.t], h = mkNode(b.id + ":0", "c-" + d.c, b.id, 0); h.tabIndex = 0; h.setAttribute("role", "group"); h.setAttribute("aria-label", d.p + "の記号");
+  for (const x of d.h) {
+    if (typeof x === "string") { const s = document.createElement("span"); s.textContent = x; h.in.appendChild(s); }
+    else if (isA(x)) h.in.appendChild(mkSlot(b, x[0], x[1], x[2], () => b.f[x[0]], v => b.f[x[0]] = v));
+    else { const s = document.createElement("select"); s.setAttribute("aria-label", x.o.join("・")); s.innerHTML = x.o.map(o => `<option${b.f[x.sel] === o ? " selected" : ""}>${o}</option>`).join(""); s.onchange = () => { b.f[x.sel] = s.value; edited(); commit(); }; h.in.appendChild(s); }
+  }
+  const t = document.createElement("span"); t.className = "tl"; t.append(btn("複製", "複製", () => dup(b.id)), btn("✕", "削除", () => del(b.id))); h.appendChild(t);
+  if (b.t === "for") mkNode(b.id + ":e", "c-loop", b.id, "e").in.textContent = "ここまで繰り返す";
+  bodies(b).forEach(x => x.forEach(mkBlock));
+}
+function renderProg() {
+  $("fc").innerHTML = '<svg id="lines" aria-hidden="true"></svg>'; N = new Map(); mkNode("S:0", "c-end end", "S", 0).in.textContent = "開始"; S.prog.forEach(mkBlock); mkNode("E:0", "c-end end", "E", 0).in.textContent = "終了"; lastSlot = null; if (ins && !getBody(ins.bid, ins.br)) ins = null;
+  GAPS = []; const g = (list, bid, br) => { for (let i = 0; i <= list.length; i++) { const b = document.createElement("button"); b.type = "button"; b.className = "gap"; b.textContent = "＋"; b.title = "ここに記号を入れる"; b.setAttribute("aria-label", "ここに記号を入れる"); const o = { el: b, bid, br, i }; b.onclick = () => { ins = ins && ins.bid === bid && ins.br === br && ins.i === i ? null : { bid, br, i }; select(null, true); }; GAPS.push(o); $("fc").appendChild(b); if (list[i]) bodies(list[i]).forEach((x, k) => g(x, list[i].id, k)); } }; g(S.prog, "", 0);
+  layout(); select(sel, true);
+}
+// ---- 自動配置：各部分の「流れ線からの左右の幅」と高さを下から順に求め、上から順に置く ----
+const G = 40;
+function layout() {
+  const M = new Map(), sz = (id, p, k) => { const h = N.get(id + ":" + p), w = h.in.offsetWidth, t = h.in.offsetHeight; const r = k === "dia" ? { w: Math.round(w * 1.42 + 26), h: Math.round(t * 2.2 + 26) } : { w: w + (k === "box" ? 24 : 44), h: t + 16 }; if (k === "end") r.w = 96; r.k = k; r.el = h; M.set(id + ":" + p, r); return r; };
+  const ms = l => { const r = { L: 16, R: 16, H: G, it: [] }; for (const b of l) { const m = mb(b); r.it.push(m); r.L = Math.max(r.L, m.L); r.R = Math.max(r.R, m.R); r.H += m.H + G; } return r; };
+  const mb = b => { const n = sz(b.id, 0, DEF[b.t].sh), q = bodies(b).map(ms), w = n.w / 2; let r = { b, n, q };
+    if (b.t === "if") { const [y, o] = q, ox = Math.max(w + 22, y.R + o.L + 14, w + 8 + o.L * 0); r.ox = ox; r.L = Math.max(w, y.L); r.R = Math.max(ox + o.R); r.bh = Math.max(y.H, o.H); r.H = n.h + r.bh; }
+    else if (b.t === "for") { r.e = sz(b.id, "e", "bot"); r.e.w = Math.max(r.e.w, Math.min(n.w, 260)); r.L = r.R = Math.max(w, r.e.w / 2); r.L = Math.max(r.L, q[0].L); r.R = Math.max(r.R, q[0].R); r.H = n.h + q[0].H + r.e.h; }
+    else if (b.t === "while") { r.l = Math.max(w, q[0].L) + 20; r.r = Math.max(w, q[0].R) + 20; r.L = r.l + 4; r.R = r.r + 4; r.H = n.h + q[0].H + 34; }
+    else if (b.t === "until") { r.l = Math.max(w, q[0].L) + 20; r.L = r.l + 4; r.R = Math.max(w, q[0].R); r.H = q[0].H + n.h + 12; }
+    else { r.L = r.R = w; r.H = n.h; } return r; };
+  const root = ms(S.prog), st = sz("S", 0, "end"), en = sz("E", 0, "end"), pad = 26, W = Math.max(root.L, 60) + Math.max(root.R, 60) + pad * 2, H = st.h + en.h + root.H + pad * 2; let sv = "", ln = "";
+  const node = (m, x, y) => { const s = m.el.style; s.left = x - m.w / 2 + "px"; s.top = y + "px"; s.width = m.w + "px"; s.height = m.h + "px"; const c = [...m.el.classList].find(c => c.startsWith("c-")); sv += `<g class="${c}"><path class="shp" data-n="${m.el.dataset.id}:${m.el.dataset.p}" d="${shape(m.k, x - m.w / 2, y, m.w, m.h)}"/></g>`; };
+  const L = (d, arrow = true) => ln += `<path class="ln" d="M${d}"${arrow ? ' marker-end="url(#ah)"' : ""}/>`, T = (s, x, y, a = "start") => ln += `<text x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+  let gi = 0; const gap = (x, y) => { const g = GAPS[gi++]; g.x = x; g.y = y; g.el.style.left = x + "px"; g.el.style.top = y + "px"; };
+  // seq: x=流れ線, y=上端。last=最後の線の先に矢じりを付けるか
+  const seq = (m, x, y, last = true) => { m.it.forEach(b => { L(`${x} ${y}V${y + G}`); gap(x, y + G / 2 - 3); y += G; blk(b, x, y); y += b.H; }); L(`${x} ${y}V${y + G}`, last); gap(x, y + G / 2 - 3); return y + G; };
+  const blk = (m, x, y) => { const n = m.n, t = m.b.t;
+    if (t === "if") { node(n, x, y); const y1 = y + n.h, yb = y1 + m.bh, my = y + n.h / 2; T("はい", x + 8, y1 + 13); T("いいえ", x + n.w / 2 + 2, my - 6); const e = seq(m.q[0], x, y1, false); if (e < yb) L(`${x} ${e}V${yb}`, false);
+      L(`${x + n.w / 2} ${my}H${x + m.ox}V${y1}`, false); const f = seq(m.q[1], x + m.ox, y1, false); L(`${x + m.ox} ${f}V${yb}H${x + 1}`); }
+    else if (t === "for") { node(n, x, y); const e = seq(m.q[0], x, y + n.h); node(m.e, x, e); }
+    else if (t === "while") { node(n, x, y); const y1 = y + n.h, my = y + n.h / 2; T("はい", x + 8, y1 + 13); T("いいえ", x + n.w / 2 + 2, my - 6); const e = seq(m.q[0], x, y1, false); L(`${x} ${e}V${e + 8}H${x - m.l}V${y - 9}H${x - 1}`); L(`${x + n.w / 2} ${my}H${x + m.r}V${e + 24}H${x}V${e + 34}`, false); }
+    else if (t === "until") { L(`${x} ${y}V${y + 12}`, false); const e = seq(m.q[0], x, y + 12); node(n, x, e); const my = e + n.h / 2; T("いいえ", x - n.w / 2 - 2, my - 6, "end"); T("はい", x + 8, e + n.h + 13); L(`${x - n.w / 2} ${my}H${x - m.l}V${y + 6}H${x - 1}`); }
+    else node(n, x, y); };
+  const x0 = Math.max(root.L, 60) + pad; node(st, x0, pad); const ye = seq(root, x0, pad + st.h); node(en, x0, ye);
+  const v = $("lines"); v.setAttribute("width", W); v.setAttribute("height", H); v.innerHTML = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#334155"/></marker></defs>' + ln + sv;
+  LW = W; LH = H; applyZoom(); hiPaint();
+}
+let LW = 0, LH = 0;
+function applyZoom() { $("fc").style.transform = `scale(${zoom})`; $("fc").style.width = LW + "px"; $("fc").style.height = LH + "px"; $("sizer").style.width = LW * zoom + "px"; $("sizer").style.height = LH * zoom + "px"; $("zv").textContent = Math.round(zoom * 100) + "%"; }
+const setZoom = z => { zoom = Math.min(1.6, Math.max(0.4, Math.round(z * 100) / 100)); applyZoom(); };
+$("zo").onclick = () => setZoom(zoom - 0.1); $("zi").onclick = () => setZoom(zoom + 0.1); $("zf").onclick = () => setZoom(Math.floor(($("canvas").clientWidth - 2) / LW * 100) / 100);
+const shp = (id, p) => document.querySelector(`#lines .shp[data-n="${id}:${p}"]`);
+function select(id, keepIns) { sel = id && find(id) ? id : null; if (sel || !keepIns) ins = null; hiPaint(); }
+function hiPaint() {
+  document.querySelectorAll(".hd.sel,#lines .sel").forEach(x => x.classList.remove("sel")); document.querySelectorAll("#lines .now,#lines .bad").forEach(x => x.classList.remove("now", "bad"));
+  if (sel) { const h = N.get(sel + ":0"), s = shp(sel, 0); h && h.classList.add("sel"); s && s.classList.add("sel"); }
+  GAPS.forEach(g => g.el.classList.toggle("ins", !!ins && g.bid === ins.bid && g.br === ins.br && g.i === ins.i));
+  $("hint").textContent = ins ? "青い＋の場所に入れる記号を、左から選んでください。" : S.prog.length ? "記号は、つかんで別の線へ移動できます。" : "左の記号を、線の途中の＋までドラッグしましょう。";
+  const s = TR && TR.steps[pos]; if (s) { const x = shp(s.id, s.p); x && x.classList.add(s.bad ? "bad" : "now"); }
+}
+function renderVars() {
+  const L = $("vlist"); L.innerHTML = S.vars.length ? "" : '<span class="muted">使いたい変数を作ると、ここから式の中へドラッグできます。</span>';
+  S.vars.forEach((v, i) => {
+    const d = document.createElement("span"); d.className = "vdef"; const g = document.createElement("span"); g.className = "grip"; g.textContent = "⠿"; g.title = "ドラッグして式や流れ線の＋へ"; g.dataset.v = v.name;
+    const n = document.createElement("input"); n.type = "text"; n.className = "vi vn"; n.value = v.name; n.setAttribute("aria-label", "変数の名前"); fit(n); n.oninput = () => fit(n);
+    n.onchange = () => { const nn = n.value.trim().replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)); if (nn === v.name) { n.value = nn; return; } const e = nameErr(nn) || (S.vars.some(x => x !== v && x.name === nn) || autoVars().includes(nn) ? `「${nn}」はもう使われています` : ""); if (e) { toast(e); n.value = v.name; fit(n); return; } rename(v.name, nn); v.name = nn; changed(); };
+    const x = document.createElement("input"); x.type = "text"; x.className = "slot vi"; x.dataset.m = "val"; x.value = v.init; x.placeholder = v.arr ? "3, 1, 2" : "値"; x.setAttribute("aria-label", v.name + " のはじめの値"); x.dataset.vi = i; fit(x); mark(x); x.oninput = () => { v.init = x.value; fit(x); mark(x); edited(); }; x.onchange = commit; x.onfocus = () => lastSlot = x;
+    d.append(g, n, "＝", x);
+    if (v.arr) d.appendChild(btn("🎲", "0〜99 のランダムな値にする（個数はそのまま）", () => { let k = 5; try { const a = parseSlot(v.init, "val"); if (a.k === "l" && a.a.length) k = a.a.length; } catch (e) { } v.init = Array.from({ length: Math.min(k, 100) }, () => randInt(0, 99)).join(", "); changed(); }));
+    d.appendChild(btn("✕", v.name + " を削除", () => { S.vars.splice(i, 1); changed(); })); L.appendChild(d); });
+  renderAuto();
+}
+function rename(a, b) { each(x => slots(x).forEach(s => { if (s.mode === "text") return; let t; try { t = lex(s.get()); } catch (e) { return; } let v = s.get(); for (const k of t.reverse()) if (k.t === "i" && k.v === a) v = v.slice(0, k.s) + b + v.slice(k.e); s.set(v); })); S.vars.forEach(x => { try { let v = x.init; for (const k of lex(v).reverse()) if (k.t === "i" && k.v === a) v = v.slice(0, k.s) + b + v.slice(k.e); x.init = v; } catch (e) { } }); }
+function autoVars() { const r = []; each(b => { const s = slots(b).find(s => s.mode === "lv" || s.mode === "name"); if (!s) return; try { let a = parseSlot(s.get(), s.mode); while (a.k === "x") a = a.o; if (!r.includes(a.name) && !S.vars.some(v => v.name === a.name)) r.push(a.name); } catch (e) { } }); return r; }
+function renderAuto() { const a = autoVars(); $("autoV").innerHTML = a.length ? "フローチャートの中で作られる変数： " + a.map(n => `<button type="button" class="chip v" data-v="${esc(n)}">${esc(n)}</button>`).join("") : ""; }
+function renderAll() { renderVars(); renderProg(); edited(); }
+function changed() { renderAll(); commit(); }
+let edT = 0;
+function edited() { stopPlay(); TR = null; pos = 0; $("inCard").hidden = !JSON.stringify(S.prog).includes('"t":"inp"'); clearTimeout(edT); edT = setTimeout(renderAuto, 150); renderCodeCache = null; paint(); }
+function del(id) { const r = find(id); if (!r) return; r.list.splice(r.i, 1); changed(); }
+function dup(id) { const r = find(id); if (!r) return; const c = clean({ vars: [], prog: [r.b] }).prog[0]; r.list.splice(r.i + 1, 0, c); sel = c.id; changed(); }
+function insertNew(b, list, i) { list.splice(i, 0, b); sel = b.id; changed(); ins = null; hiPaint(); const e = N.get(b.id + ":0").querySelector("input.slot"); if (e && matchMedia("(hover:hover)").matches) { e.focus({ preventScroll: true }); } }
+function newName(arr) { const used = new Set([...S.vars.map(v => v.name), ...autoVars()]), c = arr ? ["A", "B", "C", "D"] : ["x", "y", "z", "a", "b", "c", "n", "m", "k"]; return c.find(n => !used.has(n)) || Array.from({ length: 999 }, (_, i) => (arr ? "A" : "x") + (i + 2)).find(n => !used.has(n)); }
+function addVar(arr) { S.vars.push({ name: newName(arr), init: arr ? "0, 0, 0, 0, 0" : "0", arr }); changed(); const n = [...document.querySelectorAll(".vn")].pop(); n.focus(); n.select(); }
+$("addV").onclick = () => addVar(false); $("addA").onclick = () => addVar(true);
+const icon = k => `<svg viewBox="0 0 38 24" aria-hidden="true"><path class="shp" d="${shape(k, 1, 2, 36, 20)}"/></svg>`;
+$("palBlocks").innerHTML = PAL.map(([h, l]) => `<h3>${h}</h3><div class="pgrid">${l.map(t => `<button type="button" class="pb c-${DEF[t].c}" data-t="${t}">${icon(DEF[t].sh)}<span>${DEF[t].p}</span></button>`).join("")}</div>`).join("");
+$("palChips").innerHTML = CHIPS.map(([h, l]) => `<h3>${h}</h3>${l.map(([n, x]) => `<button type="button" class="chip" data-x="${esc(x)}">${esc(n)}</button>`).join("")}`).join("");
+// ================= ドラッグ＆ドロップ（マウス・タッチ共通） =================
+let D = null, noClick = false;
+const caret = document.createElement("div"); caret.className = "caret";
+document.addEventListener("pointerdown", e => {
+  noClick = false; if (e.button || D) return; const t = e.target; if (!t.closest) return; let d = null, src = null;
+  if ((src = t.closest(".pb"))) d = { kind: "new", t: src.dataset.t };
+  else if ((src = t.closest("[data-x]"))) d = { kind: "chip", text: src.dataset.x };
+  else if ((src = t.closest("[data-v]"))) d = { kind: "chip", text: src.dataset.v, v: true };
+  else if ((src = t.closest(".hd")) && !t.closest("input,select,button") && +src.dataset.id) { d = { kind: "move", id: +src.dataset.id }; if (document.activeElement && document.activeElement.classList.contains("slot")) document.activeElement.blur(); }
+  if (!d) return; if (d.kind === "chip") e.preventDefault();
+  D = { ...d, src, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pid: e.pointerId, on: false };
+});
+function begin() {
+  D.on = true; let g;
+  if (D.kind === "move") { const r = find(D.id), n = N.get(D.id + ":0"); D.own = new Set(); each(b => D.own.add(b.id), [r.b]); D.own.forEach(i => ["0", "e"].forEach(p => { const h = N.get(i + ":" + p), s = shp(i, p); h && h.classList.add("dim"); s && s.classList.add("dim"); }));
+    GAPS.forEach(g => g.el.classList.toggle("off", D.own.has(g.bid) || (getBody(g.bid, g.br) === r.list && (g.i === r.i || g.i === r.i + 1)))); g = document.createElement("div"); g.className = "node"; g.textContent = headText(r.b, r.b.t === "until" ? "f" : 0); $("pal").classList.add("trash"); }
+  else if (D.v) { g = document.createElement("span"); g.className = "chip v"; g.textContent = D.text; } else { g = D.src.cloneNode(true); g.style.width = D.src.offsetWidth + "px"; }
+  g.classList.add("ghost"); if (D.kind !== "chip" || D.v) $("fc").classList.add("dragging"); document.body.appendChild(g); D.g = g; stopPlay(); D.raf = requestAnimationFrame(autoScroll);
+}
+function autoScroll() { if (!D || !D.on) return; const m = 50, h = innerHeight; const v = D.y < m ? D.y - m : D.y > h - m ? D.y - h + m : 0; if (v) { scrollBy(0, v / 3); target(); } D.raf = requestAnimationFrame(autoScroll); }
+document.addEventListener("pointermove", e => { if (!D || e.pointerId !== D.pid) return; D.x = e.clientX; D.y = e.clientY; if (!D.on) { if (Math.hypot(D.x - D.x0, D.y - D.y0) < 5) return; begin(); } e.preventDefault(); D.g.style.left = D.x + 8 + "px"; D.g.style.top = D.y + 6 + "px"; target(); }, { passive: false });
+function clearT() { GAPS.forEach(g => g.el.classList.remove("hit")); caret.remove(); document.querySelectorAll(".slot.over").forEach(x => x.classList.remove("over")); }
+function target() {
+  clearT(); D.to = null; const { x, y } = D;
+  if (D.kind === "chip") {
+    const s = [...document.querySelectorAll("input.slot")].find(s => { const r = s.getBoundingClientRect(); return x > r.left - 6 && x < r.right + 6 && y > r.top - 7 && y < r.bottom + 7; });
+    if (s) { if (!D.v && (s.dataset.m === "lv" || s.dataset.m === "name") && !D.text.startsWith("[")) return; s.classList.add("over"); const r = s.getBoundingClientRect(), rep = D.v && (s.dataset.m === "lv" || s.dataset.m === "name"); const p = rep ? 0 : caretPos(s, x); D.to = { slot: s, p, rep };
+      if (!rep && s.value) { caret.style.left = Math.min(r.right - 4, r.left + (8 + tw(s.value.slice(0, p)) - s.scrollLeft) * zf(s)) + "px"; caret.style.top = r.top + 2 + "px"; caret.style.height = r.height - 4 + "px"; document.body.appendChild(caret); } return; }
+    if (!D.v) return;
+  }
+  const at = document.elementFromPoint(x, y); if (!at) return;
+  if (at.closest("#pal")) { D.to = { trash: true }; return; }
+  if (!at.closest("#canvas")) return; const o = $("fc").getBoundingClientRect(); let best = 80, hit = null; // いちばん近い＋を選ぶ
+  for (const g of GAPS) { if (g.el.classList.contains("off")) continue; const d = Math.hypot(o.left + g.x * zoom - x, o.top + g.y * zoom - y); if (d < best) { best = d; hit = g; } }
+  if (hit) { hit.el.classList.add("hit"); D.to = { gap: hit }; }
+}
+const zf = s => $("fc").contains(s) ? zoom : 1;
+function caretPos(s, x) { const v = s.value, l = s.getBoundingClientRect().left, z = zf(s); let p = 0, best = 1e9; for (let i = 0; i <= v.length; i++) { const d = Math.abs(l + (8 + tw(v.slice(0, i)) - s.scrollLeft) * z - x); if (d < best) { best = d; p = i; } } for (const m of v.matchAll(/"[^"]*"?|「[^」]*」?|[\p{L}\p{N}_.]+/gu)) { const a = m.index, b = a + m[0].length; if (p > a && p < b && !/^["「]$/.test(m[0]) && m[0] !== '""') p = p - a < b - p ? a : b; } return p; }
+function insertAt(s, text, p, rep, isV) {
+  let v = s.value; const mode = s.dataset.m;
+  if (rep) { s.value = text; p = text.length; }
+  else { let a = v.slice(0, p), b = v.slice(p), c = text.indexOf("|"), t = text.replace("|", ""); const W = /[\p{L}\p{N}_)\]"」]$/u, W2 = /^[\p{L}\p{N}_("「]/u;
+    if (t[0] === " ") { a = a.trimEnd(); b = b.trimStart(); if (!a) t = t.trimStart(); } else if (t[0] !== "[" && !/^\($/.test(t[0]) && W.test(a)) a += " "; if (t[0] === "[") a = a.trimEnd();
+    const tail = /[\p{L}\p{N}_)\]"]$/u.test(t) && W2.test(b) ? " " : ""; s.value = a + t + tail + b; p = a.length + (c >= 0 ? c : t.length); void mode; void isV; }
+  s.dispatchEvent(new Event("input")); commit(); s.focus({ preventScroll: true }); s.setSelectionRange(p, p);
+}
+function endDrag(cancel) {
+  const d = D; D = null; if (!d) return; if (!d.on) return; cancelAnimationFrame(d.raf); d.g.remove(); clearT(); $("pal").classList.remove("trash"); $("fc").classList.remove("dragging"); document.querySelectorAll(".dim").forEach(x => x.classList.remove("dim")); GAPS.forEach(g => g.el.classList.remove("off")); noClick = true; setTimeout(() => noClick = false, 60);
+  const to = d.to; if (cancel || !to) return;
+  if (to.slot) return insertAt(to.slot, d.text, to.p, to.rep, d.v);
+  if (to.trash) { if (d.kind === "move") del(d.id); return; }
+  const list = getBody(to.gap.bid, to.gap.br); if (!list) return; to.i = to.gap.i;
+  if (d.kind === "new") return insertNew(mk(d.t), list, to.i);
+  if (d.kind === "chip") { const b = mk("set"); b.f.a = d.text; insertNew(b, list, to.i); const e = N.get(b.id + ":0").querySelectorAll("input.slot")[1]; e && e.focus({ preventScroll: true }); return; }
+  const r = find(d.id); let i = to.i; if (r.list === list && r.i < i) i--; r.list.splice(r.i, 1); list.splice(i, 0, r.b); sel = d.id; changed();
+}
+document.addEventListener("pointerup", e => { if (D && e.pointerId === D.pid) endDrag(false); }); document.addEventListener("pointercancel", e => { if (D && e.pointerId === D.pid) endDrag(true); });
+document.addEventListener("click", e => { // ドラッグせずに押したとき
+  if (noClick) { e.preventDefault(); e.stopPropagation(); return; } const t = e.target; let s;
+  if ((s = t.closest(".pb"))) { const r = sel && find(sel); if (ins) insertNew(mk(s.dataset.t), getBody(ins.bid, ins.br), ins.i); else insertNew(mk(s.dataset.t), r ? r.list : S.prog, r ? r.i + 1 : S.prog.length); }
+  else if ((s = t.closest("[data-x],[data-v]"))) { if (!lastSlot || !lastSlot.isConnected) { toast("先に、入れたい空らんを選んでください（ドラッグでも入れられます）"); return; } const v = s.dataset.v !== undefined, rep = v && /^(lv|name)$/.test(lastSlot.dataset.m); insertAt(lastSlot, v ? s.dataset.v : s.dataset.x, lastSlot.selectionStart, rep, v); }
+  else if ((s = t.closest(".hd"))) { if (!t.closest("input,select,button")) select(+s.dataset.id); } else if (t.closest("#canvas") && !t.closest("button")) select(null);
+}, true);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (D && D.on) endDrag(true); $("tabCard").classList.remove("big-on"); return; }
+  const inp = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range", cm = e.ctrlKey || e.metaKey;
+  if (cm && !inp && e.key.toLowerCase() === "z") { e.preventDefault(); go(e.shiftKey ? 1 : -1); return; } if (cm && !inp && e.key.toLowerCase() === "y") { e.preventDefault(); go(1); return; }
+  const h = e.target.classList && e.target.classList.contains("hd") ? +e.target.dataset.id : 0; if (!h) return; const r = find(h); const re = () => { const x = N.get(h + ":0"); x && x.focus(); };
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); del(h); } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(h); }
+  else if (e.altKey && e.key === "ArrowUp" && r.i > 0) { e.preventDefault(); r.list.splice(r.i, 1); r.list.splice(r.i - 1, 0, r.b); changed(); re(); } else if (e.altKey && e.key === "ArrowDown" && r.i < r.list.length - 1) { e.preventDefault(); r.list.splice(r.i, 1); r.list.splice(r.i + 1, 0, r.b); changed(); re(); }
+});
+// ================= コード生成 =================
+const src1 = (s, mode, L) => { try { const a = parseSlot(s, mode); return isA(a) ? a.map(x => pr(x, L)).join(", ") : mode === "text" ? s : pr(a, L); } catch (e) { return s.trim() || "□"; } };
+function headText(b, part, L = "d") { // そのブロックの1行ぶんの文
+  const g = k => { const s = slots(b).find(x => x.key === k); return src1(s.get(), s.mode, L); }, f = b.f;
+  switch (b.t) {
+    case "set": return `${g("a")} = ${g("b")}`;
+    case "inc": { const a = g("a"); let v; try { v = pr(parseSlot(f.b, "expr"), L, null, 6); } catch (e) { v = f.b.trim() || "□"; } return `${a} = ${a} ${f.d === "増やす" ? "+" : "-"} ${v}`; }
+    case "aset": return `${g("a")}[${g("i")}] = ${g("b")}`;
+    case "push": return L === "p" ? `${g("a")}.append(${g("b")})` : `${g("a")} の最後に ${g("b")} を追加する`;
+    case "out": return L === "p" ? `print(${g("b")}${/,/.test(f.b) ? ', sep=""' : ""})` : `表示する(${g("b")})`;
+    case "inp": { if (L !== "p") return `${g("a")} = 【外部からの入力】`; const l = S.stdin.split("\n").filter(x => x.trim()); return `${g("a")} = ` + (l.every(x => /^\s*[-+]?\d+\s*$/.test(x)) ? "int(input())" : l.every(x => x.trim() && isFinite(x)) ? "float(input())" : "input()"); }
+    case "if": return L === "p" ? (part === "else" ? "else:" : `${part === "elif" ? "elif" : "if"} ${g("c")}:`) : part === "else" ? "そうでなければ:" : `${part === "elif" ? "そうでなくもし" : "もし"} ${g("c")} ならば:`;
+    case "for": { if (L !== "p") return `${g("v")} を ${g("b")} から ${g("e")} まで ${g("s")} ずつ${f.d}ながら繰り返す:`;
+      const up = f.d === "増やし"; let e; try { const a = parseSlot(f.e, "expr"), v = lit(a), one = a.k === "b" && a.op === (up ? "-" : "+") && a.r.k === "n" && a.r.v === 1; e = v != null ? String(v + (up ? 1 : -1)) : one ? pr(a.l, "p") : `${pr(a, "p", null, 5)} ${up ? "+" : "-"} 1`; } catch (x) { e = g("e"); }
+      const st = g("s"); return `for ${g("v")} in range(${g("b")}, ${e}${up ? (st === "1" ? "" : ", " + st) : ", -" + (/^[\p{L}\p{N}_.]+$/u.test(st) ? st : `(${st})`)}):`; }
+    case "while": return L === "p" ? `while ${g("c")}:` : `${g("c")} の間繰り返す:`;
+    case "until": return part === "f" ? (L === "p" ? `if ${g("c")}: break` : `を, ${g("c")} になるまで実行する`) : L === "p" ? "while True:" : "繰り返し:";
+  }
+}
+function gen(L) {
+  const R = []; S.vars.forEach(v => R.push({ s: `${v.name} = ${src1(v.init, "val", L)}`, d: 0, id: 0 }));
+  const go1 = (l, d) => { if (!l.length) { if (d) R.push({ s: L === "p" ? "pass" : "# 何もしない", d }); return; } l.forEach(b => one(b, d)); };
+  const one = (b, d, el) => { const p = b.t === "until" ? "r" : 0, B = b.br;
+    if (b.t === "if") { R.push({ s: headText(b, el ? "elif" : 0, L), d, id: b.id, p: 0, cont: el }); go1(B[0], d + 1); const o = B[1]; if (o.length === 1 && o[0].t === "if") one(o[0], d, true); else if (o.length) { R.push({ s: headText(b, "else", L), d, cont: true }); go1(o, d + 1); } return; }
+    R.push({ s: headText(b, 0, L), d, id: b.id, p }); if (!B) return;
+    if (b.t === "until" && L === "p") { if (B[0].length) go1(B[0], d + 1); R.push({ s: headText(b, "f", L), d: d + 1, id: b.id, p: 0 }); } else { go1(B[0], d + 1); if (b.t === "until") R.push({ s: headText(b, "f", L), d, id: b.id, p: 0 }); } };
+  go1(S.prog, 0);
+  if (L === "p") { R.forEach(r => r.s = "    ".repeat(r.d) + r.s); // 配列をそのまま代入すると同じ配列を指すため複製にする
+    const arr = new Map(S.vars.filter(v => v.arr || /^\s*\[|,/.test(v.init)).map(v => [v.name, (v.init.match(/\[/g) || []).length > 1])), AS = /^(\s*)([\p{L}_][\p{L}\p{N}_]*) = (.*)$/u; let deep = false;
+    R.forEach(r => { const m = r.s.match(AS); if (m && m[3][0] === "[" && !arr.has(m[2])) arr.set(m[2], (m[3].match(/\[/g) || []).length > 1); });
+    R.forEach(r => { const m = r.s.match(AS); if (m && arr.has(m[3])) { const two = arr.get(m[3]); r.s = `${m[1]}${m[2]} = ${two ? `copy.deepcopy(${m[3]})` : `${m[3]}.copy()`}`; deep = deep || two; if (!arr.has(m[2])) arr.set(m[2], two); } });
+    const all = R.map(r => r.s).join("\n"), im = deep ? ["import copy"] : []; if (/\brandom\./.test(all)) im.push("import random"); if (/\bmath\./.test(all)) im.push("import math"); im.reverse().forEach(s => R.unshift({ s })); }
+  else R.forEach((r, i) => { const n = R[i + 1]; let q = ""; for (let k = 0; k < r.d; k++) q += !n || n.d < k + 1 && !(n.d === k && n.cont) ? "⎿ " : "｜ "; r.s = q + r.s; });
+  return R;
+}
+// ================= 実行（全ステップを記録してから再生） =================
+const MAX = 20000; let TR = null, pos = 0, timer = null;
+class Stop { }
+function check() { let bad = null; document.querySelectorAll("input.slot").forEach(el => { const m = mark(el, true); if (m && !bad) bad = { el, m }; }); return bad; }
+function record() {
+  const bad = check(); if (bad) { bad.el.scrollIntoView({ block: "nearest" }); bad.el.focus({ preventScroll: true }); say(`赤い空らんを直してください：${esc(bad.m)}`, true); return null; }
+  const E = new Map(), steps = [], out = [], inputs = S.stdin.replace(/\r/g, "").split("\n"); while (inputs.length && !inputs[inputs.length - 1].trim()) inputs.pop(); let ip = 0;
+  const P = new Map(), ps = (s, mode) => { const k = mode + s; if (!P.has(k)) P.set(k, parseSlot(s, mode)); return P.get(k); };
+  const F = new Map(); each(b => F.set(b.id, headText(b, 0))); const find1 = id => F.get(id) || (id === "S" ? "開始" : "終了");
+  let cur = { id: "S", p: 0 };
+  const rec = (msg, ch = [], lab) => { if (steps.length >= MAX) throw new Stop(); steps.push({ ...cur, lab: lab || (find1(cur.id)), msg, ch, E: new Map(E), o: out.length }); };
+  const assign = (lv, v) => { const ix = []; let a = lv; while (a.k === "x") { ix.unshift(ev(a.i, E)); a = a.o; } if (!ix.length) { E.set(a.name, v); return [a.name, null, a.name]; }
+    if (!E.has(a.name)) fail(`配列「${a.name}」がまだありません`); const top = E.get(a.name); if (!isA(top)) fail(`「${a.name}」は配列ではありません`); const root = top.slice(); let o = root; ix.forEach((i, k) => { chkIx(o, i); if (k < ix.length - 1) { if (!isA(o[i])) fail("配列の中の配列ではありません"); o = o[i] = o[i].slice(); } else o[i] = v; }); E.set(a.name, root); return [a.name, ix, `${a.name}[${ix.join(", ")}]`]; };
+  const cond = s => { const a = ps(s, "expr"), v = ev(a, E), t = truth(v), pt = process(a, E, v); if (typeof v === "boolean") pt.pop(); return [t, flow(pt)]; };
+  const yn = t => t ? '<span class="ok">はい</span>' : '<span class="ng">いいえ</span>';
+  const q = (b, t) => `${src1(b.f.c, "expr", "d")} ？ → ${t ? "はい" : "いいえ"}`;
+  function run(l) { for (const b of l) st(b); }
+  function st(b) {
+    const f = b.f; const [B0, B1] = bodies(b), at = p => cur = { id: b.id, p }; at(0);
+    switch (b.t) {
+      case "set": case "aset": { const a = ps(f.b, "val"), v = ev(a, E), pt = flow(process(a, E, v)); const [n, ix, nm] = assign(b.t === "set" ? ps(f.a, "lv") : { k: "x", o: ps(f.a, "name"), i: ps(f.i, "expr") }, v); return rec(`${pt} を <b>${esc(nm)}</b> に入れる`, [[n, ix]]); }
+      case "inc": { const lv = ps(f.a, "lv"), a = { k: "b", op: f.d === "増やす" ? "+" : "-", l: lv, r: ps(f.b, "expr") }, v = ev(a, E), pt = flow(process(a, E, v)); const [n, ix, nm] = assign(lv, v); return rec(`${pt} を <b>${esc(nm)}</b> に入れる`, [[n, ix]]); }
+      case "push": { const n = ps(f.a, "name").name, v = ev(ps(f.b, "val"), E); if (!E.has(n)) fail(`配列「${n}」がまだありません`); if (!isA(E.get(n))) fail(`「${n}」は配列ではありません`); E.set(n, lim([...E.get(n), v])); return rec(`<b>${esc(n)}</b> の最後に <b>${esc(show(v, 1))}</b> を追加する`, [[n, [E.get(n).length - 1]]]); }
+      case "out": { const s = ps(f.b, "args").map(x => show(ev(x, E))).join(""); out.push(s); return rec(`「<b>${esc(s)}</b>」と表示する`); }
+      case "inp": { if (ip >= inputs.length) fail("外部からの入力が足りません（「外部からの入力」の欄に値を書いてください）"); const s = inputs[ip++].trim(), v = s && isFinite(s) ? +s : s; const [n, ix, nm] = assign(ps(f.a, "lv"), v); return rec(`入力された <b>${esc(show(v, 1))}</b> を <b>${esc(nm)}</b> に入れる`, [[n, ix]]); }
+      case "if": { const [t, h] = cond(f.c); rec(`${h} は ${yn(t)}`, [], q(b, t)); return run(t ? B0 : B1); }
+      case "for": { const nm = ps(f.v, "name").name, a = ev(ps(f.b, "expr"), E), z = ev(ps(f.e, "expr"), E), s = ev(ps(f.s, "expr"), E), up = f.d === "増やし"; if (![a, z, s].every(Number.isInteger)) fail("繰り返しの「から・まで・ずつ」は整数にします"); if (s <= 0) fail("「ずつ」は 1 以上にします");
+        let c = 0; for (let i = a; up ? i <= z : i >= z; i += up ? s : -s) { at(0); E.set(nm, i); rec(`${++c}回目：<b>${esc(nm)}</b> を <b>${i}</b> にする`, [[nm, null]], `ループ ${c}回目：${nm} = ${i}`); run(B0); } at("e"); return rec(c ? `<b>${esc(nm)}</b> は <b>${z}</b> まで終わったので、繰り返しを終わる（${c}回）` : `<b>${a}</b> から <b>${z}</b> までは1回もないので、繰り返さない`, [], "ループ終わり"); }
+      case "while": for (let c = 1; ; c++) { at(0); const [t, h] = cond(f.c); rec(`${h} は ${yn(t)} なので、${t ? `${c}回目の繰り返しに入る` : "繰り返しを終わる"}`, [], q(b, t)); if (!t) return; run(B0); }
+      case "until": for (;;) { run(B0); at(0); const [t, h] = cond(f.c); rec(`${h} は ${yn(t)} なので、${t ? "繰り返しを終わる" : "上に戻ってもう一度繰り返す"}`, [], q(b, t)); if (t) return; }
+    }
+  }
+  let end = "ok", err = "";
+  try { for (const v of S.vars) { try { E.set(v.name, ev(ps(v.init, "val"), E)); } catch (e) { fail(`変数「${v.name}」のはじめの値：${e.message}（文字のときは "りんご" のように " で囲みます）`); } } rec(S.vars.length ? "はじめの変数を用意した" : "フローチャートを始める", S.vars.map(v => [v.name, null])); run(S.prog); cur = { id: "E", p: 0 }; rec("■ 終わりました"); }
+  catch (e) { if (e instanceof Stop) { end = "max"; err = `${MAX}ステップを超えたので止めました。繰り返しが終わらないフローチャートになっていないか確かめましょう`; } else if (e instanceof AErr) { end = "err"; err = e.message; steps.push({ ...cur, lab: find1(cur.id), msg: "⚠ " + esc(err), ch: [], E: new Map(E), o: out.length, bad: true }); } else throw e; }
+  const names = []; [...S.vars.map(v => v.name), ...autoVars()].forEach(n => { if (steps.some(s => s.E.has(n))) names.push(n); });
+  const sc = n => steps.some(s => isA(s.E.get(n))) ? 1 : 0; names.sort((a, b) => sc(a) - sc(b)); // 表は、値が1つの変数を先に、配列を後ろに並べる
+  const ptr = {}; each(b => { slots(b).forEach(s => { if (s.mode === "text") return; try { walk(parseSlot(s.get(), s.mode), n => { if (n.k === "x" && n.o.k === "v" && n.i.k === "v") (ptr[n.o.name] = ptr[n.o.name] || new Set()).add(n.i.name); }); } catch (e) { } }); if (b.t === "aset") try { const i = ps(b.f.i, "expr"), a = ps(b.f.a, "name"); if (i.k === "v") (ptr[a.name] = ptr[a.name] || new Set()).add(i.name); } catch (e) { } });
+  return { steps, out, end, err, names, ptr };
+}
+function say(h, bad) { $("say").innerHTML = h; $("say").classList.toggle("bad", !!bad); }
+const stepText = s => s.lab;
+let tab = "tr", renderCodeCache = null;
+function paint(keepSay) {
+  const n = TR ? TR.steps.length : 0, s = TR && TR.steps[pos], pv = TR && pos ? TR.steps[pos - 1] : null;
+  $("play").textContent = timer ? "⏸ 一時停止" : "▶ 実行"; $("cnt").textContent = TR ? `${pos} / ${n - 1}` : ""; $("seek").disabled = !TR; $("seek").max = Math.max(0, n - 1); $("seek").value = pos; $("first").disabled = $("prev").disabled = !TR || pos === 0; $("next").disabled = $("last").disabled = !!TR && pos === n - 1; $("exp").style.display = tab === "tr" ? "" : "none"; $("exp").disabled = !TR; $("exp").textContent = tab === "tr" ? "CSV" : "";
+  hiPaint();
+  if (s) { const h = N.get(s.id + ":" + s.p); if (h) { const r = h.getBoundingClientRect(), c = $("canvas").getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) h.scrollIntoView({ block: "center", inline: "nearest" }); else if (r.left < c.left || r.right > c.right) $("canvas").scrollLeft += r.left + r.width / 2 - c.left - c.width / 2; }
+    const fin = pos === n - 1; say(s.msg + (fin && TR.end === "max" ? `<br><span class="ng">⚠ ${TR.err}</span>` : ""), s.bad); }
+  else if (!keepSay) say('<span class="muted">「▶ 実行」で自動、「1つ進む」で1ステップずつ動きを確かめられます。</span>');
+  // 変数の箱
+  if (!s) $("vals").innerHTML = '<span class="muted">実行すると、変数の値がここに表示されます。</span>';
+  else { const ch = new Map(s.ch.map(c => [c[0], c[1]])); $("vals").innerHTML = TR.names.filter(v => s.E.has(v)).map(v => { const x = s.E.get(v), c = ch.has(v), ix = ch.get(v);
+      if (isA(x)) { const two = x.length && x.every(isA), cell = (y, i, hot, u) => `<span class="cell${hot ? " ch" : ""}"><i>${i}</i><b>${esc(show(y))}</b><u>${esc(u)}</u></span>`; const P = [...(TR.ptr[v] || [])]; const hot = (i, j) => c && pos > 0 && (!ix || (ix[0] === i && (j == null || ix[1] == null || ix[1] === j)));
+        const K = 200; return `<div class="vb ar${c && pos ? " ch" : ""}"><div class="n">${esc(v)}（要素数 ${x.length}）</div>${two ? x.slice(0, K).map((r, i) => `<div class="cells" style="padding:2px 6px">${r.map((y, j) => cell(y, `${i},${j}`, hot(i, j), "")).join("")}</div>`).join("") : `<div class="cells">${x.slice(0, K).map((y, i) => cell(y, i, hot(i), P.filter(p => s.E.get(p) === i).map(p => "↑" + p).join(" "))).join("")}${x.length > K ? "…" : ""}</div>`}</div>`; }
+      const old = c && pv && pv.E.has(v) && !isA(pv.E.get(v)) ? `前は ${show(pv.E.get(v), 1)}` : ""; return `<div class="vb${c && pos ? " ch" : ""}"><div class="n">${esc(v)}</div><div class="x">${esc(show(x, 1))}</div><div class="o">${esc(old)}</div></div>`; }).join("") || '<span class="muted">まだ変数はありません。</span>'; }
+  $("outb").textContent = s ? TR.out.slice(Math.max(0, s.o - 500), s.o).join("\n") : ""; $("outb").scrollTop = 1e9; paintTab(s);
+}
+const pvChanged = (i, v) => { const s = TR.steps[i]; return s.ch.some(c => c[0] === v); };
+function paintTab(s) {
+  const B = $("tabBody"), N = $("tabNote"); N.textContent = "";
+  if (tab === "tr") {
+    if (!TR) { B.innerHTML = '<div class="muted">実行すると、1ステップごとの値の変化が表になります。</div>'; return; }
+    const W = 250, a = Math.max(0, pos - W + 1); let h = `<table class="tt"><thead><tr><th>#</th><th>実行したところ</th>${TR.names.map(n => `<th>${esc(n)}</th>`).join("")}<th>表示</th></tr></thead><tbody>`;
+    for (let i = a; i <= pos; i++) { const t = TR.steps[i], o = i ? TR.steps[i - 1].o : 0; h += `<tr data-i="${i}"${i === pos ? ' class="cur"' : ""}><td>${i}</td><td class="p">${esc(stepText(t))}${t.bad ? " ⚠" : ""}</td>${TR.names.map(n => `<td${pvChanged(i, n) ? ' class="c"' : ""}>${t.E.has(n) ? esc(show(t.E.get(n), 1)) : "—"}</td>`).join("")}<td>${esc(TR.out.slice(o, t.o).join(" / "))}</td></tr>`; }
+    const old = B.querySelector(".ttw"), sl = old ? old.scrollLeft : 0; B.innerHTML = `<div class="ttw" tabindex="0">${h}</tbody></table></div>`; const w = B.firstChild; w.scrollLeft = sl; w.scrollTop = w.scrollHeight; w.onclick = e => { const r = e.target.closest("tr[data-i]"); if (r) { stopPlay(); pos = +r.dataset.i; paint(); } };
+    if (a) N.textContent = `表は直近 ${W} 行を表示しています（CSVには全部入ります）。`;
+  } else { const R = renderCodeCache && renderCodeCache.t === tab ? renderCodeCache.R : gen(tab === "py" ? "p" : "d"); renderCodeCache = { t: tab, R };
+    B.innerHTML = R.length ? `<div class="bar"><button class="sec" id="copy">コードをコピー</button></div><div class="code" tabindex="0">${R.map((r, i) => `<div${s && s.id && r.id === s.id && r.p === s.p ? ' class="now"' : ""}><span class="no">${i + 1}</span>${esc(r.s)}</div>`).join("")}</div>` : '<div class="muted">記号を並べると、対応するコードが表示されます。</div>';
+    if (R.length) { $("copy").onclick = () => copy(R.map(r => r.s).join("\n")); const w = B.querySelector(".now"), c = B.querySelector(".code"); if (w) c.scrollTop = w.offsetTop - c.offsetTop - c.clientHeight / 2; }
+    if (tab === "dncl" && /"t":"push"/.test(JSON.stringify(S.prog))) N.textContent = "「最後に追加する」は、このツール独自の書き方です。"; }
+}
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast("コピーしました"); } catch (e) { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove(); toast(ok ? "コピーしました" : "コピーできませんでした"); } }
+function stopPlay() { clearTimeout(timer); timer = null; }
+function ensure() { if (TR) return true; TR = record(); pos = 0; if (!TR) { paint(true); return false; } return true; }
+const delay = () => 1600 * Math.pow(0.62, +$("speed").value);
+function tick() { if (!TR || pos >= TR.steps.length - 1) { stopPlay(); paint(); return; } pos++; timer = pos < TR.steps.length - 1 ? setTimeout(tick, delay()) : null; paint(); }
+$("play").onclick = () => { if (timer) { stopPlay(); paint(); return; } if (TR && pos === TR.steps.length - 1) TR = null; if (!ensure()) return; timer = setTimeout(tick, delay()); paint(); };
+$("next").onclick = () => { stopPlay(); if (!TR) { ensure() && paint(); return; } if (pos < TR.steps.length - 1) pos++; paint(); };
+$("prev").onclick = () => { stopPlay(); if (pos) pos--; paint(); }; $("first").onclick = () => { stopPlay(); pos = 0; paint(); }; $("last").onclick = () => { stopPlay(); if (ensure()) { pos = TR.steps.length - 1; paint(); } }; $("seek").oninput = () => { stopPlay(); pos = +$("seek").value; paint(); };
+document.querySelectorAll("#tabs [data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; document.querySelectorAll("#tabs [data-t]").forEach(x => x.classList.toggle("on", x === b)); paint(true); });
+$("bigB").onclick = () => { const on = $("tabCard").classList.toggle("big-on"); $("bigB").textContent = on ? "閉じる" : "拡大"; if (on) $("right").style.overflow = "visible"; else $("right").style.overflow = ""; };
+function dl(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+$("exp").onclick = () => { if (!TR) return; const q = x => `"${String(x).replace(/"/g, '""')}"`; dl("トレース表.csv", "\ufeff" + [["#", "実行したところ", ...TR.names, "表示"], ...TR.steps.map((t, i) => [i, stepText(t), ...TR.names.map(n => t.E.has(n) ? show(t.E.get(n)) : ""), TR.out.slice(i ? TR.steps[i - 1].o : 0, t.o).join(" / ")])].map(r => r.map(q).join(",")).join("\r\n"), "text/csv"); };
+$("undo").onclick = () => go(-1); $("redo").onclick = () => go(1); $("save").onclick = () => dl("フローチャート.json", JSON.stringify({ app: "axiom-flowchart", v: 1, ...S }, null, 1), "application/json");
+$("open").onclick = () => $("file").click(); $("file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { S = clean(JSON.parse(await f.text())); $("stdin").value = S.stdin; changed(); toast("開きました"); } catch (x) { toast("このファイルは開けませんでした"); } };
+$("clear").onclick = () => { if (!S.prog.length && !S.vars.length) return; S = { vars: [], prog: [], stdin: "" }; $("stdin").value = ""; changed(); toast("全部消しました（「戻す」で元に戻せます）"); };
+$("stdin").oninput = () => { S.stdin = $("stdin").value; edited(); }; $("stdin").onchange = commit;
+try { const j = localStorage.getItem(KEY); if (j) S = clean(JSON.parse(j)); } catch (e) { }
+$("stdin").value = S.stdin; renderAll(); commit();
+</script>
+</body>
+</html>

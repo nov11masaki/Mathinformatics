@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自由作図ツール（関数グラフと図形）</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1f2937;--sub:#64748b;--line:#e2e8f0;--acc:#2563eb;--soft:#eff4ff;--bad:#be123c;--ok:#059669;--m:"Cambria Math","STIX Two Math","Times New Roman",Times,serif;--ui:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.top{display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top h1{font-size:1.05rem;margin:0 10px 0 0}
+.top .sp{flex:1}
+.b{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-size:.86rem;font-weight:600;white-space:nowrap}
+.b:hover{background:var(--soft);border-color:#bfd0fb}
+.b:disabled{opacity:.4;cursor:default}
+.b.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tools{display:flex;gap:1px;padding:6px 12px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:stretch}
+.tool{flex:none;border:1px solid transparent;background:none;border-radius:8px;padding:3px 4px 2px;min-width:44px;display:flex;flex-direction:column;align-items:center;font-size:.67rem;line-height:1.25;white-space:nowrap}
+.tool svg{width:24px;height:24px;fill:none;stroke:#334155;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tool svg .p{fill:var(--acc);stroke:none}.tool svg .n{stroke:var(--acc)}
+.tool:hover{background:var(--soft)}
+.tool.on{background:#dbe6ff;border-color:var(--acc);font-weight:700}
+.tools i{width:1px;background:var(--line);margin:4px 3px}
+.main{flex:1;display:flex;min-height:0}
+.side{width:372px;flex:none;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);min-height:0}
+.list{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.row{border-bottom:1px solid var(--line);padding:6px 6px 7px 0;position:relative}
+.row.sel{background:var(--soft)}
+.l1{display:flex;align-items:center;gap:4px}
+.dot{width:38px;flex:none;border:0;background:none;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.78rem;color:var(--sub);line-height:1.1}
+.dot b{width:17px;height:17px;border-radius:50%;border:2px solid var(--c);background:var(--c)}
+.row.off .dot b{background:#fff}.row.off .fx{opacity:.45}
+.fx{flex:1;min-width:0;position:relative}
+.fx input{width:100%;border:1px solid transparent;border-radius:7px;background:none;padding:6px 7px;font:1.02rem/1.4 ui-monospace,Menlo,Consolas,var(--ui)}
+.fx input:hover{border-color:var(--line)}
+.fx input:focus{border-color:var(--acc);background:#fff;outline:0}
+.disp{display:none;padding:4px 8px;min-height:38px;align-items:center;font:1.2rem/1.35 var(--m);overflow-x:auto;overflow-y:hidden;white-space:nowrap;cursor:text;border:1px solid transparent;border-radius:7px;scrollbar-width:none}
+.disp:hover{border-color:var(--line)}
+.row.pretty .disp{display:flex}.row.pretty .fx input{position:absolute;inset:0;opacity:0;pointer-events:none}
+.disp var{font-style:italic}.disp .jp{font-family:var(--ui);font-size:.95rem}
+.disp .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.82em;line-height:1.2;margin:0 .15em}
+.disp .fr>span:first-child{border-bottom:1.3px solid currentColor;padding:0 .2em .06em}.disp .fr>span:last-child{padding:.04em .2em 0}
+.disp sup,.disp sub{font-size:.7em;line-height:0}.disp .sq{border-top:1.3px solid currentColor;padding:0 .12em;margin-left:-.05em}
+.disp>span{display:inline-block;margin:auto 0}
+.ic{border:0;background:none;color:#94a3b8;border-radius:6px;width:27px;height:30px;flex:none;padding:0;font-size:1rem;line-height:1}
+.ic:hover{background:var(--soft);color:var(--ink)}
+.sub{margin:3px 6px 0 45px;font-size:.84rem;color:var(--sub);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sub input[type=text],.vw input{width:62px;border:1px solid #cbd5e1;border-radius:6px;padding:2px 5px;text-align:center;background:#fff;font-size:.88rem;color:var(--ink)}
+.sub input::placeholder{color:#a8b3c3}
+.sub .cmp{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:0 5px;height:26px;min-width:28px;color:var(--ink)}
+.sub .cmp:hover{background:var(--soft)}
+.sub i{font:italic 1.05rem var(--m);color:var(--ink);min-width:12px;text-align:center}
+.sub input[type=range]{flex:1;min-width:90px;accent-color:var(--acc)}
+.val{margin:2px 8px 0 46px;font:1.02rem/1.4 var(--m);color:#334155;overflow-wrap:anywhere}
+.err{margin:2px 8px 0 46px;font-size:.84rem;color:var(--bad)}
+.err button,.lnk{border:1px solid var(--acc);background:#fff;color:var(--acc);border-radius:6px;padding:1px 9px;font-size:.82rem;font-weight:600;margin-left:4px}
+.opt{margin:7px 6px 2px 45px;padding:9px 10px;background:#fff;border:1px solid var(--line);border-radius:9px;font-size:.84rem;display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center}
+.opt>span{color:var(--sub)}
+.sw{display:flex;gap:5px;flex-wrap:wrap}.sw button{width:23px;height:23px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+.seg{display:inline-flex;border:1px solid #cbd5e1;border-radius:7px;overflow:hidden;width:max-content;flex-wrap:wrap}.seg button{border:0;background:#fff;padding:3px 9px;font-size:.82rem}.seg button+button{border-left:1px solid #cbd5e1}.seg button.on{background:var(--acc);color:#fff}
+.add{display:flex;align-items:center;padding:8px 8px 8px 0}
+.add .fx input{border-color:#cbd5e1;background:#fff}
+.add .plus{width:38px;text-align:center;color:var(--acc);font-size:1.3rem;font-weight:700}
+.tip{padding:4px 14px 18px 40px;color:var(--sub);font-size:.82rem}
+.tip button{border:1px solid var(--line);background:#fff;border-radius:7px;font:.88rem ui-monospace,Menlo,Consolas,monospace;padding:2px 8px;margin:3px 4px 0 0}.tip button:hover{background:var(--soft)}
+.kb{border-top:1px solid var(--line);padding:6px 8px;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:#f8fafc}
+.kb button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 0;font:1rem var(--m)}.kb button.j{font:.74rem var(--ui)}.kb button:hover{background:var(--soft)}
+.stage{flex:1;position:relative;min-width:0;background:#fff;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hint{position:absolute;left:12px;top:10px;max-width:calc(100% - 90px);background:rgba(30,41,59,.9);color:#fff;font-size:.86rem;border-radius:8px;padding:5px 12px;pointer-events:none}
+.hint:empty,.pos:empty{display:none}
+.pos{position:absolute;left:12px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:7px;padding:2px 9px;font:.95rem var(--m);pointer-events:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:5px}
+.zoom button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:1.15rem;box-shadow:0 1px 3px rgba(15,23,42,.12)}.zoom button:hover{background:var(--soft)}
+.pop{position:absolute;right:12px;top:10px;width:286px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.16);padding:12px 14px;font-size:.87rem;z-index:5}
+.pop h2{font-size:.95rem;margin:0 0 8px}.pop label{display:flex;gap:8px;align-items:center;padding:3px 0}
+.vw{display:flex;gap:6px;align-items:center;margin:5px 0}
+.menu{position:fixed;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:5px;min-width:200px;max-height:80vh;overflow:auto}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 12px;border-radius:7px;font-size:.9rem}.menu button:hover{background:var(--soft)}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.dlg{background:#fff;border-radius:14px;max-width:820px;width:100%;max-height:88vh;overflow:auto;padding:18px 22px}
+.dlg h2{margin:0 0 6px;font-size:1.2rem}.dlg h3{margin:16px 0 4px;font-size:1rem;color:var(--acc)}
+.dlg table{border-collapse:collapse;width:100%;font-size:.9rem}.dlg td{border-bottom:1px solid var(--line);padding:5px 6px;vertical-align:top}.dlg td:first-child{width:46%}
+.dlg code{font:.9rem ui-monospace,Menlo,Consolas,var(--ui);background:#f1f5f9;border-radius:5px;padding:1px 6px;display:inline-block;margin:1px 0}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1e293b;color:#fff;border-radius:9px;padding:8px 16px;font-size:.9rem;z-index:40}
+[hidden]{display:none!important}
+body.full .side,body.full .tools{display:none}
+@media (max-width:820px){.main{flex-direction:column-reverse}.side{width:100%;height:46%;border-right:0;border-top:1px solid var(--line)}.tools{flex-wrap:nowrap;overflow-x:auto}.top h1{width:100%}.kb{grid-template-columns:repeat(12,1fr)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>自由作図ツール</h1>
+  <button class="b" id="bEx">例を開く ▾</button>
+  <button class="b" id="bNew">新規</button>
+  <button class="b" id="bUndo" title="元に戻す (Ctrl/⌘+Z)">↶ 戻す</button>
+  <button class="b" id="bRedo" title="やり直す (Ctrl/⌘+Shift+Z)">↷ やり直す</button>
+  <span class="sp"></span>
+  <button class="b" id="bView">軸・表示範囲</button>
+  <button class="b" id="bFull">図を大きく</button>
+  <button class="b" id="bSave">保存・共有 ▾</button>
+  <button class="b" id="bHelp">書き方</button>
+</div>
+<div class="tools" id="tools" role="toolbar" aria-label="作図の道具"></div>
+<div class="main">
+  <div class="side">
+    <div class="list" id="list"></div>
+    <div class="kb" id="kb" hidden></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="座標平面"></canvas>
+    <div class="hint" id="hint"></div><div class="pos" id="pos"></div>
+    <div class="zoom"><button id="zIn" aria-label="拡大" title="拡大">＋</button><button id="zOut" aria-label="縮小" title="縮小">−</button><button id="zHome" aria-label="最初の表示範囲に戻す" title="最初の表示範囲に戻す">⌂</button></div>
+    <div class="pop" id="pop" hidden></div>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+"use strict";
+/* ===== 数式エンジン: 文字列 → 構文木 → 値（点・直線・円・関数・領域など） ===== */
+const Engine = (() => {
+const SUPS = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-", "⁺": "+", "ⁿ": "n", "ˣ": "x" };
+const CIRC = n => n <= 20 ? String.fromCodePoint(0x2460 + n - 1) : n <= 35 ? String.fromCodePoint(0x3251 + n - 21) : n <= 50 ? String.fromCodePoint(0x32b1 + n - 36) : "＃" + n;
+const isCirc = ch => /[\u2460-\u2473\u3251-\u325f\u32b1-\u32bf]/.test(ch);
+class MathError extends Error {}
+const fail = m => { throw new MathError(m); };
+
+function norm(s) {
+  // 「"…"」の中の文字列は変換しない
+  return s.split(/("[^"]*"?|“[^”]*”?|「[^」]*」?)/).map((p, i) => i % 2 ? '"' + p.slice(1).replace(/["”」]$/, "") + '"' : norm1(p)).join("");
+}
+function norm1(s) {
+  s = s.replace(/＃(?=\d)/g, "\u0001").replace(/[\uff01-\uff5e]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/\u0001/g, "＃").replace(/\u3000/g, " ");
+  s = s.replace(/[⁰¹²³⁴-⁹⁻⁺ⁿˣ]+/g, m => "^(" + [...m].map(c => SUPS[c]).join("") + ")");
+  s = s.replace(/[＃#](\d+)/g, (m, n) => +n >= 1 && +n <= 50 ? CIRC(+n) : m);
+  return s.replace(/[−–—‐]/g, "-").replace(/(^|[^ァ-ヶ])ー/g, "$1-").replace(/[×✕·・⋅∙]/g, "*").replace(/÷/g, "/").replace(/\*\*/g, "^")
+    .replace(/[≤≦]/g, "<=").replace(/[≥≧]/g, ">=").replace(/=</g, "<=").replace(/=>/g, ">=").replace(/[，、]/g, ",").replace(/[∧]|&&/g, "かつ").replace(/[∨]/g, "または").replace(/[’′]/g, "'").replace(/″/g, "''").replace(/ϑ/g, "θ").replace(/∛/g, "cbrt");
+}
+
+const NUMFN = {
+  sin: 1, cos: 1, tan: 1, cot: 1, sec: 1, csc: 1, arcsin: 1, arccos: 1, arctan: 1, sinh: 1, cosh: 1, tanh: 1, log: 1, ln: 1, exp: 1, sqrt: 1, cbrt: 1,
+  abs: 1, floor: 1, ceil: 1, round: 1, sign: 1, min: 1, max: 1, mod: 1, if: 1, gauss: 1
+};
+const M = {
+  cot: x => 1 / Math.tan(x), sec: x => 1 / Math.cos(x), csc: x => 1 / Math.sin(x),
+  arcsin: Math.asin, arccos: Math.acos, arctan: Math.atan, mod: (a, b) => a - b * Math.floor(a / b), ln: Math.log, gauss: Math.floor,
+  log: (x, b) => b === undefined ? Math.log(x) : Math.log(x) / Math.log(b),
+  pow: (a, b) => Math.pow(a, b),
+  fact: n => { if (n < 0 || Math.abs(n - Math.round(n)) > 1e-9) return NaN; let r = 1; for (let i = 2; i <= Math.round(n); i++) r *= i; return r; }
+};
+for (const k of ["sin", "cos", "tan", "sinh", "cosh", "tanh", "exp", "sqrt", "cbrt", "abs", "floor", "ceil", "round", "sign", "min", "max"]) M[k] = Math[k];
+// tan の漸近線・sin(π) などの丸め誤差を抑える
+M.sin = x => { const v = Math.sin(x); return Math.abs(v) < 2e-16 * Math.max(1, Math.abs(x)) ? 0 : v; };
+M.cos = x => { const v = Math.cos(x); return Math.abs(v) < 2e-16 * Math.max(1, Math.abs(x)) ? 0 : v; };
+M.tan = x => { const c = M.cos(x); return c === 0 ? NaN : M.sin(x) / c; };
+
+const CMDS = ["辺", "点上", "要素", "中点", "線分", "直線", "半直線", "ベクトル", "多角形", "正多角形", "円", "円弧", "扇形", "楕円", "放物線", "垂線", "平行線", "垂直二等分線", "角の二等分線", "交点", "接線", "法線", "角",
+  "距離", "長さ", "面積", "積分", "傾き", "内積", "重心", "外心", "内心", "垂心", "外接円", "内接円", "対称移動", "回転移動", "平行移動", "拡大", "最大", "最小", "極値", "零点", "軌跡", "点列", "文字"];
+const ALIAS = { pi: "π", theta: "θ", arcsin: "arcsin", and: "かつ", or: "または", 対称: "対称移動", 回転: "回転移動", 三角形: "多角形", 四角形: "多角形", 角度: "角", ルート: "sqrt" };
+const WORDS = [...Object.keys(NUMFN), ...CMDS, ...Object.keys(ALIAS), "かつ", "または", "x軸", "y軸"];
+
+function tokenize(s, names) {
+  const words = [...new Set([...WORDS, ...names.keys()])].sort((a, b) => b.length - a.length);
+  const out = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '"') { let j = s.indexOf('"', i + 1); if (j < 0) j = s.length; out.push({ t: "str", v: s.slice(i + 1, j) }); i = j + 1; continue; }
+    const m = /^(\d+(\.\d*)?|\.\d+)/.exec(s.slice(i)); if (m) { out.push({ t: "num", v: +m[0], raw: m[0] }); i += m[0].length; continue; }
+    const two = s.slice(i, i + 2); if (two === "<=" || two === ">=" || two === "!=") { out.push({ t: two }); i += 2; continue; }
+    if ("+-*/^(),{}[]|=<>_!°√'".includes(c)) { out.push({ t: c }); i++; continue; }
+    const w = words.find(w => s.startsWith(w, i));
+    if (w) { i += w.length; const a = names.has(w) ? w : ALIAS[w] || w; out.push(a === "かつ" || a === "または" ? { t: a } : { t: "id", v: a }); continue; }
+    if (/[A-Za-z\u0370-\u03ff]/.test(c)) { out.push({ t: "id", v: c }); i++; continue; }
+    if (isCirc(c)) fail(`${c} は見つかりません`);
+    const jp = /^[\u3040-\u30ff\u4e00-\u9fff々]+\d*/.exec(s.slice(i)); fail(jp ? `「${jp[0]}」という命令や名前はありません` : `「${c}」は使えない文字です`);
+  }
+  return out;
+}
+const RELS = new Set(["=", "<", ">", "<=", ">=", "!="]);
+const TNAME = { ")": "閉じかっこ )", "}": "閉じかっこ }", "]": "閉じかっこ ]", "|": "絶対値の |" };
+
+function parse(src, names) {
+  const T = tokenize(src, names); let p = 0, abs = 0, depth = 0;
+  const peek = (o = 0) => T[p + o] ? T[p + o].t : null, next = () => T[p++];
+  const eat = t => peek() === t ? (p++, true) : false;
+  const need = t => eat(t) || fail(`${TNAME[t] || t} が足りません`);
+  const num = v => ({ k: "num", v }), bin = (op, a, b) => ({ k: "bin", op, a, b });
+  const condParen = () => { // ( … ) の中に不等号などがあるか
+    let d = 0; for (let i = p; i < T.length; i++) { const t = T[i].t; if (t === "(") d++; else if (t === ")") { if (--d === 0) return false; } else if (RELS.has(t)) return true; } return false; };
+  const starts = () => { const t = peek(); if (t === "(") return !(depth === 0 && condParen()); return t === "num" || t === "id" || t === "[" || t === "√" || (t === "|" && !abs); };
+  function or() { const a = [and()]; while (eat("または")) a.push(and()); return a.length > 1 ? { k: "or", items: a } : a[0]; }
+  function and() { const a = [rel()]; while (eat("かつ")) a.push(rel()); return a.length > 1 ? { k: "and", items: a } : a[0]; }
+  function rel() { const a = [add()], ops = []; while (RELS.has(peek())) { ops.push(next().t); a.push(add()); } return ops.length ? { k: "rel", ops, args: a } : a[0]; }
+  function add() { let a = mul(); while (peek() === "+" || peek() === "-") { const op = next().t; a = bin(op, a, mul()); } return a; }
+  function mul() {
+    let a = unary();
+    for (;;) { if (peek() === "*" || peek() === "/") { const op = next().t; a = bin(op, a, unary()); } else if (starts()) a = bin("*", a, pow()); else return a; }
+  }
+  function unary() { if (eat("-")) { // -2x は (-2)x でなく -(2x) と同値なのでそのまま
+      return { k: "neg", a: unary() }; } if (eat("+")) return unary(); return pow(); }
+  function pow() { let a = post(); if (eat("^")) a = bin("^", a, expo()); return a; }
+  function expo() { if (eat("-")) return { k: "neg", a: expo() }; eat("+"); return pow(); }
+  function post() { let a = atom(); for (;;) { if (eat("°")) a = { k: "deg", a }; else if (eat("!")) a = { k: "fact", a }; else return a; } }
+  function group() { const sa = abs; abs = 0; depth++; const items = []; if (peek() !== ")") do items.push(or()); while (eat(",")); need(")"); abs = sa; depth--; return items; }
+  function chainArg() { // sin 2x のように、かっこを省いた引数
+    if (eat("-")) return { k: "neg", a: chainArg() };
+    if (!starts()) fail("関数の中身が足りません");
+    let a = pow(); while (starts() && !(peek() === "id" && NUMFN[T[p].v] && !names.has(T[p].v)) && peek() !== "√") a = bin("*", a, pow());
+    return a;
+  }
+  function atom() {
+    const t = next(); if (!t) fail("式が途中で終わっています");
+    if (t.t === "num") return { k: "num", v: t.v, raw: t.raw };
+    if (t.t === "str") return { k: "str", v: t.v };
+    if (t.t === "(") { const g = group.call(null); if (!g.length) fail("かっこの中が空です"); return g.length > 1 ? { k: "tuple", items: g } : g[0]; }
+    if (t.t === "[") { const sa = abs; abs = 0; depth++; const a = add(); need("]"); abs = sa; depth--; return { k: "fn", n: "gauss", args: [a] }; }
+    if (t.t === "|") { abs++; depth++; const a = add(); need("|"); abs--; depth--; return { k: "fn", n: "abs", args: [a] }; }
+    if (t.t === "√") return { k: "fn", n: "sqrt", args: [atom()] };
+    if (t.t !== "id") fail(t.t === ")" ? "かっこの対応を確認してください" : `「${t.t}」の位置がおかしいです`);
+    const n = t.v;
+    if (names.has(n)) {
+      if (names.get(n) === "fn") { let d = 0; while (eat("'")) d++; if (peek() === "(" && !(depth === 0 && condParen())) { next(); return { k: "call", n, d, args: group() }; } return d ? { k: "der", n, d } : { k: "var", n }; }
+      return { k: "var", n };
+    }
+    if (NUMFN[n]) {
+      let base = null, ex = null;
+      if (eat("_")) { if (eat("{")) { base = or(); need("}"); } else base = atom(); }
+      if (eat("^")) ex = expo();
+      let args; if (peek() === "(") { next(); args = group(); if (!args.length) fail(`${n}( ) の中が空です`); } else args = [chainArg()];
+      if (n === "log" && args.length === 2) { base = args[0]; args = [args[1]]; }
+      if (ex && ex.k === "neg" && ex.a.v === 1 && ["sin", "cos", "tan"].includes(n)) return { k: "fn", n: "arc" + n, args };
+      const f = { k: "fn", n, args }; if (base) f.base = base;
+      return ex ? bin("^", f, ex) : f;
+    }
+    if (CMDS.includes(n)) { if (!eat("(")) fail(`${n}( ) のようにかっこを付けてください`); return { k: "cmd", n, args: group() }; }
+    if ((n === "x" || n === "y") && peek() === "(" && peek(1) === "id" && peek(2) === ")" && /^[A-Z]/.test(T[p + 1].v) && names.has(T[p + 1].v)) { p++; const q = next().v; p++; return { k: "coord", c: n, n: q }; }
+    return { k: "var", n };
+  }
+  if (!T.length) fail("");
+  const ast = or(), conds = [];
+  while (p < T.length) {
+    if (eat(",")) { if (peek() === "(" || peek() === "{") continue; conds.push(or()); }
+    else if (eat("{")) { depth++; do conds.push(or()); while (eat(",")); need("}"); depth--; }
+    else if (peek() === "(") { next(); conds.push(...group()); }
+    else { const t = T[p]; fail(t.t === ")" ? "開きかっこ ( が足りません" : `「${t.v ?? t.t}」の前後を確認してください`); }
+  }
+  for (const c of conds) if (!["rel", "and", "or"].includes(c.k)) fail("範囲は 0≦x≦3 のように不等号で書いてください");
+  return { ast, conds };
+}
+
+/* ---- 構文木の道具 ---- */
+// 先頭から何個の引数が「曲線」か。その中の x, y は積分変数のように閉じている
+const one = () => 1, CURVE = { 点上: one, 接線: one, 法線: one, 最大: one, 最小: one, 極値: one, 零点: one, 積分: one, 長さ: one, 回転移動: one, 平行移動: one, 拡大: one, 対称移動: () => 2, 交点: () => 2, 面積: g => g.length % 2 ? 1 : 2 };
+const kids = a => a.k === "bin" ? [a.a, a.b] : a.k === "neg" || a.k === "deg" || a.k === "fact" ? [a.a] : a.args ? (a.base ? [...a.args, a.base] : a.args) : a.items || [];
+function vars(a, out = new Set(), bound = new Set()) {
+  if (a.k === "var" || a.k === "call" || a.k === "coord" || a.k === "der") { if (!bound.has(a.n)) out.add(a.n); }
+  if (a.k === "cmd" && CURVE[a.n]) { const m = CURVE[a.n](a.args), b2 = new Set([...bound, "x", "y"]); a.args.forEach((c, i) => vars(c, out, i < m ? b2 : bound)); return out; }
+  if (a.k === "cmd" && a.n === "点列" && a.args[1]?.k === "var") bound = new Set([...bound, a.args[1].n]);
+  for (const c of kids(a)) vars(c, out, bound); return out;
+}
+const N = v => ({ k: "num", v }), isN = (a, v) => a.k === "num" && (v === undefined || a.v === v);
+const B = (op, a, b) => {
+  if (isN(a) && isN(b) && op !== "/") return N(op === "+" ? a.v + b.v : op === "-" ? a.v - b.v : op === "*" ? a.v * b.v : Math.pow(a.v, b.v));
+  if (op === "+") { if (isN(a, 0)) return b; if (isN(b, 0)) return a; }
+  if (op === "-") { if (isN(b, 0)) return a; if (isN(a, 0)) return { k: "neg", a: b }; }
+  if (op === "*") { if (isN(a, 0) || isN(b, 0)) return N(0); if (isN(a, 1)) return b; if (isN(b, 1)) return a; }
+  if (op === "/") { if (isN(a, 0)) return N(0); if (isN(b, 1)) return a; }
+  if (op === "^") { if (isN(b, 1)) return a; if (isN(b, 0)) return N(1); }
+  return { k: "bin", op, a, b };
+};
+const Fn = (n, ...args) => ({ k: "fn", n, args });
+/** 記号微分。扱えないときは例外（数値微分に切り替える） */
+function D(a, v) {
+  if (!vars(a).has(v)) return N(0);
+  switch (a.k) {
+    case "var": return N(1);
+    case "neg": return B("-", N(0), D(a.a, v));
+    case "deg": return B("*", D(a.a, v), N(Math.PI / 180));
+    case "bin": {
+      const { op, a: f, b: g } = a, df = D(f, v), dg = D(g, v);
+      if (op === "+" || op === "-") return B(op, df, dg);
+      if (op === "*") return B("+", B("*", df, g), B("*", f, dg));
+      if (op === "/") return isN(dg, 0) ? B("/", df, g) : B("/", B("-", B("*", df, g), B("*", f, dg)), B("^", g, N(2)));
+      if (isN(dg, 0)) return B("*", B("*", g, B("^", f, B("-", g, N(1)))), df);
+      if (isN(df, 0)) return B("*", B("*", a, Fn("ln", f)), dg);
+      return B("*", a, B("+", B("*", dg, Fn("ln", f)), B("/", B("*", g, df), f)));
+    }
+    case "call": if (a.args.length !== 1) throw 0; return B("*", { ...a, d: a.d + 1 }, D(a.args[0], v));
+    case "fn": {
+      const u = a.args[0];
+      if (a.n === "if") return { ...a, args: a.args.map((c, i) => i % 2 || i === a.args.length - 1 ? D(c, v) : c) };
+      if (a.args.length > 1 || (a.base && vars(a.base).has(v))) throw 0;
+      const du = D(u, v), sq = x => B("^", x, N(2)); let r;
+      switch (a.n) {
+        case "sin": r = Fn("cos", u); break; case "cos": r = B("-", N(0), Fn("sin", u)); break; case "tan": r = B("/", N(1), sq(Fn("cos", u))); break;
+        case "cot": r = B("/", N(-1), sq(Fn("sin", u))); break; case "sec": r = B("*", a, Fn("tan", u)); break; case "csc": r = B("*", N(-1), B("*", a, Fn("cot", u))); break;
+        case "arcsin": r = B("/", N(1), Fn("sqrt", B("-", N(1), sq(u)))); break; case "arccos": r = B("/", N(-1), Fn("sqrt", B("-", N(1), sq(u)))); break; case "arctan": r = B("/", N(1), B("+", N(1), sq(u))); break;
+        case "sinh": r = Fn("cosh", u); break; case "cosh": r = Fn("sinh", u); break; case "tanh": r = B("/", N(1), sq(Fn("cosh", u))); break;
+        case "ln": case "log": r = B("/", N(1), a.base ? B("*", u, Fn("ln", a.base)) : u); break;
+        case "exp": r = a; break; case "sqrt": r = B("/", N(1), B("*", N(2), a)); break; case "cbrt": r = B("/", N(1), B("*", N(3), sq(a))); break;
+        case "abs": r = B("/", u, a); break; default: throw 0;
+      }
+      return B("*", r, du);
+    }
+  }
+  throw 0;
+}
+
+/* ---- 幾何・数値の道具 ---- */
+const pt = (x, y) => ({ t: "pt", x, y }), sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), len = v => Math.hypot(v.x, v.y);
+const clean = (x, tol = 1e-9) => { const r = Math.round(x * 1e6) / 1e6; return Math.abs(x - r) < tol ? r + 0 : x; };
+const ln = (p, d, lo = -Infinity, hi = Infinity) => { if (len(d) < 1e-12) fail("2点が重なっているため決まりません"); return { t: "ln", p: { x: p.x, y: p.y }, d: { x: d.x, y: d.y }, lo, hi }; };
+const cir = (c, r) => { if (!(r > 0)) fail("半径は正の数にしてください"); return { t: "cir", c: { x: c.x, y: c.y }, r }; };
+function lineX(a, b) { const den = a.d.x * b.d.y - a.d.y * b.d.x; if (Math.abs(den) < 1e-12 * len(a.d) * len(b.d)) return null; const w = sub(b.p, a.p), s = (w.x * b.d.y - w.y * b.d.x) / den; return pt(a.p.x + s * a.d.x, a.p.y + s * a.d.y); }
+function circum(A, B2, C) {
+  const p = sub(B2, A), q = sub(C, A), d = 2 * (p.x * q.y - p.y * q.x); if (Math.abs(d) < 1e-12) fail("3点が一直線上にあります");
+  const p2 = p.x ** 2 + p.y ** 2, q2 = q.x ** 2 + q.y ** 2; return pt(A.x + (q.y * p2 - p.y * q2) / d, A.y + (p.x * q2 - q.x * p2) / d);
+}
+function roots(g, a, b, n = 4000) {
+  const out = [], h = (b - a) / n, add = (x, dbl) => { x = clean(x, dbl ? 5e-8 : 1e-9); if (!out.some(o => Math.abs(o - x) < 1e-6 * Math.max(1, Math.abs(x)))) out.push(x); };
+  let x0 = a, y0 = g(a), xm = NaN, ym = NaN;
+  if (Math.abs(y0) < 1e-12) add(a);
+  for (let i = 1; i <= n; i++) {
+    const x1 = i === n ? b : a + i * h, y1 = g(x1);
+    if (y1 === 0) add(x1);
+    else if (y0 * y1 < 0) { let l = x0, r = x1, yl = y0; for (let k = 0; k < 70 && r - l > 0; k++) { const m = (l + r) / 2; if (m === l || m === r) break; const v = g(m); if (v === 0) { l = r = m; } else if (v * yl < 0) r = m; else if (v * yl > 0) { l = m; yl = v; } else break; } const m = (l + r) / 2, v = Math.abs(g(m)); if (v <= Math.min(Math.abs(y0), Math.abs(y1)) + 1e-12 && v < 1e-5 * (1 + Math.abs(y0) + Math.abs(y1))) add(m); }
+    else if (isFinite(ym) && Math.abs(y0) <= Math.abs(ym) && Math.abs(y0) <= Math.abs(y1) && ym * y1 > 0) { // 接する場合
+      let l = xm, r = x1; for (let k = 0; k < 80; k++) { const m1 = l + (r - l) * .382, m2 = l + (r - l) * .618; Math.abs(g(m1)) < Math.abs(g(m2)) ? r = m2 : l = m1; }
+      const m = (l + r) / 2, c = clean(m, 5e-7); if (Math.abs(g(c)) < 1e-12) add(c); else if (Math.abs(g(m)) < 1e-10) add(m, true); }
+    if (isFinite(y0) !== isFinite(y1)) { // 定義域の端
+      let l = x0, r = x1; const fl = isFinite(y0); for (let k = 0; k < 60; k++) { const m = (l + r) / 2; isFinite(g(m)) === fl ? l = m : r = m; } const e = fl ? l : r, c = clean(e, 1e-9); if (Math.abs(g(c)) < 1e-7) add(c); }
+    xm = x0; ym = y0; x0 = x1; y0 = y1;
+    if (out.length > 200) break;
+  }
+  return out.sort((p, q) => p - q);
+}
+function simpson(f, a, b) {
+  const rec = (a, fa, b, fb, m, fm, S, e, d) => { const l = (a + m) / 2, r = (m + b) / 2, fl = f(l), fr = f(r), L = (m - a) / 6 * (fa + 4 * fl + fm), R = (b - m) / 6 * (fm + 4 * fr + fb), del = L + R - S; return d <= 0 || Math.abs(del) < 15 * e ? L + R + del / 15 : rec(a, fa, m, fm, l, fl, L, e / 2, d - 1) + rec(m, fm, b, fb, r, fr, R, e / 2, d - 1); };
+  let s = 0; const n = 16; for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n, m = (p + q) / 2, fp = f(p), fq = f(q), fm = f(m); s += rec(p, fp, q, fq, m, fm, (q - p) / 6 * (fp + 4 * fm + fq), 1e-12, 24); }
+  return s;
+}
+const fnCache = new Map();
+function make(code, params) { const key = params + "|" + code; let f = fnCache.get(key); if (!f) { if (fnCache.size > 3000) fnCache.clear(); f = new Function("K", "F", "X", "M", `"use strict";return (${params})=>${code};`); fnCache.set(key, f); } return f; }
+
+/* ===== 作図全体 ===== */
+class Scene {
+  constructor() { this.items = []; this.view = { x0: -10, x1: 10, y0: -7, y1: 7 }; this.byName = new Map(); }
+  get W() { const v = this.view; return Math.max(30, 2 * Math.max(Math.abs(v.x0), Math.abs(v.x1), Math.abs(v.y0), Math.abs(v.y1))); }
+  /** 1行の先頭を見て「名前 = 」「f(x) = 」を取り出す */
+  static head(src) {
+    const s = norm(src).trim(); let m;
+    const L = "[A-Za-z\\u0370-\\u03ff]", nm = `${L}(?:_?\\d+)?'*|[A-Z]{2,}\\d*'*|[\\u3040-\\u30ff\\u4e00-\\u9fff々]+\\d*'*`;
+    if ((m = new RegExp(`^(${L}(?:_?\\d+)?)\\s*\\(\\s*(${L}(?:\\s*,\\s*${L})*)\\s*\\)\\s*=(?!=)\\s*(.*)$`, "s").exec(s)) && !/^[xyeπ]$/.test(m[1])) return { name: m[1], args: m[2].split(",").map(t => t.trim()), rest: m[3] };
+    if ((m = new RegExp(`^(${nm})\\s*=(?!=)\\s*(.*)$`, "s").exec(s)) && !/^([xyeπ]|x軸|y軸)$/.test(m[1])) { if (m[1] === "r" && /θ|theta/.test(m[2])) return { polar: true, rest: m[2] }; return { name: m[1], rest: m[2] }; }
+    if ((m = /^([A-Z]\d*'*)\s*(\([^()]*(?:\([^()]*\)[^()]*)*,.*\))$/s.exec(s))) return { name: m[1], rest: m[2] };
+    return { rest: s };
+  }
+  compile() {
+    const names = this.names = new Map(); this.byName = new Map();
+    for (const it of this.items) {
+      it.err = null; it.val = undefined; it.kind = null; it.p = null; it.missing = null; it.name = null;
+      if (it.pen) { it.kind = "pen"; continue; }
+      it.h = Scene.head(it.src); let nm = it.h.name || CIRC(it.id); it.ref = nm;
+      if (!it.src.trim()) continue;
+      if (NUMFN[nm] || CMDS.includes(nm)) { it.err = `「${nm}」は命令の名前なので使えません`; continue; }
+      if (names.has(nm)) { it.err = `名前「${nm}」はすでに使われています`; continue; }
+      it.name = it.h.name || null;
+      const r = it.h.rest, isF = it.h.args || (it.h.name && /^[a-zα-ω]/.test(nm) && /(^|[^A-Za-z"])x(?![A-Za-z軸(])|[\d)]x/.test(r.replace(/[\u3040-\u9fff]+\(.*/s, "")) && !/^\(/.test(r));
+      names.set(nm, isF ? "fn" : "obj"); this.byName.set(nm, it);
+    }
+    for (const it of this.items) {
+      if (it.pen || it.err || !it.src.trim()) continue;
+      try { this.classify(it); } catch (e) { it.err = e instanceof MathError ? e.message || " " : "式を読み取れません"; it.kind = null; }
+    }
+    this.evaluate();
+  }
+  isFree(n) { return (n === "x" || n === "y" || n === "t" || n === "θ") && !this.names.has(n); }
+  classify(it) {
+    const h = it.h, P = it.p = parse(h.rest, this.names); let { ast } = P; const conds = [...P.conds];
+    if (ast.k === "and" && ast.items[0].k === "rel" && ast.items[0].ops.length === 1 && ast.items[0].ops[0] === "=") { conds.push(...ast.items.slice(1)); ast = ast.items[0]; }
+    const bound = new Set(h.args || []), all = new Set(); vars(ast, all); conds.forEach(c => vars(c, all)); bound.forEach(b => all.delete(b));
+    const free = new Set([...all].filter(n => this.isFree(n)));
+    const setK = (kind, o = {}) => { it.kind = kind; Object.assign(P, o); };
+    P.ast = ast; P.conds = conds; P.disp = ast;
+    if (h.args) { if (["rel", "and", "or"].includes(ast.k)) fail("関数は f(x) = 式 の形で書いてください"); setK(h.args.length === 1 ? "fn" : "fn2", { arg: h.args[0], args: h.args }); }
+    else if (h.polar) setK("polar", { arg: "θ" });
+    else if (ast.k === "rel" && ast.ops.length === 1 && ast.ops[0] === "=") {
+      const [l, r] = ast.args, fr = vars(r), fl = vars(l), v = (a, n) => a.k === "var" && a.n === n && this.isFree(n);
+      if (v(l, "y") && !fr.has("y")) setK("fn", { arg: "x", ast: r });
+      else if (v(r, "y") && !fl.has("y")) setK("fn", { arg: "x", ast: l });
+      else if (v(l, "x") && !fr.has("x")) setK("xfn", { arg: "y", ast: r });
+      else if (v(l, "r") || (l.k === "var" && l.n === "r" && fr.has("θ"))) setK("polar", { arg: "θ", ast: r });
+      else if (![...fl, ...fr].some(n => (n === "x" || n === "y") && this.isFree(n))) fail("x か y を含む式にしてください");
+      else setK("imp");
+    } else if (["rel", "and", "or"].includes(ast.k)) {
+      if (!free.has("x") && !free.has("y")) fail("x か y を含む不等式にしてください"); setK("reg");
+    } else if (ast.k === "tuple") { if (ast.items.length !== 2) fail("座標は (x, y) の2つで書いてください"); if (free.has("t")) setK("par", { arg: "t" }); else if (free.has("θ")) setK("par", { arg: "θ" }); else if (free.size) fail("座標に x や y は使えません（曲線は t を使います）"); else setK("obj"); }
+    else if (ast.k === "cmd" && !free.has("x") && !free.has("y")) setK("obj");
+    else if (free.has("x") && free.has("y")) fail("「= 0」などを付けて方程式にしてください");
+    else if (free.has("x")) setK("fn", { arg: "x" });
+    else if (free.has("y")) setK("xfn", { arg: "y" });
+    else if (free.has("θ")) setK("polar", { arg: "θ" });
+    else if (free.has("t")) fail("t を使う曲線は (cos t, sin t) のように書いてください");
+    else setK(it.name && (ast.k === "num" || (ast.k === "neg" && ast.a.k === "num")) ? "slider" : "obj");
+    P.inline = conds.length > 0; P.dv = P.arg ? [P.arg] : it.kind === "imp" || it.kind === "reg" ? ["x", "y"] : [];
+    // 入力欄で指定した範囲
+    for (const v of it.kind === "fn" && P.arg === "x" ? ["x", "y"] : P.dv) { const d = it.dom && it.dom[v]; if (!d) continue;
+      const one = s => { const e = parse(norm(s), this.names); if (e.conds.length || ["rel", "and", "or", "tuple"].includes(e.ast.k)) fail("範囲には数や文字式を入れてください"); return e.ast; };
+      if ((d.lo || "").trim() && !/^\s*-\s*∞\s*$/.test(d.lo)) P.conds.push({ k: "rel", ops: [d.lop || "<="], args: [one(d.lo), { k: "var", n: v }] });
+      if ((d.hi || "").trim() && !/^\s*∞\s*$/.test(d.hi)) P.conds.push({ k: "rel", ops: [d.hop || "<="], args: [{ k: "var", n: v }, one(d.hi)] }); }
+    P.conds.forEach(c => vars(c, all)); bound.forEach(b => all.delete(b));
+    it.deps = [...all].filter(n => this.names.has(n));
+    const miss = [...all].filter(n => !this.names.has(n) && !this.isFree(n) && !["e", "π", "x軸", "y軸"].includes(n));
+    if (miss.length) { it.missing = miss.filter(n => /^[a-zα-ω]$/.test(n)); const pts = miss.filter(n => !it.missing.includes(n)); fail(pts.length ? `「${pts.join("、")}」がまだありません` : `「${miss.join("、")}」の値が決まっていません`); }
+  }
+  evaluate() {
+    this.order = []; const st = new Map();
+    const visit = it => { if (st.get(it) === 2) return; if (st.get(it) === 1) fail("自分自身を使って定義しています"); st.set(it, 1);
+      try { if (it.kind && it.kind !== "pen") { it.err = null; it.val = undefined; for (const d of it.deps) { const o = this.byName.get(d); visit(o); if (o.val === undefined) fail(`「${d}」が決まっていません`); } this.order.push(it); it.val = this.value(it); } }
+      catch (e) { it.err = e instanceof MathError ? e.message : "計算できません"; it.val = undefined; } st.set(it, 2); };
+    for (const it of this.items) { try { visit(it); } catch (e) { it.err = e.message; } }
+  }
+  /* 数値関数へのコンパイル。scope にない部分は定数として先に計算する */
+  gen(ast, params) {
+    const K = [], F = [], X = [], self = this, pset = new Set(params), js = params.map(p => p === "θ" ? "th" : /^[a-z]$/i.test(p) ? "v_" + p : "u" + p.codePointAt(0));
+    const map = new Map(params.map((p, i) => [p, js[i]]));
+    const has = a => { for (const v of vars(a)) if (pset.has(v)) return true; return false; };
+    const back = a => { X.push((...v) => { const env = {}; params.forEach((p, i) => env[p] = v[i]); const r = self.ev(a, env); return typeof r === "number" || typeof r === "boolean" ? r : NaN; }); return `X[${X.length - 1}](${js.join(",")})`; };
+    const g = a => {
+      if (!has(a)) { const v = self.ev(a, {}); if (typeof v !== "number" && typeof v !== "boolean") fail("数になる式を書いてください"); K.push(v); return `K[${K.length - 1}]`; }
+      switch (a.k) {
+        case "var": return map.get(a.n); case "neg": return `(-${g(a.a)})`; case "deg": return `(${g(a.a)}*${Math.PI / 180})`; case "fact": return `M.fact(${g(a.a)})`;
+        case "bin": { const x = g(a.a); if (a.op === "^") { if (isN(a.b, 2) && a.a.k === "var") return `(${x}*${x})`; return `M.pow(${x},${g(a.b)})`; } return `(${x}${a.op}${g(a.b)})`; }
+        case "fn": if (a.n === "if") { const r = a.args.map(g); let s = r.length % 2 ? r.pop() : "NaN"; for (let i = r.length - 2; i >= 0; i -= 2) s = `(${r[i]}?${r[i + 1]}:${s})`; return s; }
+          return `M.${a.n}(${[...a.args, ...(a.base ? [a.base] : [])].map(g).join(",")})`;
+        case "call": { const f = self.byName.get(a.n).val; if (!f || !f.at) fail(`「${a.n}」は関数ではありません`); F.push(f.at(a.d)); return `F[${F.length - 1}](${a.args.map(g).join(",")})`; }
+        case "rel": { const r = a.args.map(g); return "(" + a.ops.map((o, i) => o === "=" ? `Math.abs(${r[i]}-${r[i + 1]})<1e-9` : o === "!=" ? `${r[i]}!==${r[i + 1]}` : `${r[i]}${o}${r[i + 1]}`).join("&&") + ")"; }
+        case "and": return "(" + a.items.map(g).join("&&") + ")"; case "or": return "(" + a.items.map(g).join("||") + ")";
+        case "cmd": case "coord": return back(a);
+      }
+      fail("この形の式はグラフにできません");
+    };
+    const code = g(ast); return make(code, js.join(","))(K, F, X, M);
+  }
+  /** 変数 v の区間 {lo,hi,loc,hic} と、区間で表せない条件 rest に分ける */
+  range(conds, v) {
+    const R = { lo: -Infinity, hi: Infinity, loc: true, hic: true, rest: [] };
+    const isV = a => a.k === "var" && a.n === v, cst = a => ![...vars(a)].some(n => this.isFree(n) || n === v);
+    const lo = (x, c) => { if (x > R.lo || (x === R.lo && !c)) { R.lo = x; R.loc = c; } }, hi = (x, c) => { if (x < R.hi || (x === R.hi && !c)) { R.hi = x; R.hic = c; } };
+    const one = c => {
+      if (c.k === "and") return c.items.forEach(one);
+      if (c.k === "rel") { c.ops.forEach((o, i) => { let [a, b] = [c.args[i], c.args[i + 1]], op = o; if (op[0] === ">") { [a, b] = [b, a]; op = op.replace(">", "<"); }
+          if (op[0] === "<" && isV(a) && cst(b)) hi(this.num(b), op === "<="); else if (op[0] === "<" && isV(b) && cst(a)) lo(this.num(a), op === "<="); else R.rest.push({ k: "rel", ops: [op], args: [a, b] }); }); return; }
+      R.rest.push(c);
+    };
+    conds.forEach(one); return R;
+  }
+  num(a, env = {}) { const v = this.ev(a, env); if (typeof v !== "number") fail("数になる式を書いてください"); return v; }
+  mkFn(ast, arg, conds = [], axis = "x") {
+    const R = this.range(conds, arg), raw = this.gen(ast, [arg]); let ok = null;
+    if (R.rest.length) { const pr = this.gen({ k: "and", items: R.rest }, axis === "x" ? (arg === "x" ? ["x", "y"] : [arg, "y"]) : ["y", "x"]); ok = x => pr(x, raw(x)); }
+    if (R.lo > R.hi) fail("定義域が空です（左の数が右より大きい）");
+    const inD = x => x >= R.lo - 1e-12 && x <= R.hi + 1e-12 && (!ok || ok(x)), wrap = f => R.lo === -Infinity && R.hi === Infinity && !ok ? f : x => inD(x) ? f(x) : NaN;
+    const ders = [wrap(raw)], asts = [ast], self = this;
+    const at = d => { while (ders.length <= d) { const i = ders.length; let f; try { asts[i] = asts[i - 1] ? D(asts[i - 1], arg) : null; if (!asts[i]) throw 0; f = self.gen(asts[i], [arg]); } catch (e) { asts[i] = null; const g = ders[i - 1], h = 1e-4; f = x => (g(x + h) - g(x - h)) / (2 * h); } ders.push(wrap(f)); } return ders[d]; };
+    return { t: "fn", axis, f: ders[0], raw, at, lo: R.lo, hi: R.hi, loc: R.loc, hic: R.hic, ok };
+  }
+  value(it) {
+    const P = it.p, C = P.conds;
+    switch (it.kind) {
+      case "slider": return this.num(P.ast);
+      case "fn": return this.mkFn(P.ast, P.arg, C);
+      case "xfn": return this.mkFn(P.ast, P.arg, C, "y");
+      case "fn2": return { t: "fn2", at: d => d ? fail("2変数関数の微分はできません") : this.gen(P.ast, P.args) };
+      case "polar": { const f = this.gen(P.ast, ["θ"]), R = this.range(C, "θ"); return { t: "par", f: a => { const r = f(a); return [r * Math.cos(a), r * Math.sin(a)]; }, lo: R.lo === -Infinity ? 0 : R.lo, hi: R.hi === Infinity ? Math.max(0, R.lo) + 2 * Math.PI : R.hi, loc: R.loc, hic: R.hic, marks: R.lo > -Infinity || R.hi < Infinity }; }
+      case "par": { const fx = this.gen(P.ast.items[0], [P.arg]), fy = this.gen(P.ast.items[1], [P.arg]), R = this.range(C, P.arg), a = R.lo === -Infinity ? (R.hi < Infinity ? R.hi - 20 : P.arg === "θ" ? 0 : -10) : R.lo, b = R.hi === Infinity ? (R.lo > -Infinity ? R.lo + 20 : P.arg === "θ" ? 2 * Math.PI : 10) : R.hi; if (a > b) fail("範囲が空です（左の数が右より大きい）"); return { t: "par", f: s => [fx(s), fy(s)], lo: a, hi: b, loc: R.loc, hic: R.hic, mlo: R.lo > -Infinity, mhi: R.hi < Infinity, marks: true }; }
+      case "imp": return { t: "imp", F: this.gen(B("-", ...P.ast.args), ["x", "y"]), ok: C.length ? this.gen({ k: "and", items: C }, ["x", "y"]) : null };
+      case "reg": {
+        const atoms = [], walk = c => c.k === "rel" ? c.ops.forEach((o, i) => atoms.push({ F: this.gen(B("-", c.args[i], c.args[i + 1]), ["x", "y"]), strict: o === "<" || o === ">" || o === "!=" })) : c.items.forEach(walk);
+        [P.ast, ...C].forEach(walk); return { t: "reg", ok: this.gen({ k: "and", items: [P.ast, ...C] }, ["x", "y"]), atoms }; }
+      case "obj": { const v = this.ev(P.ast, {}); if (typeof v === "number" && !isFinite(v)) fail("値が決まりません"); if (v && v.t === "pt" && !(isFinite(v.x) && isFinite(v.y))) fail("点の位置が決まりません"); return v; }
+    }
+  }
+  /* 値の計算（数・点・図形） */
+  ev(a, env) {
+    switch (a.k) {
+      case "num": return a.v; case "str": return a.v;
+      case "var": { if (a.n in env) return env[a.n]; if (this.names.has(a.n)) { const o = this.byName.get(a.n); if (o.val === undefined) fail(`「${a.n}」が決まっていません`); return o.val; } if (a.n === "e") return Math.E; if (a.n === "π") return Math.PI; if (a.n === "x軸") return ln({ x: 0, y: 0 }, { x: 1, y: 0 }); if (a.n === "y軸") return ln({ x: 0, y: 0 }, { x: 0, y: 1 }); return fail(`「${a.n}」の値が決まっていません`); }
+      case "neg": { const v = this.ev(a.a, env); return v.t === "pt" ? pt(-v.x, -v.y) : -this.asNum(v); }
+      case "deg": return this.num(a.a, env) * Math.PI / 180; case "fact": return M.fact(this.num(a.a, env));
+      case "bin": { let l = this.ev(a.a, env), r = this.ev(a.b, env); if (l.arrow) l = pt(l.d.x, l.d.y); if (r.arrow) r = pt(r.d.x, r.d.y);
+        const L = l.t === "pt", R = r.t === "pt"; if (L || R) { if (a.op === "+" && L && R) return pt(l.x + r.x, l.y + r.y); if (a.op === "-" && L && R) return pt(l.x - r.x, l.y - r.y); if (a.op === "*" && L && R) return l.x * r.x + l.y * r.y; if (a.op === "*" && L) return pt(l.x * this.asNum(r), l.y * this.asNum(r)); if (a.op === "*") return pt(r.x * this.asNum(l), r.y * this.asNum(l)); if (a.op === "/" && L) return pt(l.x / this.asNum(r), l.y / this.asNum(r)); fail("点どうしのこの計算はできません"); }
+        l = this.asNum(l); r = this.asNum(r); return a.op === "+" ? l + r : a.op === "-" ? l - r : a.op === "*" ? l * r : a.op === "/" ? l / r : M.pow(l, r); }
+      case "fn": if (a.n === "if") { const g = a.args; let i = 0; for (; i + 1 < g.length; i += 2) if (this.ev(g[i], env)) return this.ev(g[i + 1], env); return i < g.length ? this.ev(g[i], env) : NaN; }
+        return M[a.n](...[...a.args, ...(a.base ? [a.base] : [])].map(c => this.num(c, env)));
+      case "call": { const f = this.byName.get(a.n).val; if (!f || !f.at) fail(`「${a.n}」は関数ではありません`); return f.at(a.d)(...a.args.map(c => this.num(c, env))); }
+      case "der": { const o = this.byName.get(a.n), f = o.val; if (!f || f.t !== "fn") fail("微分できるのは関数だけです"); return { ...f, f: f.at(a.d), raw: f.at(a.d), at: d => f.at(a.d + d) }; }
+      case "coord": { const v = this.byName.get(a.n).val; if (!v || v.t !== "pt") fail(`「${a.n}」は点ではありません`); return v[a.c]; }
+      case "tuple": return pt(this.num(a.items[0], env), this.num(a.items[1], env));
+      case "rel": { const r = a.args.map(c => this.num(c, env)); return a.ops.every((o, i) => { const [p, q] = [r[i], r[i + 1]]; return o === "=" ? Math.abs(p - q) < 1e-9 : o === "!=" ? p !== q : o === "<" ? p < q : o === "<=" ? p <= q : o === ">" ? p > q : p >= q; }); }
+      case "and": return a.items.every(c => this.ev(c, env)); case "or": return a.items.some(c => this.ev(c, env));
+      case "cmd": return this.cmd(a, env);
+    }
+    fail("計算できません");
+  }
+  asNum(v) { if (typeof v === "number") return v; if (typeof v === "boolean") return +v; if (v && v.t === "ang") return v.v; if (v && v.t === "area") return v.v; if (v && v.t === "ln" && v.lo === 0 && v.hi === 1) return len(v.d); return fail("数が必要な場所に図形が入っています"); }
+  cmd(a, env) {
+    const n = a.n, raw = a.args, bad = u => fail(`使い方: ${u}`);
+    if (n === "軌跡") return this.locus(raw);
+    if (n === "点列") { if (raw.length !== 4 || raw[1].k !== "var") bad("点列((n, 1/n), n, 1, 20)"); const p = this.num(raw[2], env), q = Math.min(this.num(raw[3], env), p + 2000), out = []; for (let i = p; i <= q + 1e-9; i++) { let v = this.ev(raw[0], { ...env, [raw[1].n]: i }); if (typeof v === "number") v = pt(i, v); if (isFinite(v.x) && isFinite(v.y)) out.push(v); } return { t: "pts", pts: out }; }
+    // 曲線の引数では、x の式をそのまま書いてもよい（例: 交点(x^2, x+2)）
+    const nc = CURVE[n] ? CURVE[n](raw) : 0, A = raw.map((c, ci) => { if (ci < nc && ["bin", "var", "neg", "fn", "call", "rel"].includes(c.k)) { const v = [...vars(c)].filter(m => this.isFree(m) && (m === "x" || m === "y")); if (v.length) { if (c.k === "rel" && c.ops.length === 1 && c.ops[0] === "=") { const [l, r] = c.args; if (l.k === "var" && l.n === "y" && !vars(r).has("y")) return this.mkFn(r, "x"); return { t: "imp", F: this.gen(B("-", l, r), ["x", "y"]) }; } if (v.length === 1 && v[0] === "x") return this.mkFn(c, "x"); } } return this.ev(c, env); });
+    // y = 2x+1 のような1次関数は直線としても使える
+    if (["垂線", "平行線", "距離", "傾き", "対称移動", "放物線"].includes(n)) A.forEach((v, i) => { if (v && v.t === "fn" && (i || n === "傾き")) { const y0 = v.raw(0), m = v.raw(1) - y0; if (Math.abs(v.raw(2) - y0 - 2 * m) < 1e-9 && Math.abs(v.raw(-3) - y0 + 3 * m) < 1e-9 && Math.abs(v.raw(.37) - y0 - .37 * m) < 1e-9) A[i] = v.axis === "x" ? ln({ x: 0, y: y0 }, { x: 1, y: m }) : ln({ x: y0, y: 0 }, { x: m, y: 1 }); } });
+    const isP = v => v && v.t === "pt", isL = v => v && v.t === "ln", num = v => this.asNum(v), P = (...i) => i.every(k => isP(A[k])), k = A.length;
+    const L2 = (p, q, lo, hi) => ln(p, sub(q, p), lo, hi);
+    const segs = v => v.pts.map((p, i) => ln(p, sub(v.pts[(i + 1) % v.pts.length], p), 0, 1));
+    const tri = u => { if (k === 1 && A[0].t === "poly" && A[0].pts.length === 3) return A[0].pts; if (k !== 3 || !P(0, 1, 2)) bad(u); return A; };
+    const incenter = ([a, b, c]) => { const x = len(sub(b, c)), y = len(sub(c, a)), z = len(sub(a, b)), s = x + y + z; return pt((x * a.x + y * b.x + z * c.x) / s, (x * a.y + y * b.y + z * c.y) / s); };
+    const area = p => p.reduce((s, q, i) => { const r = p[(i + 1) % p.length]; return s + q.x * r.y - r.x * q.y; }, 0) / 2;
+    const fnv = (v, u) => v && v.t === "fn" && v.axis === "x" ? v : typeof v === "number" ? { t: "fn", axis: "x", f: () => v, at: d => () => d ? 0 : v, lo: -Infinity, hi: Infinity } : isL(v) && Math.abs(v.d.x) > 1e-12 ? { t: "fn", axis: "x", f: x => v.p.y + (x - v.p.x) * v.d.y / v.d.x, at: d => x => d === 0 ? v.p.y + (x - v.p.x) * v.d.y / v.d.x : d === 1 ? v.d.y / v.d.x : 0, lo: -Infinity, hi: Infinity } : bad(u);
+    const fr = (f, i) => { const lo = k > i ? num(A[i]) : f.lo, hi = k > i + 1 ? num(A[i + 1]) : f.hi; return [Math.max(lo, -this.W), Math.min(hi, this.W)]; };
+    switch (n) {
+      case "点上": if (k !== 3) bad("点上(①, x座標, y座標)"); return this.project(A[0], num(A[1]), num(A[2]));
+      case "辺": { const o = A[0], i = Math.round(num(A[1])) - 1; if (!o || o.t !== "poly" || !o.pts[i]) bad("辺(多角形, 1)"); return L2(o.pts[i], o.pts[(i + 1) % o.pts.length], 0, 1); }
+      case "要素": { const l = A[0].pts || A[0].items; const e = l && l[Math.round(num(A[1])) - 1]; return e || fail("その番号の点はありません"); }
+      case "中点": { if (k === 1 && isL(A[0]) && A[0].hi === 1) return pt(A[0].p.x + A[0].d.x / 2, A[0].p.y + A[0].d.y / 2); if (k !== 2 || !P(0, 1)) bad("中点(A, B)"); return pt((A[0].x + A[1].x) / 2, (A[0].y + A[1].y) / 2); }
+      case "線分": if (k !== 2 || !P(0, 1)) bad("線分(A, B)"); return L2(A[0], A[1], 0, 1);
+      case "直線": if (k !== 2 || !P(0, 1)) bad("直線(A, B)"); return L2(A[0], A[1]);
+      case "半直線": if (k !== 2 || !P(0, 1)) bad("半直線(A, B)"); return L2(A[0], A[1], 0, Infinity);
+      case "ベクトル": if (k === 1 && P(0)) return { ...ln({ x: 0, y: 0 }, A[0], 0, 1), arrow: true }; if (k !== 2 || !P(0, 1)) bad("ベクトル(A, B)"); return { ...L2(A[0], A[1], 0, 1), arrow: true };
+      case "多角形": if (k < 3 || !A.every(isP)) bad("多角形(A, B, C)"); return { t: "poly", pts: A.map(p => ({ x: p.x, y: p.y })) };
+      case "正多角形": { const m = Math.round(num(A[2] ?? bad("正多角形(A, B, 6)"))); if (!P(0, 1) || m < 3 || m > 200) bad("正多角形(A, B, 6)"); const pts = [A[0], A[1]].map(p => ({ x: p.x, y: p.y })), c = Math.cos(2 * Math.PI / m), s = Math.sin(2 * Math.PI / m); while (pts.length < m) { const p = pts.at(-1), d = sub(p, pts.at(-2)); pts.push({ x: p.x + c * d.x - s * d.y, y: p.y + s * d.x + c * d.y }); } return { t: "poly", pts }; }
+      case "円": if (k === 3 && P(0, 1, 2)) { const c = circum(...A); return cir(c, len(sub(A[0], c))); } if (k !== 2 || !P(0)) bad("円(中心, 点) / 円(中心, 半径) / 円(A, B, C)"); return cir(A[0], isP(A[1]) ? len(sub(A[1], A[0])) : num(A[1]));
+      case "円弧": case "扇形": { if (k !== 3 || !P(0, 1, 2)) bad(`${n}(中心, 始点, 終点)`); const r = len(sub(A[1], A[0])), a0 = Math.atan2(A[1].y - A[0].y, A[1].x - A[0].x); let d = Math.atan2(A[2].y - A[0].y, A[2].x - A[0].x) - a0; d = ((d % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); const c = A[0]; if (!(r > 0)) fail("半径が0です"); return { t: "par", arc: true, c, r, ang: d, sector: n === "扇形", f: s => [c.x + r * Math.cos(s), c.y + r * Math.sin(s)], lo: a0, hi: a0 + d }; }
+      case "楕円": { if (k !== 3 || !P(0, 1)) bad("楕円(焦点, 焦点, 長半径)"); const [f, g] = A, s = 2 * num(A[2]); if (s <= len(sub(f, g))) fail("長半径が短すぎます"); return { t: "imp", F: (x, y) => Math.hypot(x - f.x, y - f.y) + Math.hypot(x - g.x, y - g.y) - s }; }
+      case "放物線": { if (k !== 2 || !P(0) || !isL(A[1])) bad("放物線(焦点, 準線)"); const [f, l] = A, m = len(l.d); return { t: "imp", F: (x, y) => (x - f.x) ** 2 + (y - f.y) ** 2 - (((x - l.p.x) * l.d.y - (y - l.p.y) * l.d.x) / m) ** 2 }; }
+      case "垂線": { if (k !== 2 || !P(0) || !isL(A[1])) bad("垂線(点, 直線)"); return ln(A[0], { x: -A[1].d.y, y: A[1].d.x }); }
+      case "平行線": if (k !== 2 || !P(0) || !isL(A[1])) bad("平行線(点, 直線)"); return ln(A[0], A[1].d);
+      case "垂直二等分線": { let [p, q] = A; if (k === 1 && isL(p)) { q = { x: p.p.x + p.d.x, y: p.p.y + p.d.y }; p = p.p; } else if (k !== 2 || !P(0, 1)) bad("垂直二等分線(A, B)"); return ln({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, { x: p.y - q.y, y: q.x - p.x }); }
+      case "角の二等分線": { if (k !== 3 || !P(0, 1, 2)) bad("角の二等分線(A, B, C)（B が頂点）"); const u = sub(A[0], A[1]), v = sub(A[2], A[1]), p = len(u), q = len(v); if (p < 1e-12 || q < 1e-12) fail("点が重なっています"); let d = { x: u.x / p + v.x / q, y: u.y / p + v.y / q }; if (len(d) < 1e-9) d = { x: -u.y, y: u.x }; return ln(A[1], d); }
+      case "交点": { if (k < 2) bad("交点(①, ②)"); const r = this.intersect(A[0], A[1]); if (!r.length) fail("交点はありません"); if (k > 2) return r[Math.round(num(A[2])) - 1] || fail("その番号の交点はありません"); return r.length === 1 ? r[0] : { t: "pts", pts: r }; }
+      case "接線": case "法線": { const o = A[0], q = A[1]; if (k !== 2) bad(`${n}(①, x座標) / ${n}(円, 点)`); const nor = n === "法線", mk = (x, y, dx, dy) => nor ? ln({ x, y }, { x: -dy, y: dx }) : ln({ x, y }, { x: dx, y: dy });
+        if (o.t === "fn" && o.axis === "x") { const f = o.f, d = o.at(1), one = x => { const y = f(x), m = d(x); if (!isFinite(y) || !isFinite(m)) fail("その x では接線が引けません"); return mk(x, y, 1, m); };
+          if (!isP(q)) return one(num(q)); if (Math.abs(f(q.x) - q.y) < 1e-6 * (1 + Math.abs(q.y)) || nor) return one(q.x);
+          const r = roots(x => f(x) + d(x) * (q.x - x) - q.y, Math.max(o.lo, -this.W), Math.min(o.hi, this.W)); if (!r.length) fail("その点から接線は引けません"); return r.length === 1 ? one(r[0]) : { t: "list", items: r.map(one) }; }
+        if (o.t === "cir" && isP(q)) { const v = sub(q, o.c), d = len(v); if (nor) return ln(o.c, v); if (Math.abs(d - o.r) < 1e-7 * o.r) return ln(q, { x: -v.y, y: v.x }); if (d < o.r) fail("円の内側の点からは接線が引けません"); const b = Math.acos(o.r / d), t = Math.atan2(v.y, v.x); return { t: "list", items: [t + b, t - b].map(s => L2({ x: o.c.x + o.r * Math.cos(s), y: o.c.y + o.r * Math.sin(s) }, q)) }; }
+        if (o.t === "imp" && isP(q)) { const p = this.project(o, q.x, q.y), h = 1e-5, gx = (o.F(p.x + h, p.y) - o.F(p.x - h, p.y)) / (2 * h), gy = (o.F(p.x, p.y + h) - o.F(p.x, p.y - h)) / (2 * h); return mk(p.x, p.y, -gy, gx); }
+        if (o.t === "par" && !isP(q)) { const s = num(q), h = 1e-5, a = o.f(s - h), b = o.f(s + h), c = o.f(s); return mk(c[0], c[1], (b[0] - a[0]) / (2 * h), (b[1] - a[1]) / (2 * h)); }
+        return bad(`${n}(①, x座標) / ${n}(円, 点)`); }
+      case "角": { if (k !== 3 || !P(0, 1, 2)) bad("角(A, B, C)（B が頂点）"); const u = sub(A[0], A[1]), v = sub(A[2], A[1]); if (len(u) < 1e-12 || len(v) < 1e-12) fail("点が重なっています"); const d = Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y); return { t: "ang", o: { x: A[1].x, y: A[1].y }, a0: Math.atan2(u.y, u.x), da: d, v: Math.abs(d) }; }
+      case "距離": { if (k !== 2) bad("距離(A, B) / 距離(A, 直線)"); let [p, q] = A; if (isL(p)) [p, q] = [q, p]; if (isP(p) && isP(q)) return Math.hypot(p.x - q.x, p.y - q.y); if (!isP(p)) bad("距離(A, B)"); if (isL(q) && q.lo === -Infinity) return Math.abs((p.x - q.p.x) * q.d.y - (p.y - q.p.y) * q.d.x) / len(q.d); const r = this.project(q, p.x, p.y); return Math.hypot(p.x - r.x, p.y - r.y); }
+      case "長さ": { const o = A[0]; if (isL(o) && o.hi === 1) return len(o.d); if (o.t === "cir") return 2 * Math.PI * o.r; if (o.arc) return o.r * o.ang; if (o.t === "poly") return segs(o).reduce((s, l) => s + len(l.d), 0);
+        if (o.t === "par") { const h = 1e-5; return simpson(s => { const a = o.f(s - h), b = o.f(s + h); return Math.hypot(b[0] - a[0], b[1] - a[1]) / (2 * h); }, o.lo, o.hi); }
+        if (o.t === "fn" && (k === 3 || (isFinite(o.lo) && isFinite(o.hi)))) { const d = o.at(1), [p, q] = fr(o, 1); return simpson(x => Math.hypot(1, d(x)), p, q); } return bad("長さ(線分) / 長さ(①, 0, 2)"); }
+      case "面積": { const o = A[0]; if (o.t === "poly" && k === 1) return Math.abs(area(o.pts)); if (o.t === "cir" && k === 1) return Math.PI * o.r ** 2; if (o.sector) return o.r ** 2 * o.ang / 2; if (k >= 3 && A.every(isP)) return Math.abs(area(A));
+        const u = "面積(①, ②, 0, 2) / 面積(①, 0, 2) / 面積(多角形)", two = k === 4 || k === 2, f = fnv(o, u), g = two ? fnv(A[1], u) : fnv(0); let p, q; if (k === 2) { const r = this.intersect(o, A[1]); if (r.length < 2) fail("2つのグラフで囲まれた部分がありません"); p = r[0].x; q = r.at(-1).x; } else { if (k !== 3 && k !== 4) bad(u); p = num(A[k - 2]); q = num(A[k - 1]); } const cut = [p, ...roots(x => f.f(x) - g.f(x), Math.min(p, q), Math.max(p, q), 1500).filter(x => x > Math.min(p, q) && x < Math.max(p, q)), q].sort((x, y) => x - y); let s = 0; for (let i = 1; i < cut.length; i++) s += Math.abs(simpson(x => f.f(x) - g.f(x), cut[i - 1], cut[i])); if (!isFinite(s)) fail("面積が決まりません"); return { t: "area", f: f.f, g: g.f, a: p, b: q, v: clean(s) }; }
+      case "積分": { if (k !== 3) bad("積分(①, 0, 2)"); const f = fnv(A[0], "積分(①, 0, 2)"), p = num(A[1]), q = num(A[2]), s = simpson(f.f, p, q); if (!isFinite(s)) fail("積分の値が決まりません"); return { t: "area", f: f.f, g: () => 0, a: p, b: q, v: clean(s), signed: true }; }
+      case "傾き": if (!isL(A[0])) bad("傾き(直線)"); return A[0].d.y / A[0].d.x;
+      case "内積": { const v = A.map(q => isP(q) ? q : isL(q) ? q.d : bad("内積(ベクトル, ベクトル)")); if (k !== 2) bad("内積(ベクトル, ベクトル)"); return v[0].x * v[1].x + v[0].y * v[1].y; }
+      case "重心": { const v = A[0]?.t === "poly" ? A[0].pts : A; if (v.length < 2 || !v.every(q => "x" in q)) bad("重心(A, B, C)"); if (v.length !== 3) bad("重心(A, B, C)"); return pt(v.reduce((s, q) => s + q.x, 0) / 3, v.reduce((s, q) => s + q.y, 0) / 3); }
+      case "外心": return circum(...tri("外心(A, B, C)"));
+      case "外接円": { const t = tri("外接円(A, B, C)"), c = circum(...t); return cir(c, len(sub(t[0], c))); }
+      case "内心": return incenter(tri("内心(A, B, C)"));
+      case "内接円": { const t = tri("内接円(A, B, C)"), per = len(sub(t[0], t[1])) + len(sub(t[1], t[2])) + len(sub(t[2], t[0])); return cir(incenter(t), 2 * Math.abs(area(t)) / per); }
+      case "垂心": { const [p, q, r] = tri("垂心(A, B, C)"), c = circum(p, q, r); return pt(p.x + q.x + r.x - 2 * c.x, p.y + q.y + r.y - 2 * c.y); }
+      case "平行移動": { let v = A[1]; if (v && v.arrow) v = v.d; if (k !== 2 || !("x" in v)) bad("平行移動(図形, (3, 2))"); return this.affine(A[0], [1, 0, 0, 1, v.x, v.y]); }
+      case "回転移動": { if (k < 2) bad("回転移動(図形, 60°, 中心)"); const s = num(A[1]), c = A[2] || { x: 0, y: 0 }, C = clean(Math.cos(s), 1e-15), S = clean(Math.sin(s), 1e-15); return this.affine(A[0], [C, -S, S, C, c.x - C * c.x + S * c.y, c.y - S * c.x - C * c.y]); }
+      case "拡大": { if (k < 2) bad("拡大(図形, 倍率, 中心)"); const m = num(A[1]), c = A[2] || { x: 0, y: 0 }; if (!m) fail("倍率は0以外にしてください"); return this.affine(A[0], [m, 0, 0, m, c.x * (1 - m), c.y * (1 - m)]); }
+      case "対称移動": { if (k !== 2) bad("対称移動(図形, 直線) / 対称移動(図形, 点)"); const q = A[1]; if (isP(q)) return this.affine(A[0], [-1, 0, 0, -1, 2 * q.x, 2 * q.y]); const l = q; if (!isL(l)) bad("対称移動(図形, 直線)"); const u = l.d, m = u.x ** 2 + u.y ** 2, C = (u.x ** 2 - u.y ** 2) / m, S = 2 * u.x * u.y / m; return this.affine(A[0], [C, S, S, -C, l.p.x - C * l.p.x - S * l.p.y, l.p.y - S * l.p.x + C * l.p.y]); }
+      case "最大": case "最小": { const u = `${n}(①, 0, 3)`, f = fnv(A[0], u), sg = n === "最大" ? 1 : -1; let [p, q] = fr(f, 1); const m = 2000; let bi = -1, bv = -Infinity; const g = x => sg * f.f(x); for (let i = 0; i <= m; i++) { const v = g(p + (q - p) * i / m); if (v > bv) { bv = v; bi = i; } } if (bi < 0) fail(`${n}値はありません`);
+        const x0 = p + (q - p) * bi / m; let l = Math.max(p, x0 - (q - p) / m), r = Math.min(q, x0 + (q - p) / m); for (let i = 0; i < 90; i++) { const a = l + (r - l) * .382, b = l + (r - l) * .618; g(a) > g(b) ? r = b : l = a; } let x = clean((l + r) / 2, 5e-7); for (const e of [p, q, x0]) if (g(e) >= g(x) - 1e-13 * (1 + Math.abs(bv))) x = e;
+        const at = (e, c) => Math.abs(x - e) < 1e-9 && !c; if (k < 2 && (at(f.lo, f.loc) || at(f.hi, f.hic) || (Math.abs(x) >= this.W - 1e-6 && !(isFinite(f.lo) && isFinite(f.hi))))) fail(`${n}値はありません`); return pt(x, clean(f.f(x))); }
+      case "極値": { const f = fnv(A[0], "極値(①)"), d = f.at(1), [p, q] = fr(f, 1), h = 1e-5, r = roots(d, p, q).filter(x => d(x - h) * d(x + h) < 0); if (!r.length) fail("極値はありません"); const P2 = r.map(x => pt(x, clean(f.f(x)))); return P2.length === 1 ? P2[0] : { t: "pts", pts: P2 }; }
+      case "零点": { const f = fnv(A[0], "零点(①)"), r = roots(f.f, ...fr(f, 1)); if (!r.length) fail("x 軸との交点はありません"); return r.length === 1 ? pt(r[0], 0) : { t: "pts", pts: r.map(x => pt(x, 0)) }; }
+      case "文字": { if (k < 1 || typeof A[0] !== "string") bad('文字("説明", (1, 2))'); const p = P(1) ? A[1] : pt(0, 0); return { t: "txt", s: A[0], x: p.x, y: p.y }; }
+    }
+    fail("まだ使えない命令です");
+  }
+  affine(o, m) {
+    const T = (x, y) => [m[0] * x + m[1] * y + m[4], m[2] * x + m[3] * y + m[5]], q = p => { const [x, y] = T(p.x, p.y); return { x: clean(x, 1e-12), y: clean(y, 1e-12) }; }, det = m[0] * m[3] - m[1] * m[2], K = Math.sqrt(Math.abs(det));
+    switch (o.t) {
+      case "pt": return { ...o, ...q(o) }; case "pts": return { ...o, pts: o.pts.map(p => ({ ...p, ...q(p) })) }; case "poly": return { ...o, pts: o.pts.map(q) }; case "list": return { ...o, items: o.items.map(i => this.affine(i, m)) };
+      case "ln": return { ...o, p: q(o.p), d: { x: m[0] * o.d.x + m[1] * o.d.y, y: m[2] * o.d.x + m[3] * o.d.y } }; case "cir": return cir(q(o.c), o.r * K);
+      case "par": return { ...o, f: s => T(...o.f(s)), ...(o.c ? { c: q(o.c), r: o.r * K } : {}) };
+      case "fn": return { t: "par", f: s => { const v = o.f(s); return o.axis === "x" ? T(s, v) : T(v, s); }, lo: Math.max(o.lo, -this.W), hi: Math.min(o.hi, this.W), loc: o.loc, hic: o.hic, mlo: isFinite(o.lo), mhi: isFinite(o.hi), marks: true };
+      case "imp": case "reg": { const inv = f => (x, y) => { const u = x - m[4], v = y - m[5]; return f((m[3] * u - m[1] * v) / det, (-m[2] * u + m[0] * v) / det); }; return o.t === "imp" ? { ...o, F: inv(o.F), ok: o.ok && inv(o.ok) } : { ...o, ok: inv(o.ok), atoms: o.atoms.map(a => ({ ...a, F: inv(a.F) })) }; }
+    }
+    fail("この図形は移動できません");
+  }
+  /** (x,y) にいちばん近い図形上の点 */
+  project(o, x, y) {
+    const near = (f, a, b, n = 800) => { let bs = a, bd = Infinity; const d = s => { const p = f(s), v = Math.hypot(p[0] - x, p[1] - y); return isFinite(v) ? v : 1e300; }; for (let i = 0; i <= n; i++) { const s = a + (b - a) * i / n, v = d(s); if (v < bd) { bd = v; bs = s; } } let l = Math.max(a, bs - (b - a) / n), r = Math.min(b, bs + (b - a) / n); for (let i = 0; i < 60; i++) { const p = l + (r - l) * .382, q = l + (r - l) * .618; d(p) < d(q) ? r = q : l = p; } const s = d((l + r) / 2) <= bd ? (l + r) / 2 : bs, p = f(s); return pt(p[0], p[1]); };
+    switch (o.t) {
+      case "ln": { let s = ((x - o.p.x) * o.d.x + (y - o.p.y) * o.d.y) / (o.d.x ** 2 + o.d.y ** 2); s = Math.min(o.hi, Math.max(o.lo, s)); return pt(clean(o.p.x + s * o.d.x), clean(o.p.y + s * o.d.y)); }
+      case "cir": { const a = Math.atan2(y - o.c.y, x - o.c.x); return pt(clean(o.c.x + o.r * Math.cos(a)), clean(o.c.y + o.r * Math.sin(a))); }
+      case "fn": { const s = Math.min(o.hi, Math.max(o.lo, o.axis === "x" ? x : y)), v = clean(o.f(s)); if (isFinite(v)) return o.axis === "x" ? pt(s, v) : pt(v, s); const w = (this.view.x1 - this.view.x0) / 2; return near(o.axis === "x" ? u => [u, o.f(u)] : u => [o.f(u), u], s - w, s + w); }
+      case "par": return near(o.f, o.lo, o.hi);
+      case "poly": { let best = null, bd = Infinity; o.pts.forEach((p, i) => { const q = o.pts[(i + 1) % o.pts.length]; if (len(sub(q, p)) < 1e-12) return; const r = this.project(ln(p, sub(q, p), 0, 1), x, y), d = Math.hypot(r.x - x, r.y - y); if (d < bd) { bd = d; best = r; } }); return best; }
+      case "imp": { let u = x, v = y; const h = 1e-6 * Math.max(1, Math.abs(x), Math.abs(y)); for (let i = 0; i < 60; i++) { const f = o.F(u, v), gx = (o.F(u + h, v) - o.F(u - h, v)) / (2 * h), gy = (o.F(u, v + h) - o.F(u, v - h)) / (2 * h), g = gx * gx + gy * gy; if (!(g > 1e-18)) { u += .01; v += .007; continue; } const st = f / g; u -= st * gx; v -= st * gy; if (Math.abs(st) * Math.sqrt(g) < 1e-13) break; } if (!isFinite(u + v) || Math.abs(o.F(u, v)) > 1e-5) fail("曲線上の点が見つかりません"); return pt(clean(u), clean(v)); }
+      case "pts": return o.pts.reduce((b, p) => Math.hypot(p.x - x, p.y - y) < Math.hypot(b.x - x, b.y - y) ? p : b);
+      case "list": { const r = o.items.map(i => this.project(i, x, y)); return r.reduce((b, p) => Math.hypot(p.x - x, p.y - y) < Math.hypot(b.x - x, b.y - y) ? p : b); }
+    }
+    fail("この図形の上には点を置けません");
+  }
+  intersect(a, b) {
+    const out = [], W = this.W, push = p => { if (!p || !isFinite(p.x) || !isFinite(p.y)) return; const q = pt(clean(p.x), clean(p.y)); if (!out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 1e-6 * Math.max(1, Math.abs(q.x)))) out.push(q); };
+    const sg = v => v.t === "poly" ? v.pts.map((p, i) => ln(p, sub(v.pts[(i + 1) % v.pts.length], p), 0, 1)) : v.t === "list" ? v.items : null;
+    const A = sg(a), B2 = sg(b); if (A || B2) { for (const p of A || [a]) for (const q of B2 || [b]) this.intersect(p, q).forEach(push); return out.sort((p, q) => p.x - q.x || p.y - q.y); }
+    const inL = (l, p) => { const s = ((p.x - l.p.x) * l.d.x + (p.y - l.p.y) * l.d.y) / (l.d.x ** 2 + l.d.y ** 2); return s > l.lo - 1e-9 && s < l.hi + 1e-9; };
+    const pair = [a.t, b.t].join();
+    if (pair === "ln,ln") { const p = lineX(a, b); if (p && inL(a, p) && inL(b, p)) push(p); }
+    else if (pair === "ln,cir" || pair === "cir,ln") { const [l, c] = a.t === "ln" ? [a, b] : [b, a], w = sub(l.p, c.c), A2 = l.d.x ** 2 + l.d.y ** 2, h = (w.x * l.d.x + w.y * l.d.y) / A2; let D2 = h * h - (w.x ** 2 + w.y ** 2 - c.r ** 2) / A2; if (Math.abs(D2) < 1e-12 * c.r ** 2 / A2) D2 = 0; if (D2 >= 0) for (const s of [-h - Math.sqrt(D2), -h + Math.sqrt(D2)]) if (s > l.lo - 1e-9 && s < l.hi + 1e-9) push({ x: l.p.x + s * l.d.x, y: l.p.y + s * l.d.y }); }
+    else if (pair === "cir,cir") { const v = sub(b.c, a.c), d = len(v); if (d < 1e-12) fail("同じ中心の円です"); const s = (d * d + a.r ** 2 - b.r ** 2) / (2 * d); let h2 = a.r ** 2 - s * s; if (Math.abs(h2) < 1e-10 * a.r ** 2) h2 = 0; if (h2 >= 0) for (const h of [Math.sqrt(h2), -Math.sqrt(h2)]) push({ x: a.c.x + (s * v.x - h * v.y) / d, y: a.c.y + (s * v.y + h * v.x) / d }); }
+    else {
+      const imp = v => v.t === "ln" ? (x, y) => ((x - v.p.x) * v.d.y - (y - v.p.y) * v.d.x) / len(v.d) : v.t === "cir" ? (x, y) => Math.hypot(x - v.c.x, y - v.c.y) - v.r : v.t === "fn" ? (v.axis === "x" ? (x, y) => y - v.f(x) : (x, y) => x - v.f(y)) : v.t === "imp" ? v.F : null;
+      const par = v => v.t === "fn" ? { f: v.axis === "x" ? s => [s, v.f(s)] : s => [v.f(s), s], lo: Math.max(v.lo, -W), hi: Math.min(v.hi, W) } : v.t === "par" ? v : v.t === "cir" ? { f: s => [v.c.x + v.r * Math.cos(s), v.c.y + v.r * Math.sin(s)], lo: 0, hi: 2 * Math.PI } : v.t === "ln" ? (m => ({ f: s => [v.p.x + s * v.d.x, v.p.y + s * v.d.y], lo: Math.max(v.lo, -m), hi: Math.min(v.hi, m) }))(1.5 * W / len(v.d)) : null;
+      const has = (v, p) => v.t === "ln" ? inL(v, p) : v.t === "imp" ? !v.ok || v.ok(p.x, p.y) : true;
+      const rank = { fn: 0, par: 0, ln: 1, cir: 2, imp: 3 }; if (!(a.t in rank) || !(b.t in rank)) fail("この2つの交点は求められません");
+      let p = a, q = b; if (p.t === "imp" || (p.t !== "par" && q.t === "par") || (rank[p.t] > rank[q.t] && q.t !== "imp")) [p, q] = [b, a];
+      const f = par(p), g = imp(q);
+      if (f && g) roots(s => { const [x, y] = f.f(s); return g(x, y); }, f.lo, f.hi).forEach(s => { const [x, y] = f.f(s), r = { x, y }; if (has(p, r) && has(q, r)) push(r); });
+      else if (f && q.t === "par") { // 媒介変数どうし
+        const n = 1500, S = (c, i) => c.lo + (c.hi - c.lo) * i / n, P1 = [], Q1 = []; for (let i = 0; i <= n; i++) { P1.push(f.f(S(f, i))); Q1.push(q.f(S(q, i))); }
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const [a1, a2, b1, b2] = [P1[i], P1[i + 1], Q1[j], Q1[j + 1]]; if (Math.max(a1[0], a2[0]) < Math.min(b1[0], b2[0]) || Math.max(b1[0], b2[0]) < Math.min(a1[0], a2[0]) || Math.max(a1[1], a2[1]) < Math.min(b1[1], b2[1]) || Math.max(b1[1], b2[1]) < Math.min(a1[1], a2[1])) continue;
+          let s = S(f, i + .5), t = S(q, j + .5); const h = 1e-6; let ok = false; for (let k = 0; k < 20; k++) { const u = f.f(s), v = q.f(t), ex = u[0] - v[0], ey = u[1] - v[1]; if (Math.hypot(ex, ey) < 1e-11) { ok = true; break; } const u2 = f.f(s + h), v2 = q.f(t + h), m = [(u2[0] - u[0]) / h, -(v2[0] - v[0]) / h, (u2[1] - u[1]) / h, -(v2[1] - v[1]) / h], d = m[0] * m[3] - m[1] * m[2]; if (!d) break; s -= (m[3] * ex - m[1] * ey) / d; t -= (m[0] * ey - m[2] * ex) / d; }
+          if (ok && s >= f.lo - 1e-9 && s <= f.hi + 1e-9 && t >= q.lo - 1e-9 && t <= q.hi + 1e-9) { const u = f.f(s); push({ x: u[0], y: u[1] }); } } }
+      else { // 陰関数どうし
+        const F = imp(p), G = g, v = this.view, n = 40, w = v.x1 - v.x0, h0 = v.y1 - v.y0, h = 1e-6 * Math.max(1, w);
+        for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { let x = v.x0 + w * i / n, y = v.y0 + h0 * j / n; for (let k = 0; k < 25; k++) { const f0 = F(x, y), g0 = G(x, y), fx = (F(x + h, y) - F(x - h, y)) / (2 * h), fy = (F(x, y + h) - F(x, y - h)) / (2 * h), gx = (G(x + h, y) - G(x - h, y)) / (2 * h), gy = (G(x, y + h) - G(x, y - h)) / (2 * h), d = fx * gy - fy * gx; if (!d || !isFinite(d)) break; const dx = (gy * f0 - fy * g0) / d, dy = (fx * g0 - gx * f0) / d; x -= dx; y -= dy; if (Math.hypot(dx, dy) < 1e-11) { const r = { x, y }; if (x >= v.x0 - w && x <= v.x1 + w && Math.abs(F(x, y)) < 1e-8 && Math.abs(G(x, y)) < 1e-8 && has(p, r) && has(q, r)) push(r); break; } if (Math.hypot(dx, dy) > 1e6) break; } } }
+    }
+    return out.sort((p, q) => Math.abs(p.x - q.x) > 1e-9 ? p.x - q.x : p.y - q.y);
+  }
+  locus(raw) {
+    const u = "使い方: 軌跡(動いてできる点, 動かすスライダーか円周上などの点)"; if (raw.length !== 2 || raw[0].k !== "var" || raw[1].k !== "var") fail(u);
+    const P = this.byName.get(raw[0].n), Q = this.byName.get(raw[1].n); if (!P || !Q || P.val?.t !== "pt") fail(u);
+    let samp; if (Q.kind === "slider") { const [a, b] = [Q.sl?.min ?? -5, Q.sl?.max ?? 5]; samp = s => a + (b - a) * s; }
+    else if (Q.p.ast.k === "cmd" && Q.p.ast.n === "点上") { const h = this.ev(Q.p.ast.args[0], {}); if (h.t === "cir") samp = s => pt(h.c.x + h.r * Math.cos(2 * Math.PI * s), h.c.y + h.r * Math.sin(2 * Math.PI * s)); else if (h.t === "ln") { const m = this.W / len(h.d), a = Math.max(h.lo, -m), b = Math.min(h.hi, m); samp = s => pt(h.p.x + (a + (b - a) * s) * h.d.x, h.p.y + (a + (b - a) * s) * h.d.y); } else if (h.t === "fn") { const a = Math.max(h.lo, -this.W), b = Math.min(h.hi, this.W); samp = s => { const x = a + (b - a) * s, y = h.f(x); return h.axis === "x" ? pt(x, y) : pt(y, x); }; } else if (h.t === "par") samp = s => pt(...h.f(h.lo + (h.hi - h.lo) * s)); else if (h.t === "poly") { const n = h.pts.length; samp = s => { const i = Math.min(n - 1, Math.floor(s * n)), f = s * n - i, p = h.pts[i], q = h.pts[(i + 1) % n]; return pt(p.x + f * (q.x - p.x), p.y + f * (q.y - p.y)); }; } else fail(u); } else fail(u);
+    const need = new Set(), dep = it => { if (it === Q) return true; if (need.has(it)) return true; let r = false; for (const d of it.deps || []) if (dep(this.byName.get(d))) r = true; if (r) need.add(it); return r; };
+    if (!dep(P)) fail(`「${P.ref}」は「${Q.ref}」を動かしても変わりません`);
+    const chain = this.order.filter(it => need.has(it)), save = chain.map(it => it.val), q0 = Q.val;
+    const at = s => { try { Q.val = samp(s); for (const it of chain) it.val = this.value(it); return [P.val.x, P.val.y]; } catch (e) { return [NaN, NaN]; } };
+    const n = 400, pts = []; try { for (let i = 0; i <= n; i++) pts.push(at(i / n)); } finally { Q.val = q0; chain.forEach((it, i) => it.val = save[i]); }
+    return { t: "par", poly: pts, lo: 0, hi: n, f: s => { const i = Math.min(n - 1, Math.max(0, Math.floor(s))), k = s - i; return [pts[i][0] * (1 - k) + pts[i + 1][0] * k, pts[i][1] * (1 - k) + pts[i + 1][1] * k]; } };
+  }
+}
+
+/* ---- 数の表示: 分数・√・π で書けるときはその形も ---- */
+const dec = (v, d = 3) => { let s = v.toFixed(d); if (s.includes(".")) s = s.replace(/\.?0+$/, ""); if (Math.abs(v) >= 1e7 || (v !== 0 && Math.abs(v) < 5e-4)) s = v.toPrecision(3); return s === "-0" ? "0" : s.replace("-", "−"); };
+function frac(v, tol = 1e-9) { for (let q = 1; q <= 60; q++) { const p = Math.round(v * q); if (Math.abs(v * q - p) < tol * Math.max(1, q)) return [p, q]; } return null; }
+function exact(v) {
+  if (!isFinite(v) || Math.abs(v) > 1e6) return null; const m = "−", sgn = v < 0 ? m : "", a = Math.abs(v), F = (p, q, s = "") => (s && p === 1 ? s : p + s) + (q > 1 ? "/" + q : "");
+  let f = frac(a); if (f) return sgn + F(f[0], f[1]);
+  if ((f = frac(a / Math.PI, 1e-10)) && f[1] <= 24) return sgn + F(f[0], f[1], "π");
+  if ((f = frac(a * a, 1e-9)) && f[0] > 0) { let n = f[0] * f[1], out = 1; for (let i = 2; i * i <= n; i++) while (n % (i * i) === 0) { n /= i * i; out *= i; } let q = f[1]; const g = (x, y) => y ? g(y, x % y) : x, k = g(out, q); if (n < 1000 && q / k <= 12) return sgn + F(out / k, q / k, "√" + n); }
+  for (let c = 1; c <= 6; c++) for (let p = -20; p <= 20; p++) { if (!p) continue; const r = v * c - p, b = Math.round(r * r); if (b > 1 && b < 1000 && Math.abs(r * r - b) < 2e-9 && Math.abs(Math.sqrt(b) % 1) > 1e-9) { let n = b, o = 1; for (let i = 2; i * i <= n; i++) while (n % (i * i) === 0) { n /= i * i; o *= i; } const s = `${p < 0 ? m + -p : p}${r < 0 ? m : "+"}${o > 1 ? o : ""}√${n}`; return c > 1 ? `(${s})/${c}` : s; } }
+  return null;
+}
+
+/* ---- 数式の整形（分数・指数を教科書の形に） ---- */
+function layout(P, h, kind) {
+  const T = (s, up) => ({ s, up }), R = (...r) => ({ row: r.flat() }), par = b => R(T("(", 1), b, T(")", 1));
+  const pr = a => a.k === "bin" ? (a.op === "+" || a.op === "-" ? 1 : a.op === "/" ? 3 : a.op === "*" ? 2 : 4) : a.k === "neg" ? 1 : a.k === "num" && a.v < 0 ? 1 : ["rel", "and", "or"].includes(a.k) ? 0 : 5;
+  const lead = a => a.k === "bin" && (a.op === "*" || a.op === "^") ? lead(a.a) : a.k === "deg" ? lead(a.a) : a.k, tail = a => a.k === "bin" && a.op === "*" ? tail(a.b) : a;
+  const REL = { "<=": "≦", ">=": "≧", "!=": "≠" }, name = n => { const m = /^([A-Za-zΑ-ω])_?(\d+)('*)$/.exec(n); return m ? R({ sub: [T(m[1]), T(m[2], 1)] }, T(m[3], 1)) : T(n, /[\u2460-\u32ff\u3040-\u9fff]/.test(n)); };
+  const list = l => l.flatMap((c, i) => i ? [T(", ", 1), b(c)] : [b(c)]);
+  const wrap = (a, p) => pr(a) < p ? par(b(a)) : b(a);
+  function b(a) {
+    switch (a.k) {
+      case "num": return T(a.raw ?? String(a.v), 1); case "str": return T(`「${a.v}」`, 1); case "var": return name(a.n); case "coord": return R(T(a.c), T("(", 1), name(a.n), T(")", 1));
+      case "neg": return R(T("−", 1), wrap(a.a, 2)); case "deg": return R(wrap(a.a, 5), T("°", 1)); case "fact": return R(wrap(a.a, 5), T("!", 1));
+      case "bin": { const { op, a: l, b: r } = a;
+        if (op === "/") return { frac: [b(l), b(r)] };
+        if (op === "^") { if (l.k === "fn" && !["sqrt", "abs", "cbrt"].includes(l.n) && !l.base) return R({ sup: [T(l.n, 1), b(r)] }, arg(l.args)); return { sup: [l.k === "fn" && l.n !== "abs" || pr(l) < 5 ? par(b(l)) : b(l), b(r)] }; }
+        if (op === "*") { const x = lead(r) === "num" || (lead(r) === "bin" && tail(l).k === "num"), needSp = tail(l).k === "fn" || (r.k === "fn" && r.n !== "sqrt" && r.n !== "abs"); return R(wrap(l, 2), x && !(r.k === "bin" && r.op === "/" && l.k !== "num") ? T("·", 1) : needSp ? T("\u2009", 1) : [], wrap(r, 2)); }
+        return R(b(l), T(op === "+" ? " + " : " − ", 1), wrap(r, op === "-" ? 2 : r.k === "neg" ? 2 : 1)); }
+      case "fn": if (a.n === "sqrt") return { sqrt: b(a.args[0]) }; if (a.n === "abs") return R(T("|", 1), b(a.args[0]), T("|", 1)); if (a.n === "gauss") return R(T("[", 1), b(a.args[0]), T("]", 1)); return R(a.base ? { sub: [T(a.n, 1), b(a.base)] } : T(a.n, 1), a.args.length > 1 ? par(R(list(a.args))) : arg(a.args));
+      case "call": return R(name(a.n), T("′".repeat(a.d), 1), par(R(list(a.args)))); case "der": return R(name(a.n), T("′".repeat(a.d), 1));
+      case "cmd": return R(T(a.n, 1), par(R(list(a.args)))); case "tuple": return par(R(list(a.items)));
+      case "rel": return R(a.args.flatMap((c, i) => i ? [T(` ${REL[a.ops[i - 1]] || a.ops[i - 1]} `, 1), b(c)] : [b(c)]));
+      case "and": case "or": return R(a.items.flatMap((c, i) => i ? [T(a.k === "and" ? " かつ " : " または ", 1), b(c)] : [b(c)]));
+    }
+  }
+  const arg = g => { const a = g[0]; const simple = a.k === "var" || a.k === "num" || a.k === "deg" || (a.k === "bin" && a.op === "/" ) || (a.k === "bin" && a.op === "*" && pr(a.a) >= 2 && a.a.k !== "fn" && ["var", "num"].includes(a.b.k) && a.a.k !== "bin") || (a.k === "bin" && a.op === "^" && a.a.k === "var"); return simple ? R(T("\u2009", 1), b(a)) : par(b(a)); };
+  const eq = T(" = ", 1), pre = h.args ? R(name(h.name), par(R(h.args.flatMap((v, i) => i ? [T(", ", 1), T(v)] : [T(v)]))), eq) : h.name ? R(name(h.name), eq) : h.polar ? R(T("r"), eq) : kind === "fn" && P.disp.k !== "rel" ? R(T("y"), eq) : kind === "xfn" && P.disp.k !== "rel" ? R(T("x"), eq) : kind === "polar" && P.disp.k !== "rel" ? R(T("r"), eq) : R();
+  return R(pre, b(P.disp));
+}
+return { Scene, norm, parse, exact, dec, layout, MathError, CIRC, roots, vars, CMDS };
+})();
+if (typeof module !== "undefined") module.exports = Engine;
+/* ===== 描画 ===== */
+const TAU = Math.PI * 2;
+const COLORS = ["#2563eb", "#dc2626", "#059669", "#c2690a", "#7c3aed", "#0e7490", "#be185d", "#1f2937"];
+const MF = '"Cambria Math","STIX Two Math","Times New Roman",Times,serif', UF = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif';
+/** 整形した数式を canvas に描く */
+function mathBox(c, b, size) {
+  const M = b => {
+    if (b.row) { const r = b.row.map(M); return { w: r.reduce((s, k) => s + k.w, 0), a: Math.max(size * .7, ...r.map(k => k.a)), d: Math.max(size * .2, ...r.map(k => k.d)), draw(x, y) { for (const k of r) { k.draw(x, y); x += k.w; } } }; }
+    if (b.frac) { const n = mathBox(c, b.frac[0], size * .82), m = mathBox(c, b.frac[1], size * .82), w = Math.max(n.w, m.w) + size * .3, ax = size * .28; return { w: w + size * .2, a: n.a + n.d + ax + 2, d: m.a + m.d - ax + 3, draw(x, y) { x += size * .1; n.draw(x + (w - n.w) / 2, y - ax - n.d - 2); m.draw(x + (w - m.w) / 2, y - ax + m.a + 3); c.fillRect(x, y - ax, w, Math.max(1, size * .06)); } }; }
+    if (b.sup || b.sub) { const [p, q] = b.sup || b.sub, n = M(p), m = mathBox(c, q, size * .68), up = b.sup ? Math.max(size * .38, n.a - size * .3) : -size * .2; return { w: n.w + m.w + 1, a: Math.max(n.a, up + m.a), d: Math.max(n.d, m.d - up), draw(x, y) { n.draw(x, y); m.draw(x + n.w + 1, y - up); } }; }
+    if (b.sqrt) { const n = M(b.sqrt), k = size * .55; return { w: n.w + k + 3, a: n.a + 4, d: n.d, draw(x, y) { c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1, size * .06); c.beginPath(); c.moveTo(x + 1, y - n.a * .4); c.lineTo(x + k * .35, y - n.a * .5); c.lineTo(x + k * .6, y + n.d * .8); c.lineTo(x + k, y - n.a - 1); c.lineTo(x + k + n.w + 2, y - n.a - 1); c.stroke(); c.restore(); n.draw(x + k + 1, y); } }; }
+    const jp = /[\u3040-\u9fff「」]/.test(b.s), f = (b.up ? "" : "italic ") + (jp ? size * .85 : size) + "px " + (jp ? UF : MF); c.font = f; return { w: c.measureText(b.s).width, a: size * .7, d: size * .22, draw(x, y) { c.font = f; c.fillText(b.s, x, y); } };
+  };
+  return M(b);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function mathHTML(b) {
+  if (b.row) return b.row.map(mathHTML).join(""); if (b.frac) return `<span class="fr"><span>${mathHTML(b.frac[0])}</span><span>${mathHTML(b.frac[1])}</span></span>`;
+  if (b.sup) return mathHTML(b.sup[0]) + `<sup>${mathHTML(b.sup[1])}</sup>`; if (b.sub) return mathHTML(b.sub[0]) + `<sub>${mathHTML(b.sub[1])}</sub>`; if (b.sqrt) return `√<span class="sq">${mathHTML(b.sqrt)}</span>`;
+  const s = esc(b.s).replace(/ /g, "&nbsp;"); return /[\u3040-\u9fff「」]/.test(b.s) ? `<span class="jp">${s}</span>` : b.up ? s : `<var>${s}</var>`;
+}
+const niceStep = r => { const p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+const PI_ST = [1 / 12, 1 / 6, 1 / 4, 1 / 2, 1, 2, 4, 8, 16, 32, 64].map(k => k * Math.PI);
+
+class Painter {
+  constructor(ctx, w, h, V, scene, opt) { Object.assign(this, { c: ctx, w, h, V, scene, o: opt }); this.sx = V.s; this.sy = V.s * V.r; this.x0 = V.cx - w / 2 / this.sx; this.x1 = V.cx + w / 2 / this.sx; this.y0 = V.cy - h / 2 / this.sy; this.y1 = V.cy + h / 2 / this.sy; }
+  X(x) { return (x - this.V.cx) * this.sx + this.w / 2; } Y(y) { return this.h / 2 - (y - this.V.cy) * this.sy; }
+  ix(p) { return (p - this.w / 2) / this.sx + this.V.cx; } iy(p) { return (this.h / 2 - p) / this.sy + this.V.cy; }
+  steps() { const o = this.o, stx = o.pi ? PI_ST.find(s => s * this.sx > 46) || Math.PI * 64 : niceStep(62 / this.sx), sty = niceStep(50 / this.sy); return [stx, this.V.r === 1 && !o.pi ? stx : sty]; }
+  axes() {
+    const { c, w, h, o } = this, [stx, sty] = this.steps(), X0 = this.X(0), Y0 = this.Y(0); c.save();
+    if (o.grid) { const sub = (st, col) => { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); for (let i = Math.ceil(this.x0 / st[0]); i * st[0] <= this.x1; i++) { const x = Math.round(this.X(i * st[0])) + .5; c.moveTo(x, 0); c.lineTo(x, h); } for (let i = Math.ceil(this.y0 / st[1]); i * st[1] <= this.y1; i++) { const y = Math.round(this.Y(i * st[1])) + .5; c.moveTo(0, y); c.lineTo(w, y); } c.stroke(); };
+      const d = s => { const m = s / 10 ** Math.floor(Math.log10(s) + 1e-9); return Math.abs(m - 2) < .01 ? 4 : 5; }; sub([o.pi ? stx / 2 : stx / d(stx), sty / d(sty)], "#f1f5f9"); sub([stx, sty], "#dde4ed"); }
+    if (o.axes) {
+      c.strokeStyle = c.fillStyle = "#1f2937"; c.lineWidth = 1.3; c.beginPath(); const A = 7;
+      if (Y0 >= 0 && Y0 <= h) { c.moveTo(0, Y0); c.lineTo(w - 2, Y0); } if (X0 >= 0 && X0 <= w) { c.moveTo(X0, h); c.lineTo(X0, 2); } c.stroke();
+      if (Y0 >= 0 && Y0 <= h) { c.beginPath(); c.moveTo(w - 1, Y0); c.lineTo(w - 1 - A * 1.4, Y0 - A * .6); c.lineTo(w - 1 - A * 1.4, Y0 + A * .6); c.fill(); } if (X0 >= 0 && X0 <= w) { c.beginPath(); c.moveTo(X0, 1); c.lineTo(X0 - A * .6, 1 + A * 1.4); c.lineTo(X0 + A * .6, 1 + A * 1.4); c.fill(); }
+      const yb = Math.min(h - 20, Math.max(2, Y0 + 4)), halo = (s, x, y) => { c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 3.5; c.lineJoin = "round"; c.strokeText(s, x, y); c.fillText(s, x, y); };
+      c.font = `italic 19px ${MF}`; c.textBaseline = "top"; c.textAlign = "right"; if (Y0 >= 0 && Y0 <= h) halo("x", w - 7, Y0 + (Y0 > h - 26 ? -26 : 5)); c.textAlign = "left"; if (X0 >= 0 && X0 <= w) halo("y", X0 + 9, 1);
+      if (o.nums) { c.fillStyle = "#475569"; c.font = `14px ${MF}`; c.textAlign = "center";
+        for (let i = Math.ceil(this.x0 / stx); i * stx <= this.x1; i++) { if (!i) continue; const x = this.X(i * stx); if (x < 12 || x > w - 24) continue; halo(o.pi ? Engine.exact(i * stx) : Engine.dec(i * stx, 8), x, yb); }
+        c.textBaseline = "middle"; const left = X0 < 34, xb = Math.min(w - 6, Math.max(6, X0 + (left ? 6 : -6))); c.textAlign = left && X0 < 34 ? "left" : "right";
+        for (let i = Math.ceil(this.y0 / sty); i * sty <= this.y1; i++) { if (!i) continue; const y = this.Y(i * sty); if (y < 24 || y > h - 9) continue; halo(Engine.dec(i * sty, 8), xb, y); } }
+      if (o.nums && X0 > 10 && X0 < w && Y0 > 0 && Y0 < h - 14) { c.font = `15px ${MF}`; c.textAlign = "right"; c.textBaseline = "top"; halo("O", X0 - 5, Y0 + 3); }
+    }
+    c.restore();
+  }
+  style(it, k = 1) { const c = this.c, lw = (it.lw || 2.4) * k; c.strokeStyle = c.fillStyle = it.color; c.lineWidth = lw; c.lineJoin = c.lineCap = "round"; c.setLineDash(it.dash === 1 ? [lw * 3.2, lw * 2.6] : it.dash === 2 ? [.1, lw * 2.3] : []); }
+  stroke(it, lines) { const c = this.c; c.save(); this.style(it); c.beginPath(); for (const l of lines) l.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.restore(); it.hit.push(...lines); }
+  mark(it, px, py, closed) { const c = this.c, r = 2.6 + (it.lw || 2.4) * .8; if (!isFinite(px) || !isFinite(py) || Math.abs(px) > 1e5 || Math.abs(py) > 1e5) return; c.save(); this.style(it); c.setLineDash([]); c.lineWidth = Math.max(1.6, (it.lw || 2.4) * .8); c.beginPath(); c.arc(px, py, r, 0, TAU); if (!closed) c.fillStyle = "#fff"; c.fill(); c.stroke(); c.restore(); }
+  /** 1変数の曲線を画面上の折れ線に。急に飛ぶところ（漸近線・段差）では線を切る */
+  trace(f, a, b, n) {
+    const out = []; let cur = null, left = 60000; const H = this.h, W = this.w, big = p => Math.abs(p[0]) > 1e6 || Math.abs(p[1]) > 1e6;
+    const ev = s => { const p = f(s); return isFinite(p[0]) && isFinite(p[1]) ? p : null; }, same = (p, q) => (p[1] < -H && q[1] < -H) || (p[1] > 2 * H && q[1] > 2 * H) || (p[0] < -W && q[0] < -W) || (p[0] > 2 * W && q[0] > 2 * W);
+    const add = p => { if (!cur) out.push(cur = []); cur.push(big(p) ? [Math.max(-1e6, Math.min(1e6, p[0])), Math.max(-1e6, Math.min(1e6, p[1]))] : p); };
+    const seg = (s0, p0, s1, p1, d) => { left--;
+      if (!p0 && !p1) { cur = null; return; }
+      if (!p0 || !p1) { let l = s0, r = s1, g = p0 || p1; const L = !!p0; for (let i = 0; i < 46; i++) { const m = (l + r) / 2, q = ev(m); if (!!q === L) { l = m; if (q && L) g = q; } else { r = m; if (q) g = q; } } if (L) { add(g); cur = null; } else { cur = null; add(g); add(p1); } return; }
+      const D = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      if (D < 3 || left < 0 || same(p0, p1)) { add(p1); return; }
+      if (d <= 0) { if (D > 6) cur = null; add(p1); return; }
+      const m = (s0 + s1) / 2, q = ev(m); if (q && d < 9) { const dev = Math.abs((p1[0] - p0[0]) * (q[1] - p0[1]) - (p1[1] - p0[1]) * (q[0] - p0[0])) / D; const t = ((q[0] - p0[0]) * (p1[0] - p0[0]) + (q[1] - p0[1]) * (p1[1] - p0[1])) / D / D; if (dev < .15 && t > .3 && t < .7) { add(q); add(p1); return; } }
+      seg(s0, p0, m, q, d - 1); seg(m, q, s1, p1, d - 1); };
+    let s0 = a, p0 = ev(a); if (p0) add(p0); for (let i = 1; i <= n; i++) { const s1 = a + (b - a) * i / n, p1 = ev(s1); seg(s0, p0, s1, p1, 14); s0 = s1; p0 = p1; }
+    return out;
+  }
+  /** F(x,y)=0 の線分列（マーチングスクエア＋根の補正） */
+  contour(F, ok, cell = 5) {
+    const nx = Math.ceil(this.w / cell), ny = Math.ceil(this.h / cell), g = new Float64Array((nx + 1) * (ny + 1)), xs = [], ys = []; for (let i = 0; i <= nx; i++) xs.push(this.ix(i * cell + .0137)); for (let j = 0; j <= ny; j++) ys.push(this.iy(j * cell + .0171));
+    for (let j = 0, k = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) g[k++] = F(xs[i], ys[j]);
+    const out = [], cache = new Map(), root = (key, xa, ya, va, xb, yb, vb) => { let r = cache.get(key); if (r !== undefined) return r; let l = 0, h = 1, vl = va; const v0 = Math.min(Math.abs(va), Math.abs(vb)); let m = .5, v = 0; for (let i = 0; i < 24; i++) { m = (l + h) / 2; v = F(xa + (xb - xa) * m, ya + (yb - ya) * m); if (v === 0) break; if ((v > 0) === (vl > 0)) { l = m; vl = v; } else h = m; } r = Math.abs(v) <= v0 * .02 + 1e-12 ? [xa + (xb - xa) * m, ya + (yb - ya) * m] : null; cache.set(key, r); return r; };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const k = j * (nx + 1) + i, a = g[k], b = g[k + 1], d = g[k + nx + 1], e = g[k + nx + 2]; if (a !== a || b !== b || d !== d || e !== e) { // 端（定義されない点の隣）は細かく調べない
+        const c2 = [[a, b, k * 2, i, j, i + 1, j], [d, e, (k + nx + 1) * 2, i, j + 1, i + 1, j + 1], [a, d, k * 2 + 1, i, j, i, j + 1], [b, e, (k + 1) * 2 + 1, i + 1, j, i + 1, j + 1]].filter(q => q[0] === q[0] && q[1] === q[1] && (q[0] > 0) !== (q[1] > 0)); if (c2.length === 2) { const p = c2.map(q => root(q[2], xs[q[3]], ys[q[4]], q[0], xs[q[5]], ys[q[6]], q[1])); if (p[0] && p[1]) out.push(p); } continue; }
+      const s = (a > 0) + (b > 0) * 2 + (e > 0) * 4 + (d > 0) * 8; if (!s || s === 15) continue;
+      const T = () => root(k * 2, xs[i], ys[j], a, xs[i + 1], ys[j], b), Bo = () => root((k + nx + 1) * 2, xs[i], ys[j + 1], d, xs[i + 1], ys[j + 1], e), L = () => root(k * 2 + 1, xs[i], ys[j], a, xs[i], ys[j + 1], d), R = () => root((k + 1) * 2 + 1, xs[i + 1], ys[j], b, xs[i + 1], ys[j + 1], e), ad = (p, q) => { if (p && q) out.push([p, q]); };
+      switch (s) { case 1: case 14: ad(L(), T()); break; case 2: case 13: ad(T(), R()); break; case 4: case 11: ad(R(), Bo()); break; case 8: case 7: ad(L(), Bo()); break; case 3: case 12: ad(L(), R()); break; case 6: case 9: ad(T(), Bo()); break;
+        case 5: case 10: { const mid = F((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2) > 0; if (mid === (a > 0)) { ad(L(), Bo()); ad(T(), R()); } else { ad(L(), T()); ad(R(), Bo()); } } }
+    }
+    if (!ok) return this.chain(out);
+    const cut = []; for (const [p, q] of out) { const a = ok(p[0], p[1]), b = ok(q[0], q[1]); if (a && b) cut.push([p, q]); else if (a !== b) { let l = p, h = q; for (let i = 0; i < 20; i++) { const m = [(l[0] + h[0]) / 2, (l[1] + h[1]) / 2]; ok(m[0], m[1]) === a ? l = m : h = m; } cut.push(a ? [p, l] : [h, q]); } } return this.chain(cut);
+  }
+  chain(segs) { // 破線がきれいに出るように線分をつなぐ
+    const key = p => p[0].toPrecision(12) + "," + p[1].toPrecision(12), m = new Map(); segs.forEach((s, i) => s.forEach(p => { const k = key(p); m.has(k) ? m.get(k).push(i) : m.set(k, [i]); })); const used = new Uint8Array(segs.length), out = [];
+    const go = (i, p) => { const l = []; for (;;) { const c = m.get(key(p)).find(j => !used[j]); if (c === undefined) return l; used[c] = 1; const [a, b] = segs[c]; p = key(a) === key(p) ? b : a; l.push(p); } };
+    segs.forEach((s, i) => { if (used[i]) return; used[i] = 1; const f = go(i, s[1]), b = go(i, s[0]); out.push([...b.reverse(), s[0], s[1], ...f].map(p => [this.X(p[0]), this.Y(p[1])])); }); return out;
+  }
+  hatch(it, path) { const { c, w, h } = this; c.save(); if (path) { c.beginPath(); path(); c.clip("evenodd"); } if ((it.fill ?? 1) === 2) { c.strokeStyle = it.color; c.globalAlpha = .75; c.lineWidth = 1; c.beginPath(); for (let x = -h; x < w; x += 9) { c.moveTo(x, h); c.lineTo(x + h, 0); } c.stroke(); } else { c.fillStyle = it.color; c.globalAlpha = .17; c.fillRect(0, 0, w, h); } c.restore(); }
+  region(it, v) {
+    const { c, w, h } = this, st = 2, nx = Math.ceil(w / st), ny = Math.ceil(h / st), off = document.createElement("canvas"); off.width = nx; off.height = ny; const oc = off.getContext("2d"), im = oc.createImageData(nx, ny), xs = []; for (let i = 0; i < nx; i++) xs.push(this.ix((i + .5) * st));
+    for (let j = 0, k = 3; j < ny; j++) { const y = this.iy((j + .5) * st); for (let i = 0; i < nx; i++, k += 4) if (v.ok(xs[i], y)) im.data[k] = 255; } oc.putImageData(im, 0, 0);
+    if ((it.fill ?? 1) !== 0) { const q = c.getTransform().a, tmp = document.createElement("canvas"); tmp.width = w * q; tmp.height = h * q; const t = tmp.getContext("2d"); t.scale(q, q); t.drawImage(off, 0, 0, nx * st, ny * st); t.globalCompositeOperation = "source-in";
+      // 斜線・ぬりをマスクの形で切り抜く
+      const pat = document.createElement("canvas"); pat.width = tmp.width; pat.height = tmp.height; const pc = pat.getContext("2d"); pc.scale(q, q); const keep = this.c; this.c = pc; this.hatch(it); this.c = keep; t.drawImage(pat, 0, 0, w, h); c.drawImage(tmp, 0, 0, w, h); }
+    const e = 1.6; for (const a of v.atoms) for (const L of this.contour(a.F, null, 5)) { // 領域の境目になっている部分だけ線を引く（< は破線、≦ は実線）
+      const parts = []; let cur = null; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / d * e, ny = (q[0] - p[0]) / d * e, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, on = v.ok(this.ix(mx + nx), this.iy(my + ny)) !== v.ok(this.ix(mx - nx), this.iy(my - ny)); if (on) { if (!cur) parts.push(cur = [p]); cur.push(q); } else cur = null; }
+      this.stroke({ ...it, dash: a.strict ? 1 : 0, hit: it.hit, lw: it.lw || 2 }, parts); }
+  }
+  draw(it, v = it.val) {
+    const c = this.c, S = p => [this.X(p.x), this.Y(p.y)], P = 40;
+    switch (v.t) {
+      case "fn": { const ax = v.axis === "x", a = Math.max(v.lo, ax ? this.x0 : this.y0), b = Math.min(v.hi, ax ? this.x1 : this.y1), f = v.f; if (a < b) this.stroke(it, this.trace(ax ? s => [this.X(s), this.Y(f(s))] : s => [this.X(f(s)), this.Y(s)], a, b, Math.ceil((ax ? this.w : this.h) / 2)));
+        for (const [e, cl] of [[v.lo, v.loc], [v.hi, v.hic]]) if (isFinite(e)) { const y = v.raw(e); if (!v.ok || v.ok(e)) ax ? this.mark(it, this.X(e), this.Y(y), cl) : this.mark(it, this.X(y), this.Y(e), cl); } break; }
+      case "par": { if (v.arc) { const p0 = v.f(v.lo), p1 = v.f(v.hi); if (v.sector && (it.fill ?? 1)) this.hatch(it, () => { c.moveTo(...S(v.c)); for (let i = 0; i <= 120; i++) { const p = v.f(v.lo + (v.hi - v.lo) * i / 120); c.lineTo(this.X(p[0]), this.Y(p[1])); } }); if (v.sector) this.stroke(it, [[[this.X(p1[0]), this.Y(p1[1])], S(v.c), [this.X(p0[0]), this.Y(p0[1])]]]); }
+        this.stroke(it, v.poly ? this.trace(s => { const p = v.poly[Math.round(s)]; return [this.X(p[0]), this.Y(p[1])]; }, 0, v.poly.length - 1, v.poly.length - 1).filter(l => l.length > 1) : this.trace(s => { const p = v.f(s); return [this.X(p[0]), this.Y(p[1])]; }, v.lo, v.hi, 900));
+        if (v.marks && !v.arc) { const p = v.f(v.lo), q = v.f(v.hi); if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9) { if (v.mlo) this.mark(it, this.X(p[0]), this.Y(p[1]), v.loc); if (v.mhi) this.mark(it, this.X(q[0]), this.Y(q[1]), v.hic); } } break; }
+      case "imp": this.stroke(it, this.contour(v.F, v.ok)); break;
+      case "reg": this.region(it, v); break;
+      case "ln": { let a = v.lo, b = v.hi; if (!isFinite(a) || !isFinite(b)) { const m = 4 * (this.x1 - this.x0 + this.y1 - this.y0) + 2 * Math.hypot(v.p.x - this.V.cx, v.p.y - this.V.cy), k = m / Math.hypot(v.d.x, v.d.y); a = Math.max(a, -k); b = Math.min(b, k); } const p = S({ x: v.p.x + a * v.d.x, y: v.p.y + a * v.d.y }), q = S({ x: v.p.x + b * v.d.x, y: v.p.y + b * v.d.y });
+        if (v.arrow) { const t = Math.atan2(q[1] - p[1], q[0] - p[0]), L = 9 + 2 * (it.lw || 2.4), D = Math.hypot(q[0] - p[0], q[1] - p[1]), e = Math.min(D, L * .8); this.stroke(it, [[p, [q[0] - e * Math.cos(t), q[1] - e * Math.sin(t)]]]); c.save(); c.fillStyle = it.color; c.beginPath(); c.moveTo(...q); c.lineTo(q[0] - L * Math.cos(t - .38), q[1] - L * Math.sin(t - .38)); c.lineTo(q[0] - L * Math.cos(t + .38), q[1] - L * Math.sin(t + .38)); c.fill(); c.restore(); } else this.stroke(it, [[p, q]]); break; }
+      case "cir": { const l = []; for (let i = 0; i <= 240; i++) { const s = TAU * i / 240; l.push([this.X(v.c.x + v.r * Math.cos(s)), this.Y(v.c.y + v.r * Math.sin(s))]); } if (it.fill) this.hatch(it, () => l.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p))); this.stroke(it, [l]); break; }
+      case "poly": { const l = v.pts.map(S); if (it.fill ?? 1) this.hatch(it, () => l.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p))); this.stroke(it, [[...l, l[0]]]); break; }
+      case "area": { const a = Math.max(Math.min(v.a, v.b), this.x0), b = Math.min(Math.max(v.a, v.b), this.x1); if (a >= b) break; const n = 400, up = [], dn = [], cl = y => Math.max(-5e4, Math.min(5e4, y)); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, p = v.f(x), q = v.g(x); if (isFinite(p) && isFinite(q)) { up.push([this.X(x), cl(this.Y(p))]); dn.push([this.X(x), cl(this.Y(q))]); } } if (it.fill ?? 1) this.hatch(it, () => [...up, ...dn.reverse()].forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)));
+        const e = x => [[this.X(x), this.Y(v.f(x))], [this.X(x), this.Y(v.g(x))]]; this.stroke({ ...it, lw: 1.2 }, [e(v.a), e(v.b)].filter(s => s.flat().every(isFinite))); break; }
+      case "ang": { const [x, y] = S(v.o), r = 24; c.save(); this.style(it, .7); if (Math.abs(v.v - Math.PI / 2) < 1e-7) { const u = [Math.cos(v.a0), -Math.sin(v.a0)], q = [Math.cos(v.a0 + v.da), -Math.sin(v.a0 + v.da)], k = 13; c.beginPath(); c.moveTo(x + u[0] * k, y + u[1] * k); c.lineTo(x + (u[0] + q[0]) * k, y + (u[1] + q[1]) * k); c.lineTo(x + q[0] * k, y + q[1] * k); c.stroke(); } else { c.beginPath(); c.arc(x, y, r, -v.a0, -v.a0 - v.da, v.da > 0); c.stroke(); c.lineTo(x, y); c.globalAlpha = .15; c.fill(); }
+        it.hit.push([[x + r * Math.cos(v.a0), y - r * Math.sin(v.a0)], [x + r * Math.cos(v.a0 + v.da), y - r * Math.sin(v.a0 + v.da)]]); const m = v.a0 + v.da / 2; it.lab = [x + 52 * Math.cos(m), y - 46 * Math.sin(m) + 5, "c"]; c.restore(); break; }
+      case "pt": case "pts": { for (const p of v.t === "pt" ? [v] : v.pts) { const [x, y] = S(p); if (x < -P || y < -P || x > this.w + P || y > this.h + P) continue; c.save(); c.beginPath(); c.arc(x, y, v.t === "pt" ? 5 : 4, 0, TAU); c.fillStyle = it.color; c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.fill(); c.stroke(); c.restore(); it.hit.push([[x, y]]); } break; }
+      case "list": v.items.forEach(i => this.draw(it, i)); break;
+      case "txt": { const s = v.s.replace(/\{([^{}]+)\}/g, (m, n) => { const o = this.scene.byName.get(n)?.val; return o === undefined ? m : valText(o); }), x = this.X(v.x), y = this.Y(v.y), z = it.size || 17; c.save(); c.font = `${z}px ${UF}`; c.fillStyle = it.color; c.textBaseline = "middle"; c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 4; c.lineJoin = "round"; let mw = 0; s.split(/\\n/).forEach((l, i) => { c.strokeText(l, x, y + i * z * 1.4); c.fillText(l, x, y + i * z * 1.4); mw = Math.max(mw, c.measureText(l).width); }); c.restore(); it.hit.push([[x, y], [x + mw, y]]); break; }
+    }
+  }
+  label(it) {
+    const v = it.val; if (v.t === "pts") { if (it.label ?? defLabel(it)) for (const p of v.pts) this.label({ ...it, val: { ...p, t: "pt" }, label: 3, hit: [] }); return; } const L = it.label ?? defLabel(it) ?? (v.t === "pt" ? 1 : v.t === "ang" ? 3 : 0); if (!L || !v.t || v.t === "txt") return; const c = this.c; let b; const T = s => ({ s, up: 1 });
+    if (L === 1) { const m = /^([A-Za-zΑ-ω])_?(\d+)('*)$/.exec(it.ref), pr = s => s.replace(/'/g, "′"); b = m ? { row: [{ sub: [{ s: m[1] }, T(m[2])] }, T(pr(m[3]))] } : { s: pr(it.ref), up: v.t === "pt" }; }
+    else if (L === 2) b = v.t === "pt" ? { row: [T(it.ref.replace(/'/g, "′") + valText(v, 1))] } : Engine.layout(it.p, it.h, it.kind); else b = T(valText(v, 1));
+    let x, y, al = "l"; if (it.lab && v.t === "ang") [x, y, al] = it.lab;
+    else if (v.t === "pt") { x = this.X(v.x) + 8; y = this.Y(v.y) - 9; } else if (v.t === "area") { x = this.X((v.a + v.b) / 2); y = this.Y((v.f((v.a + v.b) / 2) + v.g((v.a + v.b) / 2)) / 2); al = "c"; }
+    else if (v.t === "ln" && v.hi === 1) { const a = [this.X(v.p.x), this.Y(v.p.y)], e = [this.X(v.p.x + v.d.x), this.Y(v.p.y + v.d.y)], d = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1; let nx = (e[1] - a[1]) / d, ny = -(e[0] - a[0]) / d; if (ny > 0) { nx = -nx; ny = -ny; } x = (a[0] + e[0]) / 2 + nx * 14; y = (a[1] + e[1]) / 2 + ny * 12 + 6; al = "c"; }
+    else { let best = -1e9; for (const l of it.hit) for (const p of l) { if (p[0] < 20 || p[0] > this.w - 60 || p[1] < 34 || p[1] > this.h - 24) continue; const q = p[0] * .6 - p[1]; if (q > best) { best = q; x = p[0]; y = p[1]; } } if (x === undefined) return; }
+    c.save(); c.textAlign = "left"; c.textBaseline = "alphabetic"; const m = mathBox(c, b, v.t === "pt" || v.t === "ang" ? 18 : 20);
+    if (al === "c") x -= m.w / 2; else if (v.t !== "pt") { x += 10; if (x + m.w > this.w - 8) { x = this.w - 8 - m.w; y -= 12 + m.d; } } const off = this.off(it); x += off[0]; y += off[1];
+    c.fillStyle = "rgba(255,255,255,.82)"; if (v.t !== "pt") c.fillRect(x - 3, y - m.a - 2, m.w + 6, m.a + m.d + 4); c.fillStyle = it.color; if (v.t === "pt") { c.shadowColor = "#fff"; c.shadowBlur = 4; } m.draw(x, y); c.restore(); it.lbox = [x - 3, y - m.a - 2, m.w + 6, m.a + m.d + 4];
+  }
+  off(it) { return it.lo || [0, 0]; }
+  all() {
+    const { c, w, h } = this; c.save(); c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.beginPath(); c.rect(0, 0, w, h); c.clip(); this.axes();
+    const its = this.scene.items, ord = { reg: 0, area: 1, poly: 2, ang: 4, pts: 6, pt: 7, txt: 8 }, vis = its.filter(i => { i.hit = []; i.lab = i.lbox = null; return !i.off && !i.pen && i.val && i.val.t; }).map((i, k) => [ord[i.val.t] ?? 3, k, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const it of its) if (it.trail && !it.off) { c.save(); c.fillStyle = it.color; c.globalAlpha = .45; for (const p of it.trail) { c.beginPath(); c.arc(this.X(p[0]), this.Y(p[1]), 2.4, 0, TAU); c.fill(); } c.restore(); }
+    for (const [, , it] of vis) { try { this.draw(it); } catch (e) { console.warn(e); } }
+    for (const it of its) if (it.pen && !it.off) { const l = it.pen.map(p => [this.X(p[0]), this.Y(p[1])]); c.save(); this.style({ ...it, lw: it.lw || 3 }); c.beginPath(); l.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); if (l.length === 1) c.lineTo(l[0][0] + .1, l[0][1]); c.stroke(); c.restore(); it.hit = [l]; }
+    for (const [, , it] of vis) { try { this.label(it); } catch (e) { console.warn(e); } } c.restore();
+  }
+}
+/** 名前のない点（極値など）は座標を、名前のある点は名前を出す */
+const defLabel = it => it.val.t === "pt" ? (it.h?.name ? 1 : 3) : it.val.t === "pts" ? (it.val.pts.length <= 4 ? 3 : 0) : undefined;
+/** 値を文字に（図の中では分かりやすい形を1つだけ） */
+function valText(v, short) {
+  const N = x => { const e = Engine.exact(x), d = Engine.dec(x); return !e ? d : short || e === d ? (e.length > 9 ? d : e) : `${e} ≈ ${d}`; };
+  if (typeof v === "number") return N(v); if (typeof v === "boolean") return v ? "成り立つ" : "成り立たない"; if (typeof v === "string") return v;
+  const P = p => `(${[p.x, p.y].map(x => { const e = Engine.exact(x); return e && e.length < 12 ? e : Engine.dec(x); }).join(", ")})`;
+  switch (v.t) {
+    case "pt": return P(v); case "pts": return v.pts.slice(0, 8).map(P).join(", ") + (v.pts.length > 8 ? " …" : ""); case "ang": return Engine.dec(v.v * 180 / Math.PI, 1) + "°"; case "area": return N(v.v); case "cir": return short ? "r = " + N(v.r) : `中心 ${P(v.c)}、半径 ${N(v.r)}`;
+    case "ln": { if (v.arrow) return P(v.d); if (v.hi === 1) return N(Math.hypot(v.d.x, v.d.y)); if (Math.abs(v.d.x) < 1e-12) return `x = ${Engine.dec(v.p.x)}`; const m = v.d.y / v.d.x, k = v.p.y - m * v.p.x, f = x => { const e = Engine.exact(x); return e && e.length < 7 ? e : Engine.dec(x); }, ms = f(m), ks = f(Math.abs(k)); return "y = " + (ms === "0" ? (k < 0 ? "−" : "") + ks : (ms === "1" ? "" : ms === "−1" ? "−" : ms.includes("/") ? `(${ms})` : ms) + "x" + (ks === "0" ? "" : (k < 0 ? " − " : " + ") + ks)); }
+    case "list": return v.items.map(i => valText(i, short)).join("、 ");
+  }
+  return "";
+}
+/* ===== 画面と操作 ===== */
+const $ = id => document.getElementById(id), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
+const scene = new Engine.Scene(), HOME = { cx: 0, cy: 0, s: 45, r: 1 };
+let V = { ...HOME }, opt = { grid: true, axes: true, nums: true, pi: false, snap: true }, nextId = 1, tool = "move", picks = [], sel = null, lastInput = null, cursor = null, trailT = 0;
+const items = () => scene.items, cv = $("cv"), ctx = cv.getContext("2d");
+let eqLock = true, W = 800, H = 600, painter = null, raf = 0, viewTimer = 0;
+const KEEP = ["id", "src", "color", "off", "lw", "dash", "fill", "label", "dom", "sl", "lo", "size", "trailOn", "pen"];
+
+/* ---- 状態の保存・元に戻す ---- */
+const dump = () => ({ v: 1, V: { ...V }, opt: { ...opt }, items: items().map(it => { const o = {}; for (const k of KEEP) if (it[k] !== undefined && it[k] !== null && it[k] !== false) o[k] = it[k]; return o; }) });
+let hist = [], hp = -1;
+const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
+function commit() { const s = JSON.stringify(dump()); if (hp >= 0 && JSON.stringify({ ...JSON.parse(hist[hp]), V: 0 }) === JSON.stringify({ ...JSON.parse(s), V: 0 })) return; hist = hist.slice(Math.max(0, hp - 150), hp + 1); hist.push(s); hp = hist.length - 1; store("axiom-draw", s); btns(); }
+function btns() { $("bUndo").disabled = hp <= 0; $("bRedo").disabled = hp >= hist.length - 1; }
+function load(o, keepView) {
+  if (!o || !Array.isArray(o.items)) throw new Error("bad");
+  const num = (v, d) => typeof v === "number" && isFinite(v) ? v : d;
+  stopAll(); scene.items = o.items.slice(0, 500).map((i, k) => { const it = { id: num(i.id, k + 1), src: String(i.src ?? ""), color: /^#[0-9a-f]{6}$/i.test(i.color) ? i.color : COLORS[k % 6] }; for (const f of KEEP.slice(3)) if (i[f] !== undefined) it[f] = i[f]; if (it.pen && !(Array.isArray(it.pen) && it.pen.every(p => Array.isArray(p) && p.every(Number.isFinite)))) delete it.pen; return it; });
+  nextId = Math.max(0, ...items().map(i => i.id)) + 1; if (o.opt) opt = { ...opt, ...o.opt };
+  if (!keepView && o.V) V = { cx: num(o.V.cx, 0), cy: num(o.V.cy, 0), s: Math.max(1e-6, num(o.V.s, 45)), r: Math.max(1e-6, num(o.V.r, 1)) }; if (!keepView && o.V) eqLock = V.r === 1;
+  picks = []; sel = null; recompile(); renderList();
+}
+function undo(d) { const n = hp + d; if (n < 0 || n >= hist.length) return; hp = n; load(JSON.parse(hist[hp]), true); store("axiom-draw", hist[hp]); btns(); }
+
+/* ---- 計算と描画の更新 ---- */
+function setView() { scene.view = { x0: V.cx - W / 2 / V.s, x1: V.cx + W / 2 / V.s, y0: V.cy - H / 2 / V.s / V.r, y1: V.cy + H / 2 / V.s / V.r }; }
+function recompile() { setView(); scene.compile(); for (const it of items()) if (it.trailOn && it.val?.t === "pt") { it.trail ||= []; const l = it.trail.at(-1); if (!l || Math.hypot(l[0] - it.val.x, l[1] - it.val.y) * V.s > 2) it.trail.push([it.val.x, it.val.y]); if (it.trail.length > 3000) it.trail.shift(); } else if (!it.trailOn) it.trail = null; refreshRows(); draw(); }
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+function viewChanged() { setView(); draw(); clearTimeout(viewTimer); viewTimer = setTimeout(() => { scene.compile(); refreshRows(); draw(); store("axiom-draw", JSON.stringify(dump())); syncPop(); }, 160); }
+function paint() { const d = window.devicePixelRatio || 1; ctx.setTransform(d, 0, 0, d, 0, 0); painter = new Painter(ctx, W, H, V, scene, opt); painter.all(); overlay(painter); }
+function resize() { const r = $("stage").getBoundingClientRect(), d = window.devicePixelRatio || 1; if (!r.width) return; W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); viewChanged(); }
+function overlay(p) {
+  if (sel && !sel.off && sel.hit) { const c = p.c; c.save(); c.strokeStyle = sel.color; c.globalAlpha = .2; c.lineWidth = (sel.lw || 2.4) + 7; c.lineJoin = c.lineCap = "round"; c.beginPath(); for (const l of sel.hit) if (l.length > 1) l.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); else { c.moveTo(l[0][0] + 9, l[0][1]); c.arc(l[0][0], l[0][1], 9, 0, TAU); } c.stroke(); c.restore(); }
+  if (picks.length && cursor) { const pts = picks.filter(k => k.p).map(k => [p.X(k.p.x), p.Y(k.p.y)]); if (pts.length) { const c = p.c, t = TOOL[tool]; c.save(); c.strokeStyle = "#2563eb"; c.lineWidth = 1.5; c.setLineDash([6, 5]); c.beginPath(); if (t.prev === "circle") c.arc(...pts[0], Math.hypot(pts[0][0] - cursor[0], pts[0][1] - cursor[1]), 0, TAU); else { [...pts, cursor].forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); } c.stroke(); c.restore(); } }
+  if (penNow) { const c = p.c; c.save(); c.strokeStyle = penColor; c.lineWidth = 3; c.lineJoin = c.lineCap = "round"; c.beginPath(); penNow.forEach((q, i) => i ? c.lineTo(p.X(q[0]), p.Y(q[1])) : c.moveTo(p.X(q[0]), p.Y(q[1]))); c.stroke(); c.restore(); }
+}
+
+/* ---- 項目の追加・削除 ---- */
+const isPointSrc = s => /^\s*[A-Z]\d*'*\s*[=(（＝]/.test(s) && !/=\s*-?[\d.]+\s*$/.test(s);
+let colorI = 0; const nextColor = () => COLORS[colorI++ % 6];
+function add(src, o = {}, at) { const it = { id: nextId++, src, color: o.color || (isPointSrc(src) ? "#1d4ed8" : nextColor()), ...o }; at === undefined ? items().push(it) : items().splice(at, 0, it); return it; }
+function removeItem(it) {
+  const gone = new Set([it]); let n; do { n = gone.size; for (const i of items()) if (!gone.has(i) && i.deps?.some(d => gone.has(scene.byName.get(d)))) gone.add(i); } while (gone.size > n);
+  scene.items = items().filter(i => !gone.has(i)); if (sel && gone.has(sel)) sel = null; picks = []; recompile(); renderList(); commit(); if (gone.size > 1) toast(`これを使っていた ${gone.size - 1} 個も一緒に消しました（「戻す」で元に戻せます）`);
+}
+/** 値の決まっていない文字 a, b, … のスライダーを作る */
+function makeSliders(it) { const m = it.missing || []; if (!m.length) return false; const at = items().indexOf(it); m.forEach((n, k) => { if (!scene.byName.has(n)) add(`${n} = 1`, { off: false }, at + k); }); recompile(); return true; }
+const ptName = () => { for (let k = 0; ; k++) for (const c of "ABCDEFGHIJKLMNPQRSTUVWXYZ") { const n = c + (k || ""); if (!scene.names.has(n)) return n; } };
+
+/* ---- 左の一覧 ---- */
+const row = new Map();
+function renderList() {
+  const L = $("list"), top = L.scrollTop; L.textContent = ""; row.clear(); for (const it of items()) { const r = makeRow(it); row.set(it, r); L.append(r.el); } L.append(addRow()); if (!items().length) L.append(tips()); refreshRows(); L.scrollTop = top;
+}
+function tips() { const d = el("div", "tip", "式を入力するか、上の道具で図をかいてください。例：<br>"); for (const s of ["y=x^2-4x+3 (0≦x≦3)", "y=ax^2+bx+c", "x^2+y^2=4", "y>x^2 かつ y<x+2", "(t-sin t, 1-cos t)", "f(x)=x^3-3x", "A=(1,2)"]) { const b = el("button", "", esc(s)); b.onclick = () => addSrc(s); d.append(b); } return d; }
+function addSrc(s) { const it = add(s); recompile(); makeSliders(it); renderList(); commit(); return it; }
+function addRow() {
+  const d = el("div", "add"), i = el("input"); d.append(el("span", "plus", "＋")); const f = el("div", "fx"); f.append(i); d.append(f); i.placeholder = "式を入力（例: y = 2x + 1）"; i.id = "newin"; i.autocomplete = "off"; i.spellcheck = false; i.setAttribute("autocapitalize", "off"); i.setAttribute("aria-label", "新しい式");
+  const go = () => { if (!i.value.trim()) return; const s = i.value; i.value = ""; addSrc(s); }; i.onfocus = () => lastInput = i;
+  i.onkeydown = e => { if (e.isComposing) return; if (e.key === "Enter") { go(); $("newin").focus(); $("newin").scrollIntoView({ block: "nearest" }); } if (e.key === "ArrowUp" && items().length) row.get(items().at(-1)).inp.focus(); }; i.onblur = () => setTimeout(() => { if (document.activeElement !== i && !kbTouch && i.isConnected) go(); }, 120); return d;
+}
+let kbTouch = false;
+function makeRow(it) {
+  const r = { el: el("div", "row") }, l1 = el("div", "l1"), dot = r.dot = el("button", "dot"), fx = el("div", "fx"), inp = r.inp = el("input"), disp = r.disp = el("div", "disp"); dot.title = "表示・非表示"; dot.onclick = () => { it.off = !it.off; recompile(); commit(); };
+  inp.value = it.pen ? "" : it.src; inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "off"); inp.setAttribute("aria-label", "式");
+  if (it.pen) { inp.readOnly = true; inp.value = "手書き"; }
+  const live = () => { it.src = inp.value; recompile(); };
+  inp.oninput = e => { if (!e.isComposing) live(); }; inp.addEventListener("compositionend", live);
+  inp.onfocus = () => { lastInput = inp; r.focus = true; sel = it; refreshRows(); draw(); };
+  inp.onblur = () => { r.focus = false; setTimeout(() => { if (!inp.isConnected || r.focus || kbTouch) return; if (!it.src.trim() && !it.pen) { if (items().includes(it)) removeItem(it); return; } if (it.missing?.length && !document.activeElement?.closest?.(".row")) { if (makeSliders(it)) renderList(); } refreshRows(); commit(); }, 130); };
+  inp.onkeydown = e => { if (e.isComposing) return; const k = items().indexOf(it), go = d => { const t = items()[k + d]; (t ? row.get(t).inp : $("newin")).focus(); };
+    if (e.key === "Enter") { if (makeSliders(it)) renderList(); commit(); $("newin").focus(); } else if (e.key === "ArrowDown") { e.preventDefault(); go(1); } else if (e.key === "ArrowUp" && k) { e.preventDefault(); go(-1); } else if (e.key === "Backspace" && !inp.value) { e.preventDefault(); const p = items()[k - 1]; removeItem(it); p && row.get(p).inp.focus(); } else if (e.key === "Escape") inp.blur(); };
+  disp.onclick = () => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); };
+  fx.append(inp, disp); const gear = el("button", "ic", "⚙"), del = el("button", "ic", "×"); gear.title = "色・線・ラベルなどの設定"; del.title = "消す"; gear.setAttribute("aria-label", "設定"); del.setAttribute("aria-label", "消す"); del.onclick = () => removeItem(it); gear.onclick = () => { it.open = !it.open; sel = it; refreshRows(); draw(); };
+  l1.append(dot, fx, gear, del); r.dom = el("div", "sub"); r.sl = el("div", "sub"); r.val = el("div", "val"); r.err = el("div", "err"); r.opt = el("div", "opt"); r.el.append(l1, r.val, r.err, r.sl, r.dom, r.opt); return r;
+}
+const cmpTxt = o => o === "<" ? "＜" : "≦";
+function domLine(box, it, v) {
+  const d = () => { it.dom ||= {}; return it.dom[v] ||= { lo: "", hi: "", lop: "<=", hop: "<=" }; }, g = it.dom?.[v] || {}, mk = (k, ph) => { const i = el("input"); i.type = "text"; i.value = g[k] || ""; i.placeholder = ph; i.autocomplete = "off"; i.setAttribute("aria-label", `${v} の${k === "lo" ? "下限" : "上限"}`); i.oninput = e => { if (e.isComposing) return; d()[k] = i.value; recompile(); }; i.onfocus = () => lastInput = i; i.onblur = () => setTimeout(commit, 50); i.onkeydown = e => { if (e.key === "Enter") i.blur(); }; return i; }, op = k => { const b = el("button", "cmp", cmpTxt(g[k])); b.title = "≦ と ＜ を切り替え（端を含む・含まない）"; b.onclick = () => { d()[k] = d()[k] === "<" ? "<=" : "<"; b.textContent = cmpTxt(d()[k]); recompile(); commit(); }; return b; };
+  box.append(mk("lo", "−∞"), op("lop"), el("i", "", v), op("hop"), mk("hi", "∞"));
+}
+function slLine(r, it) {
+  const s = it.sl ||= { min: -5, max: 5, step: .1 }, rg = r.rg = el("input"); rg.type = "range"; rg.setAttribute("aria-label", it.ref + " の値"); const lim = k => { const i = el("input"); i.type = "text"; i.value = s[k]; i.style.width = "46px"; i.title = { min: "最小", max: "最大", step: "きざみ" }[k]; i.setAttribute("aria-label", i.title); i.onchange = () => { try { const v = scene.num(Engine.parse(Engine.norm(i.value), scene.names).ast); if (isFinite(v) && (k !== "step" || v > 0)) s[k] = v; } catch (e) { } if (s.min >= s.max) s.max = s.min + 1; i.value = s[k]; recompile(); commit(); }; return i; };
+  const play = r.play = el("button", "cmp", "▶"); play.title = "自動で動かす"; play.setAttribute("aria-label", "自動で動かす"); play.onclick = () => { it.play = it.play ? 0 : 1; if (it.play) { tick.last = 0; requestAnimationFrame(tick); } else commit(); refreshRows(); };
+  rg.oninput = () => setSlider(it, +rg.value); rg.onchange = commit; r.stp = lim("step"); r.sl.append(play, lim("min"), rg, lim("max"));
+}
+function setSlider(it, v) { const d = Math.max(0, Math.min(10, Math.ceil(-Math.log10(it.sl?.step || .1) - 1e-9) + (String(it.sl?.step || .1).replace(/^.*\.0*/, "").length > 1 ? 1 : 0))), h = Engine.Scene ? it.h : 0; it.src = `${h.name} = ${+v.toFixed(d)}`; const r = row.get(it); if (r) r.inp.value = it.src; recompile(); }
+function tick(t) { const run = items().filter(i => i.play && i.kind === "slider"); if (!run.length) return; const dt = tick.last ? Math.min(.1, (t - tick.last) / 1000) : 0; tick.last = t; for (const it of run) { const s = it.sl; it.pos = it.pos !== undefined && Math.abs(it.pos - it.val) <= s.step ? it.pos : it.val; it.pos += it.play * dt * (s.max - s.min) / 6; if (it.pos >= s.max) { it.pos = s.max; it.play = -1; } if (it.pos <= s.min) { it.pos = s.min; it.play = 1; } setSlider(it, Math.round(it.pos / s.step) * s.step); } requestAnimationFrame(tick); }
+function stopAll() { for (const i of items()) i.play = 0; }
+function buildOpt(r, it) {
+  const b = r.opt; b.textContent = ""; const line = (n, e) => b.append(el("span", "", n), e), seg = (k, arr, d) => { const s = el("div", "seg"); arr.forEach(([v, n]) => { const q = el("button", (it[k] ?? d) === v ? "on" : "", n); q.onclick = () => { it[k] = v; recompile(); commit(); buildOpt(r, it); }; s.append(q); }); return s; }, t = it.val?.t;
+  if (it.kind === "slider") { const s = el("div", "sub"); s.style.margin = 0; s.append(r.stp); line("きざみ", s); return; }
+  const sw = el("div", "sw"); COLORS.forEach(c => { const q = el("button", it.color === c ? "on" : ""); q.style.setProperty("--c", c); q.setAttribute("aria-label", "色 " + c); q.onclick = () => { it.color = c; recompile(); commit(); buildOpt(r, it); }; sw.append(q); }); line("色", sw);
+  if (!["pt", "pts", "txt"].includes(t)) { line("太さ", seg("lw", [[1.4, "細"], [2.4, "中"], [4, "太"]], it.pen ? 4 : 2.4)); if (t !== "reg" && !it.pen) line("線", seg("dash", [[0, "実線"], [1, "破線"], [2, "点線"]], 0)); }
+  if (["reg", "area", "poly", "cir"].includes(t) || it.val?.sector) line("ぬり", seg("fill", [[0, "なし"], [1, "うすく"], [2, "斜線"]], t === "cir" ? 0 : 1));
+  if (t === "pts") line("ラベル", seg("label", [[0, "なし"], [3, "座標"]], defLabel(it))); else if (t && t !== "txt") line("ラベル", seg("label", [[0, "なし"], [1, "名前"], ...(t === "pt" ? [[2, "名前と座標"], [3, "座標"]] : it.h && !["ang", "area"].includes(t) && it.p?.ast.k !== "cmd" ? [[2, "式"]] : []), ...(["ang", "area", "ln", "cir"].includes(t) ? [[3, t === "ln" && it.val.hi !== 1 ? "式" : "値"]] : [])], defLabel(it) ?? (t === "ang" ? 3 : 0)));
+  if (t === "txt") line("大きさ", seg("size", [[13, "小"], [17, "中"], [24, "大"], [34, "特大"]], 17));
+  if (t === "pt") line("残像", seg("trailOn", [[false, "なし"], [true, "あとを残す"]], false));
+  const dv = it.kind === "fn" && it.p.arg === "x" ? ["y"] : it.kind === "imp" || it.kind === "reg" ? ["x", "y"] : []; for (const v of dv) { const s = el("div", "sub"); s.style.margin = 0; domLine(s, it, v); line(v + " の範囲", s); }
+}
+const refTxt = it => it.pen ? "✎" : esc(it.ref || "").replace(/'/g, "′");
+function refreshRows() {
+  for (const [it, r] of row) {
+    r.el.classList.toggle("sel", sel === it); r.el.classList.toggle("off", !!it.off); r.dot.style.setProperty("--c", it.color); const drawable = it.pen || (it.val && it.val.t && it.val.t !== "fn2"), h = `${drawable ? "<b></b>" : ""}<span>${refTxt(it)}</span>`; if (r.dh !== h) r.dot.innerHTML = r.dh = h;
+    if (it.pen) r.inp.value = "手書き"; else if (!r.focus && r.inp.value !== it.src) r.inp.value = it.src;
+    const pretty = !r.focus && it.p && it.p.disp && !it.pen && !(it.err && !it.kind); if (pretty) { const m = `<span>${mathHTML(Engine.layout(it.p, it.h, it.kind)) + condHTML(it)}</span>`; if (r.dm !== m) r.disp.innerHTML = r.dm = m; } r.el.classList.toggle("pretty", !!pretty);
+    const v = it.val, showV = it.err ? "" : v === undefined || it.kind === "slider" ? "" : typeof v === "number" || typeof v === "boolean" ? "= " + valText(v) : it.p?.ast.k === "tuple" && it.p.ast.items.every(a => a.k === "num" || a.k === "neg") ? "" : valText(v); r.val.textContent = showV; r.val.hidden = !showV;
+    const ek = it.err ? it.err + "|" + (it.missing || []) : ""; if (r.ek !== ek) { r.ek = ek; r.err.textContent = it.err?.trim() || ""; if (it.missing?.length) { const b = el("button", "", `${it.missing.join(", ")} のスライダーを作る`); b.onmousedown = e => e.preventDefault(); b.onclick = () => { makeSliders(it); renderList(); commit(); }; r.err.append(b); } } r.err.hidden = !it.err?.trim();
+    const isS = it.kind === "slider"; if (isS && !r.rg) slLine(r, it); if (isS) { const s = it.sl; if (it.val > s.max) s.max = Math.ceil(it.val); if (it.val < s.min) s.min = Math.floor(it.val); const lim = r.sl.querySelectorAll("input[type=text]"); [s.min, s.max].forEach((x, i) => { if (document.activeElement !== lim[i]) lim[i].value = x; }); r.rg.min = s.min; r.rg.max = s.max; r.rg.step = s.step; if (+r.rg.value !== it.val) r.rg.value = it.val; r.play.textContent = it.play ? "⏸" : "▶"; } r.sl.hidden = !isS;
+    const dv = ["fn", "xfn", "par", "polar"].includes(it.kind) ? (it.p.inline && !it.dom?.[it.p.arg] ? "" : it.p.arg) : it.kind ? "" : r.dv && r.focus ? r.dv : ""; if (dv !== r.dv) { r.dv = dv; r.dom.textContent = ""; if (dv) { r.dom.append(el("span", "", dv === "x" ? "定義域" : "範囲")); domLine(r.dom, it, dv); } } r.dom.hidden = !dv;
+    const ok = [it.open, it.kind, v?.t].join(); if (r.ok !== ok) { r.ok = ok; if (it.open) buildOpt(r, it); } r.opt.hidden = !it.open;
+  }
+}
+function condHTML(it) { let c; try { c = Engine.parse(it.h.rest, scene.names).conds; } catch (e) { return ""; } return c.length ? "&nbsp;&nbsp;(" + c.map(a => mathHTML(Engine.layout({ disp: a }, {}, ""))).join(", ") + ")" : ""; }
+
+/* ---- 作図の道具 ---- */
+const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, dt = (x, y) => `<circle class="p" cx="${x}" cy="${y}" r="2.3"/>`;
+const TOOLS = [
+  { id: "move", n: "動かす", i: '<path d="M6 3l12 9-5.5 1L16 19l-2.6 1.4-3.3-6L6 18z"/>', h: "点をドラッグすると動きます。何もない所をドラッグすると画面が動きます" },
+  { id: "pt", n: "点", i: dt(12, 12), s: "P", h: ["点を置く場所をクリック（線の上なら、線の上を動く点になります）"], m: () => null },
+  { id: "x", n: "交点", i: '<path d="M4 5l16 14M4 19L20 5"/>' + dt(12, 12), s: "OO", h: ["1つ目の線をクリック（交わっている所を直接クリックしてもOK）", "2つ目の線をクリック"], m: (a, b) => `交点(${a}, ${b})` },
+  { id: "mid", n: "中点", i: '<path d="M4 18L20 6"/>' + dt(12, 12), s: "PP", h: ["1つ目の点", "2つ目の点"], m: (a, b) => `中点(${a}, ${b})`, pt: 1 }, 0,
+  { id: "seg", n: "線分", i: '<path d="M5 18L19 6"/>' + dt(5, 18) + dt(19, 6), s: "PP", h: ["始点をクリック", "終点をクリック"], m: (a, b) => `線分(${a}, ${b})` },
+  { id: "line", n: "直線", i: '<path d="M2 20.5L22 3.5"/>' + dt(8, 15.4) + dt(16, 8.6), s: "PP", h: ["1つ目の点", "2つ目の点"], m: (a, b) => `直線(${a}, ${b})` },
+  { id: "ray", n: "半直線", i: '<path d="M5 18L22 3.5"/>' + dt(5, 18) + dt(14, 10.3), s: "PP", h: ["端の点", "通る点"], m: (a, b) => `半直線(${a}, ${b})` },
+  { id: "vec", n: "ベクトル", i: '<path d="M4 19L19 5M12 6l7-1-1 7"/>', s: "PP", h: ["始点", "終点"], m: (a, b) => `ベクトル(${a}, ${b})` },
+  { id: "poly", n: "多角形", i: '<path d="M4 18L9 4l11 6-3 9z"/>', s: "*", h: "頂点を順にクリックし、最後に最初の点をもう一度クリック", m: (...a) => `多角形(${a.join(", ")})` },
+  { id: "reg", n: "正多角形", i: '<path d="M12 3l8.5 6.2-3.2 10H6.700L3.500 9.200z"/>', s: "PPN", q: ["何角形にしますか", "6"], h: ["1辺の始点", "1辺の終点（反時計回りにかきます）"], m: (a, b, n) => `正多角形(${a}, ${b}, ${n})` }, 0,
+  { id: "cir", n: "円", i: '<circle cx="12" cy="12" r="8.500"/>' + dt(12, 12) + dt(18, 6), s: "PP", prev: "circle", h: ["中心をクリック", "円が通る点をクリック"], m: (a, b) => `円(${a}, ${b})` },
+  { id: "cirr", n: "半径の円", i: '<circle cx="12" cy="12" r="8.500"/><path class="n" d="M12 12h8.500"/>' + dt(12, 12), s: "PN", q: ["半径（数や a などの文字）", "3"], h: ["中心をクリック"], m: (a, r) => `円(${a}, ${r})` },
+  { id: "cir3", n: "3点の円", i: '<circle cx="12" cy="12" r="8.500"/>' + dt(12, 3.500) + dt(4.600, 16) + dt(19.400, 16), s: "PPP", h: ["1つ目の点", "2つ目の点", "3つ目の点"], m: (a, b, c) => `円(${a}, ${b}, ${c})` },
+  { id: "arc", n: "扇形", i: '<path d="M4 19h15A15 15 0 0 0 11 6z"/>', s: "PPP", h: ["中心", "弧の始まりの点", "弧の終わりの方向（反時計回り）"], m: (a, b, c) => `扇形(${a}, ${b}, ${c})` }, 0,
+  { id: "perp", n: "垂線", i: '<path d="M3 18h18"/><path class="n" d="M12 3v18"/>' + dt(12, 7), s: "PL", h: ["通る点をクリック", "垂直にしたい直線・線分をクリック"], m: (a, l) => `垂線(${a}, ${l})` },
+  { id: "par", n: "平行線", i: '<path d="M3 20L17 8"/><path class="n" d="M7 20.500L22 7"/>', s: "PL", h: ["通る点をクリック", "平行にしたい直線・線分をクリック"], m: (a, l) => `平行線(${a}, ${l})` },
+  { id: "pb", n: "垂直二等分線", i: '<path d="M4 15h16"/><path class="n" d="M12 4v17"/>' + dt(4, 15) + dt(20, 15), s: "PP", h: ["1つ目の点", "2つ目の点"], m: (a, b) => `垂直二等分線(${a}, ${b})` },
+  { id: "ab", n: "角の二等分線", i: '<path d="M21 19H4L16 4"/><path class="n" d="M4 19L21 10"/>', s: "PPP", h: ["角の片方の辺の点", "角の頂点", "もう片方の辺の点"], m: (a, b, c) => `角の二等分線(${a}, ${b}, ${c})` },
+  { id: "tan", n: "接線", i: '<path d="M3 5c3 16 11 16 15 2"/><path class="n" d="M3 20.500L22 15"/>', s: "CP", h: ["曲線か円をクリック", "接点（または接線が通る点）をクリック"], m: (c, p) => `接線(${c}, ${p})` },
+  { id: "ang", n: "角度", i: '<path d="M21 19H4L16 4"/><path class="n" d="M12 19a8 8 0 0 0-3-6.300"/>', s: "PPP", h: ["角の片方の辺の点", "角の頂点", "もう片方の辺の点"], m: (a, b, c) => `角(${a}, ${b}, ${c})` }, 0,
+  { id: "sym", n: "対称移動", i: '<path class="n" stroke-dasharray="2 3" d="M12 3v18"/><path d="M9 7v10H3zM15 7v10h6z"/>', s: "OM", h: ["移動する図形・グラフ・点をクリック", "対称の軸（直線）か中心（点）をクリック"], m: (o, l) => `対称移動(${o}, ${l})` },
+  { id: "rot", n: "回転", i: '<path d="M19 12a7 7 0 1 1-2.500-5.400M17 2.500v4.300h-4.300"/>' + dt(12, 12), s: "OPN", q: ["回転する角度（反時計回り）", "90°"], h: ["回転する図形・グラフ・点をクリック", "回転の中心をクリック"], m: (o, p, a) => `回転移動(${o}, ${a}, ${p})` },
+  { id: "txt", n: "文字", i: '<path d="M5 5h14M12 5v15"/>', s: "XN", q: ["図に書く文字", ""], h: ["文字を置く場所をクリック"], m: (p, s) => `文字("${s.replace(/["“”]/g, "")}", ${p})` },
+  { id: "pen", n: "手書き", i: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', h: "ドラッグして自由に書けます" },
+  { id: "del", n: "消す", i: '<path d="M8 20h12M5 15l8-9 6 5-7 9H8z"/>', s: "O", h: ["消したいものをクリック"] }
+];
+const TOOL = {}; for (const t of TOOLS) if (t) TOOL[t.id] = t;
+let penNow = null, penColor = "#dc2626";
+function setTool(id) { tool = id; picks = []; document.querySelectorAll(".tool").forEach(b => { b.classList.toggle("on", b.dataset.t === id); b.setAttribute("aria-pressed", b.dataset.t === id); }); cv.style.cursor = id === "move" ? "default" : "crosshair"; hint(); draw(); }
+function hint(s) { const t = TOOL[tool]; $("hint").textContent = s || (tool === "move" ? "" : `${t.n}：` + (Array.isArray(t.h) ? t.h[Math.min(picks.length, t.h.length - 1)] : t.h)); }
+const isCurve = v => v && ["fn", "par", "imp", "ln", "cir", "poly", "list"].includes(v.t);
+const dSeg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / q)) : 0; return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+/** 画面上の (x,y) に近い項目を近い順に */
+function near(x, y, touch, f = () => true) { const R = touch ? 20 : 11, out = []; for (const it of items()) { if (it.off || !it.hit || (!it.val && !it.pen) || !f(it)) continue; let d = Infinity; const pt = it.val && (it.val.t === "pt" || it.val.t === "pts"); for (const l of it.hit) for (let i = 0; i < l.length; i++) d = Math.min(d, i ? dSeg(x, y, l[i - 1], l[i]) : Math.hypot(x - l[i][0], y - l[i][1])); if (d < R * (pt ? 1.2 : .8)) out.push([pt ? d - 100 : d, it]); } return out.sort((a, b) => a[0] - b[0]).map(o => o[1]); }
+const digits = s => Math.max(0, Math.min(8, Math.ceil(-Math.log10(1 / s) - .3)));
+function snapXY(px, py) { let x = painter.ix(px), y = painter.iy(py); const [sx, sy] = painter.steps(), q = (v, st, s) => { if (opt.snap) for (const g of [st, st / 2]) { const r = Math.round(v / g) * g; if (Math.abs(r - v) * s < 9) return +r.toPrecision(12); } return +v.toFixed(digits(s)); }; return { x: q(x, opt.pi ? sx / 12 : sx, painter.sx), y: q(y, sy, painter.sy) }; }
+/** 点を1つ決める: 既存の点 → 交点 → 線の上の点 → 自由な点 */
+function pickPoint(px, py, touch, noOn) {
+  const ns = near(px, py, touch), p = ns.find(i => i.val?.t === "pt"); if (p) return { ref: p.ref, p: p.val, it: p };
+  const ps = ns.find(i => i.val?.t === "pts"); if (ps) { let b = 0, bd = 1e9; ps.val.pts.forEach((q, i) => { const d = Math.hypot(painter.X(q.x) - px, painter.Y(q.y) - py); if (d < bd) { bd = d; b = i; } }); return mkPoint(`要素(${ps.ref}, ${b + 1})`); }
+  const cs = ns.filter(i => isCurve(i.val)); if (cs.length > 1) { try { const r = scene.intersect(cs[0].val, cs[1].val); let b = -1, bd = touch ? 22 : 13; r.forEach((q, i) => { const d = Math.hypot(painter.X(q.x) - px, painter.Y(q.y) - py); if (d < bd) { bd = d; b = i; } }); if (b >= 0) return mkPoint(`交点(${cs[0].ref}, ${cs[1].ref}, ${b + 1})`); } catch (e) { } }
+  const s = snapXY(px, py); if (cs.length && !noOn) return mkPoint(`点上(${cs[0].ref}, ${s.x}, ${s.y})`); return mkPoint(`(${s.x}, ${s.y})`);
+}
+function mkPoint(def) { const n = ptName(), it = add(`${n} = ${def}`, { color: def[0] === "(" || def.startsWith("点上") ? "#1d4ed8" : "#1f2937" }); recompile(); if (!it.val) { scene.items.pop(); recompile(); hint("ここには点を置けません"); return null; } return { ref: n, p: it.val, it }; }
+const edge = (it, px, py) => { if (it.val.t !== "poly") return it.ref; let b = 0, bd = 1e9; const P = it.val.pts; P.forEach((p, i) => { const q = P[(i + 1) % P.length], d = dSeg(px, py, [painter.X(p.x), painter.Y(p.y)], [painter.X(q.x), painter.Y(q.y)]); if (d < bd) { bd = d; b = i; } }); return `辺(${it.ref}, ${b + 1})`; };
+const isLineish = it => ["ln", "poly"].includes(it.val?.t) || (it.val?.t === "fn" && isLin(it.val)); const isLin = v => { const a = v.raw(0), m = v.raw(1) - a; return [2, -3, .37].every(x => Math.abs(v.raw(x) - a - m * x) < 1e-9); };
+async function clickAt(px, py, touch) {
+  const t = TOOL[tool]; if (tool === "del") { const it = near(px, py, touch)[0]; if (it) removeItem(it); return; } if (!t.s) return;
+  if (t.s === "*") { const k = pickPoint(px, py, touch); if (!k) return; if (picks.length > 2 && k.ref === picks[0].ref) finish(picks.map(p => p.ref)); else if (!picks.some(p => p.ref === k.ref)) { picks.push(k); renderList(); hint(picks.length > 2 ? "続けて頂点をクリック。最初の点をクリックすると完成" : ""); } draw(); return; }
+  const ty = t.s[picks.length]; let k = null; const bad = m => { hint(m); };
+  if (ty === "P") { k = pickPoint(px, py, touch); if (!k) return; if (picks.some(p => p.p && p.ref === k.ref)) return bad("別の点をクリックしてください"); }
+  else if (ty === "X") { const s = snapXY(px, py); k = { ref: `(${s.x}, ${s.y})` }; }
+  else if (ty === "L") { const it = near(px, py, touch, isLineish)[0]; if (!it) return bad("直線か線分の上をクリックしてください"); k = { ref: edge(it, px, py) }; }
+  else if (ty === "C") { const it = near(px, py, touch, i => i.val && ["fn", "cir", "imp", "par"].includes(i.val.t))[0]; if (!it) return bad("曲線か円の上をクリックしてください"); k = { ref: it.ref, it }; }
+  else if (ty === "M") { const it = near(px, py, touch, i => i.val?.t === "pt" || isLineish(i))[0]; if (!it) return bad("軸にする直線か、中心にする点をクリックしてください"); k = { ref: it.val.t === "pt" ? it.ref : edge(it, px, py) }; }
+  else if (ty === "O") { const ns = near(px, py, touch, i => i.val && (tool === "x" ? isCurve(i.val) : i.val.t !== "txt")); if (tool === "x" && !picks.length && ns.length > 1) { const r = pickPoint(px, py, touch, true); if (r && /交点/.test(r.it.src)) { renderList(); commit(); draw(); return; } if (r) { scene.items = items().filter(i => i !== r.it); recompile(); } } const it = ns.find(i => !picks.some(p => p.ref === i.ref)); if (!it) return bad("図形やグラフの線の上をクリックしてください"); k = { ref: it.ref, it }; sel = it; }
+  picks.push(k); renderList(); draw(); if (t.s[picks.length] === "N") { const cur = picks, a = await ask(...t.q); if (picks !== cur) return; if (a === null || !a.trim()) { picks = []; hint(); draw(); return; } finish([...picks.map(p => p.ref), a.trim()]); return; }
+  if (picks.length === t.s.length) finish(picks.map(p => p.ref)); else hint();
+}
+function finish(refs) {
+  const t = TOOL[tool], cur = picks; picks = []; let s = t.m(...refs), it = null;
+  if (tool === "x") { let n = 1, pts = []; try { pts = scene.intersect(...cur.map(k => k.it.val)); n = pts.length; } catch (e) { } const old = items().filter(q => q.val?.t === "pt").map(q => q.val); if (!n) toast("この2つは交わっていません"); for (let i = 1; i <= Math.min(n, 12); i++) if (!old.some(q => pts[i - 1] && Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y) < 1e-9)) it = add(`${ptName()} = ${s.replace(/\)$/, `, ${i})`)}`, { color: "#1f2937" }), scene.compile(); }
+  else if (s) { if (t.pt || (tool === "sym" || tool === "rot") && cur[0].it.val.t === "pt") { let n = ptName(); if (!t.pt) { n = cur[0].ref + "'"; while (scene.names.has(n)) n += "'"; } it = add(`${n} = ${s}`, { color: "#1f2937" }); } else it = add(s, { color: tool === "txt" ? "#1f2937" : ["seg", "line", "ray", "poly", "reg", "cir", "cirr", "cir3", "arc"].includes(tool) ? "#1f2937" : ["perp", "par", "pb", "ab"].includes(tool) ? "#0e7490" : nextColor(), ...(["perp", "par", "pb", "ab"].includes(tool) ? { lw: 1.4 } : {}) }); }
+  recompile(); if (it?.missing?.length) makeSliders(it); if (it?.err?.trim()) toast(it.err); sel = null; renderList(); $("list").scrollTop = 1e9; commit(); hint(); draw();
+}
+
+/* ---- マウス・タッチ ---- */
+const ptrs = new Map(); let drag = null;
+const LIT = /^\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)$/;
+function mover(it, off = [0, 0]) { // その点をどう動かすか（動かせない点は null）
+  const h = it.h; if (!h || it.val?.t !== "pt") return null; const pre = h.name ? `${h.name} = ` : ""; let m;
+  if (LIT.test(h.rest.trim())) return s => { it.src = `${pre}(${s.x}, ${s.y})`; };
+  if ((m = /^点上\((.*),\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)$/.exec(h.rest.trim()))) return s => { it.src = `${pre}点上(${m[1]}, ${s.x}, ${s.y})`; };
+  if (it.p.ast.k === "tuple") { const [a, b] = it.p.ast.items, sl = n => n.k === "var" && scene.byName.get(n.n)?.kind === "slider" ? scene.byName.get(n.n) : null, A = sl(a), B = sl(b); if (A || B) return s => { for (const [q, v] of [[A, s.x], [B, s.y]]) if (q) { const l = q.sl || { min: -5, max: 5, step: .1 }; q.src = `${q.h.name} = ${+(Math.round(Math.max(l.min, Math.min(l.max, v)) / l.step) * l.step).toFixed(8)}`; } }; } return null;
+}
+cv.addEventListener("pointerdown", e => {
+  const x = e.offsetX, y = e.offsetY; ptrs.set(e.pointerId, [x, y]); try { cv.setPointerCapture(e.pointerId); } catch (_) { } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (e.button === 1 || e.button === 2) { drag = { k: "pan", x, y, moved: true }; return; }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; penNow = null; drag = { k: "pinch", d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: V.s, cx: V.cx, cy: V.cy }; return; }
+  if (!painter) return; const touch = e.pointerType === "touch";
+  if (tool === "pen") { penNow = [[painter.ix(x), painter.iy(y)]]; drag = { k: "pen" }; return; }
+  drag = { k: "pan", x, y, x0: x, y0: y, touch, moved: false };
+  if (tool === "move") {
+    const lb = items().find(i => i.lbox && !i.off && x > i.lbox[0] && x < i.lbox[0] + i.lbox[2] && y > i.lbox[1] && y < i.lbox[1] + i.lbox[3]), ns = near(x, y, touch), p = ns.find(i => mover(i)), top = p || ns[0];
+    if (p) { drag = { k: "pt", f: mover(p), it: p, moved: false }; sel = p; }
+    else if (lb) { drag = { k: "label", it: lb, x, y, o: lb.lo || [0, 0] }; sel = lb; }
+    else if (top?.val?.t === "txt" && top.p.ast.args[1]?.k === "tuple") { const s = top.h.rest, m = /^(.*),\s*\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)\s*\)$/s.exec(s); if (m) drag = { k: "pt", it: top, off: [x - painter.X(top.val.x), y - painter.Y(top.val.y)], f: q => { top.src = `${m[1]}, (${q.x}, ${q.y}))`; } }; sel = top; }
+    else if (top) { sel = top; const fr = ["ln", "cir", "poly"].includes(top.val?.t) && (top.p?.ast.args || []).map(a => a.k === "var" ? scene.byName.get(a.n) : null); // 図形ごと動かす: 定義に使った自由な点をまとめて動かす
+      if (fr && fr.length && fr[0]?.val?.t === "pt" && fr.every(q => !q || q.val?.t !== "pt" || LIT.test(q.h.rest.trim()))) { const ps = fr.filter(q => q?.val?.t === "pt"), o = ps.map(q => ({ ...q.val })), a = [painter.ix(x), painter.iy(y)], D = Math.max(digits(V.s), 0), [sx, sy] = painter.steps(); drag = { k: "shape", go: (px, py) => { let dx = painter.ix(px) - a[0], dy = painter.iy(py) - a[1]; if (opt.snap) { const g = opt.pi ? sx / 12 : sx / 4, h = sy / 4; dx = Math.round(dx / g) * g; dy = Math.round(dy / h) * h; } ps.forEach((q, i) => q.src = `${q.h.name ? q.h.name + " = " : ""}(${+(o[i].x + dx).toFixed(D + 2)}, ${+(o[i].y + dy).toFixed(D + 2)})`); } }; } }
+    else sel = null; refreshRows(); if (sel && drag.k !== "pan") row.get(sel)?.el.scrollIntoView({ block: "nearest" }); else if (sel) row.get(sel)?.el.scrollIntoView({ block: "nearest" }); draw();
+  }
+});
+cv.addEventListener("pointermove", e => {
+  const x = e.offsetX, y = e.offsetY; cursor = [x, y]; if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [x, y]); if (!painter) return;
+  if (!drag) { if (e.pointerType !== "touch") { const n = near(x, y, false); if (tool === "move") cv.style.cursor = n.find(i => mover(i)) ? "grab" : n.length ? "pointer" : "default"; let p = [painter.ix(x), painter.iy(y)]; const c = n.find(i => i.val?.t === "fn"); if (c) { try { const q = scene.project(c.val, ...p); p = [q.x, q.y]; } catch (_) { } } const D = digits(V.s), Dy = digits(V.s * V.r); $("pos").textContent = `(${Engine.dec(p[0], D + (c ? 1 : 0))}, ${Engine.dec(p[1], Dy + (c ? 1 : 0))})${c ? " ← " + c.ref + " 上" : ""}`; if (picks.length) draw(); } return; }
+  if (drag.k === "pinch" && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = clampS(drag.s * d / Math.max(20, drag.d)); const wx = drag.cx + (drag.m[0] - W / 2) / drag.s, wy = drag.cy - (drag.m[1] - H / 2) / drag.s / V.r; V.s = s; V.cx = wx - (m[0] - W / 2) / s; V.cy = wy + (m[1] - H / 2) / s / V.r; viewChanged(); return; }
+  if (drag.k === "pan") { if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) < (drag.touch ? 10 : 5)) return; drag.moved = true; V.cx -= (x - drag.x) / V.s; V.cy += (y - drag.y) / V.s / V.r; drag.x = x; drag.y = y; viewChanged(); }
+  else if (drag.k === "pt") { const o = drag.off || [0, 0]; drag.f(snapXY(x - o[0], y - o[1])); drag.moved = true; recompile(); }
+  else if (drag.k === "shape") { drag.go(x, y); recompile(); }
+  else if (drag.k === "label") { drag.it.lo = [drag.o[0] + x - drag.x, drag.o[1] + y - drag.y]; draw(); }
+  else if (drag.k === "pen") { for (const q of e.getCoalescedEvents?.() || [e]) penNow.push([painter.ix(q.offsetX), painter.iy(q.offsetY)]); draw(); }
+});
+const up = e => {
+  ptrs.delete(e.pointerId); const d = drag; if (!d) return; if (d.k === "pinch") { if (!ptrs.size) drag = null; return; } drag = null;
+  if (d.k === "pen" && penNow) { const s = [penNow[0]]; for (const p of penNow) { const l = s.at(-1); if (Math.hypot((p[0] - l[0]) * V.s, (p[1] - l[1]) * V.s * V.r) > 1.8) s.push(p); } const it = add("", { pen: s.map(p => p.map(v => +v.toPrecision(7))), color: penColor }); penNow = null; it.ref = "✎"; recompile(); renderList(); commit(); return; }
+  if (d.k === "pan" && !d.moved && e.type === "pointerup" && tool !== "move") { clickAt(e.offsetX, e.offsetY, d.touch); return; } if (["pt", "shape", "label"].includes(d.k)) commit();
+};
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", () => { $("pos").textContent = ""; }); cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("dblclick", e => { if (tool !== "move") return; const it = near(e.offsetX, e.offsetY, false)[0]; if (it) { it.open = true; refreshRows(); row.get(it)?.el.scrollIntoView({ block: "nearest" }); } });
+const clampS = s => Math.max(1e-5, Math.min(1e7, s));
+function zoom(k, px = W / 2, py = H / 2) { const x = V.cx + (px - W / 2) / V.s, y = V.cy - (py - H / 2) / V.s / V.r; V.s = clampS(V.s * k); V.cx = x - (px - W / 2) / V.s; V.cy = y + (py - H / 2) / V.s / V.r; viewChanged(); }
+cv.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * (e.ctrlKey ? .01 : .0035)), e.offsetX, e.offsetY); }, { passive: false });
+$("zIn").onclick = () => zoom(1.35); $("zOut").onclick = () => zoom(1 / 1.35); $("zHome").onclick = () => { eqLock = true; V = { ...HOME }; viewChanged(); };
+
+/* ---- 小さな画面部品 ---- */
+let toastT; function toast(s) { document.querySelector(".toast")?.remove(); const t = el("div", "toast", esc(s)); t.setAttribute("role", "status"); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3600); }
+function dialog(html, cls = "dlg") { const o = el("div", "ov"), d = el("div", cls, html); d.setAttribute("role", "dialog"); o.append(d); document.body.append(o); const close = () => { o.remove(); removeEventListener("keydown", k, true); }, k = e => { if (e.key === "Escape") { e.stopPropagation(); o.cancel ? o.cancel() : close(); } }; addEventListener("keydown", k, true); o.onclick = e => { if (e.target === o || e.target.dataset?.x !== undefined) o.cancel ? o.cancel() : close(); }; return { o, d, close }; }
+function ask(q, def) { return new Promise(res => { const { o, d, close } = dialog(`<div style="font-weight:700;margin-bottom:8px">${esc(q)}</div><input type="text" style="width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:1.05rem"><div style="text-align:right;margin-top:12px"><button class="b" data-x>やめる</button> <button class="b on" data-ok>決定</button></div>`), i = d.querySelector("input"), done = v => { close(); res(v); }; d.style.maxWidth = "360px"; i.value = def; o.cancel = () => done(null); i.focus(); i.select(); i.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) done(i.value); }; d.querySelector("[data-ok]").onclick = () => done(i.value); }); }
+function menu(btn, list) { document.querySelector(".menu")?.remove(); const m = el("div", "menu"); for (const [n, f] of list) { const b = el("button", "", esc(n)); b.onclick = () => { m.remove(); f(); }; m.append(b); } document.body.append(m); const r = btn.getBoundingClientRect(); m.style.top = r.bottom + 4 + "px"; m.style.left = Math.max(6, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + "px"; setTimeout(() => addEventListener("pointerdown", function f(e) { if (!m.contains(e.target)) m.remove(); if (!m.isConnected) removeEventListener("pointerdown", f, true); }, true), 0); }
+
+/* ---- 軸・表示範囲 ---- */
+function syncPop() { const p = $("pop"); if (p.hidden) return; const v = scene.view; for (const [k, x] of [["x0", v.x0], ["x1", v.x1], ["y0", v.y0], ["y1", v.y1]]) { const i = p.querySelector(`[data-v=${k}]`); if (i && document.activeElement !== i) i.value = +x.toFixed(2); } p.querySelector("[data-o=eq]").checked = eqLock; }
+function buildPop() {
+  const p = $("pop"); p.innerHTML = `<h2>表示範囲</h2><div class="vw"><input data-v="x0" aria-label="x の左端"> ≦ x ≦ <input data-v="x1" aria-label="x の右端"></div><div class="vw"><input data-v="y0" aria-label="y の下端"> ≦ y ≦ <input data-v="y1" aria-label="y の上端"></div><label><input type="checkbox" data-o="eq">縦と横の1目盛りを同じ長さにする</label><h2 style="margin-top:10px">軸と目盛り</h2>` + [["axes", "座標軸"], ["nums", "目盛りの数"], ["grid", "方眼"], ["pi", "x 軸の目盛りを π で表す"], ["snap", "点を方眼に合わせる"]].map(([k, n]) => `<label><input type="checkbox" data-o="${k}"${opt[k] ? " checked" : ""}>${n}</label>`).join("");
+  p.querySelectorAll("[data-v]").forEach(i => i.onchange = () => { const g = k => { try { return scene.num(Engine.parse(Engine.norm(p.querySelector(`[data-v=${k}]`).value), scene.names).ast); } catch (e) { return NaN; } }; const [a, b, c, d] = ["x0", "x1", "y0", "y1"].map(g); if (!(a < b && c < d)) { toast("左（下）の数を右（上）より小さくしてください"); return; } const eq = p.querySelector("[data-o=eq]").checked; V.cx = (a + b) / 2; V.cy = (c + d) / 2; V.s = W / (b - a); if (eq && i.dataset.v[0] === "y") V.s = H / (d - c); V.r = eq ? 1 : H / (d - c) / V.s; viewChanged(); });
+  p.querySelectorAll("[data-o]").forEach(i => i.onchange = () => { const k = i.dataset.o; if (k === "eq") { eqLock = i.checked; if (i.checked) { V.r = 1; viewChanged(); } else toast("x と y の範囲を別々に入力できます"); } else { opt[k] = i.checked; draw(); commit(); } }); syncPop();
+}
+$("bView").onclick = () => { const p = $("pop"); p.hidden = !p.hidden; $("bView").classList.toggle("on", !p.hidden); if (!p.hidden) buildPop(); };
+$("bFull").onclick = () => { const f = document.body.classList.toggle("full"); $("bFull").textContent = f ? "入力欄を出す" : "図を大きく"; resize(); };
+
+/* ---- 保存・共有 ---- */
+function image(k = 3) { const c = document.createElement("canvas"); c.width = W * k; c.height = H * k; const x = c.getContext("2d"); x.scale(k, k); const s = sel; sel = null; new Painter(x, W, H, V, scene, opt).all(); sel = s; draw(); return c; }
+const saveAs = (blob, name) => { const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+async function copyTxt(s) { try { await navigator.clipboard.writeText(s); return true; } catch (e) { return false; } }
+$("bSave").onclick = () => menu($("bSave"), [
+  ["画像をコピー（プリントに貼り付け用）", async () => { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": new Promise(r => image().toBlob(r)) })]); toast("画像をコピーしました"); } catch (e) { toast("コピーできませんでした。「画像を保存」を使ってください"); } }],
+  ["画像を保存（PNG）", () => image().toBlob(b => saveAs(b, "図.png"))],
+  ["この図のリンクをコピー（生徒に配布用）", async () => { const s = JSON.stringify(dump()); if (s.length > 60000) { toast("手書きが多くリンクにできません。「図をファイルに保存」を使ってください"); return; } const u = location.href.split("#")[0] + "#d=" + b64(s); if (await copyTxt(u)) toast("リンクをコピーしました。開くと同じ図が表示されます"); else { const { d } = dialog(`<h2>この図のリンク</h2><input type="text" readonly style="width:100%;padding:8px"><div style="text-align:right;margin-top:10px"><button class="b" data-x>閉じる</button></div>`); const i = d.querySelector("input"); i.value = u; i.select(); } }],
+  ["図をファイルに保存", () => saveAs(new Blob([JSON.stringify(dump())], { type: "application/json" }), "作図データ.json")], ["保存したファイルを開く", () => $("file").click()]]);
+$("file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { load(JSON.parse(await f.text())); commit(); viewChanged(); } catch (x) { toast("このファイルは開けませんでした"); } };
+
+/* ---- 例 ---- */
+const EX = [
+  ["二次関数の最大・最小（定義域が動く）", ["a = 1", "f(x) = x^2 - 4x + 3 | dash 1 lw 1.4", "y = f(x) (a ≦ x ≦ a+2) | color 1 lw 4", "P = 最小(③) | label 2", "Q = 最大(③) | label 2"], [2.5, 2, 70]],
+  ["係数 a, b, c と放物線", ["a = 1", "b = -2", "c = -1", "y = ax^2 + bx + c | label 2", "極値(④)", "零点(④)"], [0, 1, 55]],
+  ["不等式の表す領域", ["x^2+y^2 ≦ 9 かつ y > x + 1 | fill 2"], [0, 0, 75]],
+  ["三次関数と接線", ["f(x) = x^3 - 3x | label 2", "a = 1.5", "P = (a, f(a))", "接線(f, a) | label 3", "y = f'(x) | dash 1 lw 1.4 label 1"], [0, 0, 70]],
+  ["2つの曲線で囲まれた面積", ["f(x) = x^2 - 2 | label 2", "g(x) = x | label 2", "S = 面積(f, g) | label 3 fill 2"], [0, .5, 90]],
+  ["三角関数（目盛りは π）", ["a = 2", "b = 1", "y = a sin(bx) | label 2", "y = sin x | dash 1 lw 1.4"], [0, 0, 60], { pi: true }],
+  ["サイクロイド（媒介変数）", ["a = 4", "(t - sin t, 1 - cos t) (0 ≦ t ≦ 4π)", "C = (a, 1)", "P = (a - sin a, 1 - cos a)", "円(C, 1) | color 7", "線分(C, P) | color 7"], [6, 1.5, 70], {}, { 0: { min: 0, max: 12.6, step: .05 } }],
+  ["極方程式（カージオイド・正葉曲線）", ["r = 1 + cos θ", "r = 2 sin 3θ"], [0, 0, 130]],
+  ["三角形の外接円・内接円・重心", ["A = (1, 5)", "B = (-3, -1)", "C = (5, -1)", "多角形(A, B, C) | color 7", "外接円(④) | lw 1.4", "内接円(④) | lw 1.4", "G = 重心(④)", "角(A, B, C)"], [1, 1.5, 65]],
+  ["軌跡（円周上の点との中点）", ["O = (0, 0)", "A = (6, 0)", "円(O, 3) | color 7", "P = 点上(③, 2, 2.5)", "M = 中点(A, P)", "軌跡(M, P)", "線分(A, P) | color 7 lw 1.4 dash 1"], [2, 0, 75]],
+  ["焦点からの距離の和が一定（楕円）", ["F1 = (-3, 0)", "F2 = (3, 0)", "a = 5", "距離((x,y), F1) + 距離((x,y), F2) = 2a", "P = 点上(④, 3, 3)", "線分(F1, P) | dash 1", "線分(F2, P) | dash 1"], [0, 0, 70]]
+];
+function openEx([, src, v, o = {}, sl = {}]) { colorI = 0; const its = src.map((s, i) => { const [a, b = ""] = s.split(" | "), it = { id: i + 1, src: a, color: isPointSrc(a) ? "#1d4ed8" : COLORS[colorI++ % 6] }, w = b.split(" "); for (let k = 0; k + 1 < w.length; k += 2) it[w[k]] = w[k] === "color" ? COLORS[+w[k + 1]] : +w[k + 1]; if (sl[i]) it.sl = sl[i]; return it; }); opt = { ...opt, pi: false, ...o }; load({ items: its, V: { cx: v[0], cy: v[1], s: v[2] * Math.min(1, W / 900), r: 1 } }); commit(); viewChanged(); if (!$("pop").hidden) buildPop(); setTool("move"); }
+$("bEx").onclick = () => menu($("bEx"), EX.map(e => [e[0], () => openEx(e)]));
+$("bNew").onclick = () => { load({ items: [], V: { ...HOME } }); colorI = 0; commit(); viewChanged(); setTool("move"); toast("新しい図にしました（「戻す」で前の図に戻せます）"); };
+$("bUndo").onclick = () => undo(-1); $("bRedo").onclick = () => undo(1);
+
+/* ---- 書き方 ---- */
+const HELP = [["関数のグラフ", [["y = x^2 - 4x + 3", "べき乗は ^。x² のように入力しても読めます"], ["y = (x+1)/(x-2)", "分数は /。分母・分子はかっこで囲みます"], ["y = √(4-x^2)　y = |x-1|　y = [x]", "ルート・絶対値・ガウス記号"], ["y = 2sin(x+π/3)　y = cos 2x", "角はラジアン。度は sin 30° のように書きます"], ["y = 2^x　y = log_2 x　y = log x", "底のない log は自然対数。常用対数は log_10 x"], ["y = if(x<0, -x, x^2)", "場合分け（条件, 成り立つとき, それ以外）"], ["x = y^2 - 1", "x = の形もかけます"]]],
+["定義域・範囲", [["y = x^2 (0 ≦ x < 3)", "式の後ろにかっこで書くか、式の下の「定義域」欄に入力。端は ≦ なら ●、＜ なら ○"], ["y = f(x) (a ≦ x ≦ a+2)", "範囲に文字を使うと、スライダーで動かせます"], ["⚙ → y の範囲", "y の範囲でも切り取れます"]]],
+["文字・関数の定義", [["a = 2", "スライダーになり、▶ で自動で動きます。y = ax + b のように決まっていない文字を使うと自動で作られます"], ["f(x) = x^3 - 3x", "f(2)、f(x-1)、f'(x)、f''(x) がそのまま使えます"], ["①　②", "名前を付けていない式は左の番号で呼び出せます。「＃1」でも①と同じです"]]],
+["方程式・不等式・曲線", [["x^2 + y^2 = 4　xy = 1", "円や双曲線など、x と y の方程式"], ["y > x^2 かつ y ≦ x + 2", "領域。境界は含むと実線、含まないと破線。「または」も使えます"], ["(cos t, sin 2t) (0 ≦ t ≦ 2π)", "媒介変数表示"], ["r = 1 + cos θ", "極方程式（θ は theta でも可）"], ["点列(1/n, n, 1, 20)", "数列のグラフ"]]],
+["点と図形", [["A = (1, 2)　P = (a, f(a))", "点。A + 2B や x(A) のような計算もできます"], ["線分(A,B)　直線(A,B)　ベクトル(A,B)", ""], ["円(A,B)　円(A,3)　円(A,B,C)", "中心と点・中心と半径・3点を通る円"], ["多角形(A,B,C)　正多角形(A,B,6)　辺(①,1)", ""], ["垂線(A,①)　平行線(A,①)　垂直二等分線(A,B)　角の二等分線(A,B,C)", ""], ["交点(①,②)　中点(A,B)　重心(A,B,C)　外心(A,B,C)　内心(A,B,C)　垂心(A,B,C)", ""], ["外接円(A,B,C)　内接円(A,B,C)　楕円(F,G,5)　放物線(F,①)", ""], ["対称移動(①,②)　対称移動(①,x軸)　回転移動(①,60°,A)　平行移動(①,(3,2))　拡大(①,2,A)", "点・図形・グラフのどれでも動かせます"], ["軌跡(P,a)", "a（スライダーか、線の上の点）を動かしたときの P の軌跡"]]],
+["値を求める", [["接線(f, 2)　接線(①, A)　法線(f, 2)", "x の値か、通る点を指定"], ["最大(①)　最小(①)　極値(①)　零点(①)", "定義域を考えて求めます"], ["積分(f, 0, 2)　面積(f, g)　面積(f, g, 0, 2)", "範囲がぬられ、値が出ます"], ["角(A,B,C)　距離(A,B)　長さ(①)　傾き(①)　内積(①,②)", ""], ['文字("最小値は {a}", (1,2))', "{ } の中に名前を書くと、その値が表示されます"]]]];
+$("bHelp").onclick = () => { dialog(`<h2>式の書き方</h2><div style="color:#64748b;font-size:.9rem">全角・半角のどちらでも、≦ は &lt;= でも入力できます。かけ算の記号は省略できます。</div>` + HELP.map(([h, r]) => `<h3>${h}</h3><table>${r.map(([a, b]) => `<tr><td>${a.split("　").map(s => `<code>${esc(s)}</code>`).join(" ")}</td><td>${esc(b)}</td></tr>`).join("")}</table>`).join("") + `<div style="text-align:right;margin-top:14px"><button class="b on" data-x>閉じる</button></div>`); };
+
+/* ---- 記号ボタン ---- */
+const KB = [["x"], ["y"], ["^2", "x²"], ["^", "xⁿ"], ["/", "分数"], ["√(|)", "√"], ["|‖|", "| |"], ["(|)", "( )"], ["≦"], ["≧"], ["<", "＜"], [">", "＞"], ["="], ["π"], ["θ"], ["°"], ["sin "], ["cos "], ["tan "], ["log_|", "log"], ["e^"], ["f(x)="], ["'", "f′"], [" かつ ", "かつ"]];
+$("kb").hidden = false; for (const [s, n] of KB) { const b = el("button", /[\u3040-\u9fff]/.test(n || s) ? "j" : "", esc(n || s.trim())); b.onpointerdown = e => { e.preventDefault(); kbTouch = true; }; b.onclick = () => { const i = lastInput?.isConnected ? lastInput : $("newin"), at = s === "|‖|" ? 1 : s.includes("|") ? s.indexOf("|") : -1, t = s === "|‖|" ? "||" : at >= 0 ? s.replace("|", "") : s; i.focus(); const p = i.selectionStart ?? i.value.length, q = i.selectionEnd ?? p; i.setRangeText(t, p, q, "end"); if (at >= 0) i.setSelectionRange(p + at, p + at); i.dispatchEvent(new Event("input")); kbTouch = false; }; $("kb").append(b); }
+addEventListener("pointerup", () => setTimeout(() => kbTouch = false, 0));
+
+/* ---- 開始 ---- */
+for (const t of TOOLS) { if (!t) { $("tools").append(el("i")); continue; } const b = el("button", "tool", I(t.i) + `<span>${t.n}</span>`); b.dataset.t = t.id; b.onclick = () => setTool(t.id); $("tools").append(b); }
+addEventListener("keydown", e => { const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.type !== "range"; if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); undo(e.shiftKey ? 1 : -1); } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y" && !typing) { e.preventDefault(); undo(1); } else if (e.key === "Escape" && !typing) setTool("move"); else if ((e.key === "Delete" || e.key === "Backspace") && !typing && sel) { e.preventDefault(); removeItem(sel); } });
+new ResizeObserver(resize).observe($("stage")); addEventListener("resize", resize);
+function start() { let o = null; const m = /#d=([\w-]+)/.exec(location.hash); try { o = m ? JSON.parse(unb64(m[1])) : JSON.parse(store("axiom-draw") || "null"); } catch (e) { if (m) toast("リンクの図を読み取れませんでした"); } try { load(o || { items: [] }); } catch (e) { load({ items: [] }); } hist = []; hp = -1; commit(); }
+setTool("move"); resize(); start(); addEventListener("hashchange", start);
+</script>
+</body>
+</html>
